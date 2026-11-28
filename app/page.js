@@ -9,6 +9,57 @@ import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } fro
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+function selectAlternatingCategoryProducts(products, categories, mappings, limit = 4) {
+  const categoriesByProduct = new Map();
+
+  for (const mapping of mappings) {
+    if (!mapping?.product_id || !mapping?.category_id) continue;
+    const ids = categoriesByProduct.get(mapping.product_id) || new Set();
+    ids.add(mapping.category_id);
+    categoriesByProduct.set(mapping.product_id, ids);
+  }
+
+  const productsByCategory = new Map(
+    categories.map((category) => [
+      category.id,
+      products.filter((product) => categoriesByProduct.get(product.id)?.has(category.id)),
+    ]),
+  );
+  const offsets = new Map();
+  const selected = [];
+  const selectedIds = new Set();
+
+  while (selected.length < limit) {
+    let addedInRound = false;
+
+    for (const category of categories) {
+      const candidates = productsByCategory.get(category.id) || [];
+      let offset = offsets.get(category.id) || 0;
+
+      while (offset < candidates.length && selectedIds.has(candidates[offset].id)) {
+        offset += 1;
+      }
+
+      if (offset >= candidates.length) {
+        offsets.set(category.id, offset);
+        continue;
+      }
+
+      const product = candidates[offset];
+      selected.push(product);
+      selectedIds.add(product.id);
+      offsets.set(category.id, offset + 1);
+      addedInRound = true;
+
+      if (selected.length >= limit) break;
+    }
+
+    if (!addedInRound) break;
+  }
+
+  return selected;
+}
+
 const getStoreData = cache(unstable_cache(async function getStoreData() {
   const db = createAdminClient();
   const { data: settings } = await db
@@ -31,20 +82,19 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
       .select('id')
       .eq('company_id', companyId)
       .eq('is_active', true)
-      .or('sku.like.MDH-%,sku.like.BAG-%')
       .gt('price', 0),
     db.from('website_products')
       .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,featured,is_active')
       .eq('company_id', companyId)
       .eq('is_active', true)
-      .or('sku.like.MDH-%,sku.like.BAG-%')
       .gt('price', 0)
       .order('featured', { ascending: false })
       .order('created_at', { ascending: false }),
     db.from('website_product_reviews')
-      .select('id,product_id,customer_name,rating,title,review_text,created_at')
+      .select('id,product_id,customer_name,rating,title,review_text,created_at,is_verified_purchase')
       .eq('company_id', companyId)
       .eq('is_approved', true)
+      .eq('is_verified_purchase', true)
       .order('created_at', { ascending: false })
       .limit(6),
     db.from('website_categories')
@@ -100,7 +150,13 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
   if (featuredVariantsResult.error || featuredImagesResult.error) throw new Error(featuredVariantsResult.error?.message || featuredImagesResult.error?.message);
   const sellableProductIds = new Set(filterAvailableProducts(featuredProductRows.data || [], featuredVariantsResult.data || []).map((product) => product.id));
   const rankedFeaturedRows = sortProductsByWebsiteOrders(featuredProductRows.data || [], orderCounts, sellableProductIds);
-  const hasBestSellers = rankedFeaturedRows.some((product) => Number(orderCounts[product.id] || 0) > 0);
+  const selectedFeaturedRows = selectAlternatingCategoryProducts(
+    rankedFeaturedRows,
+    visibleCategories,
+    mappings.data || [],
+    4,
+  );
+  const hasBestSellers = selectedFeaturedRows.some((product) => product.is_best_seller);
   const variantsByProduct = new Map();
   for (const variant of featuredVariantsResult.data || []) {
     const rows = variantsByProduct.get(variant.product_id) || [];
@@ -113,7 +169,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
     rows.push(image);
     imagesByProduct.set(image.product_id, rows);
   }
-  const homepageFeaturedProducts = rankedFeaturedRows.slice(0, 4).map((product) => {
+  const homepageFeaturedProducts = selectedFeaturedRows.map((product) => {
     const productImages = (imagesByProduct.get(product.id) || []).sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || Number(a.sort_order || 0) - Number(b.sort_order || 0));
     const fallback = `/catalog-products/${String(product.sku || '').toLowerCase()}.webp`;
     return { ...product, website_order_count: Number(orderCounts[product.id] || 0), short_description: sanitizePublicProductText(product.short_description), description: sanitizePublicProductText(product.description), variants: variantsByProduct.get(product.id) || [], images: productImages.length ? productImages : [{ image_url: fallback, alt_text: product.title }], image_url: productImages[0]?.image_url || fallback };
