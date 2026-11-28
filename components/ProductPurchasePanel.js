@@ -426,7 +426,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
         </form>
       )}
 
-      {description && (
+      {description && !isBagProduct && (
         <section className="mt-7" aria-label="Product features">
           <h2 className="text-base font-semibold text-foreground">Product details</h2>
           <ProductFeatureList description={description} />
