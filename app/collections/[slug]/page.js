@@ -100,19 +100,19 @@ export async function generateMetadata({params}) {
   const isSanitary = c.category.slug === 'sanitary-pads';
   const isBabyDiapers = c.category.slug === 'baby-diapers';
   const isBags = c.category.slug === 'bags';
-  const title = c.category.seo_title || (isSanitary
-    ? 'Sanitary Pads & Sanitary Napkins | PinkBox'
-    : isBabyDiapers
-      ? 'Buy 7 Soft Baby Diaper Pants Online | PinkBox'
-      : isBags
-        ? 'Bags Online | PinkBox'
+  const title = isBags
+    ? 'Tote Bags, Handbags & Office Bags Online | PinkBox'
+    : c.category.seo_title || (isSanitary
+      ? 'Sanitary Pads & Sanitary Napkins | PinkBox'
+      : isBabyDiapers
+        ? 'Buy 7 Soft Baby Diaper Pants Online | PinkBox'
         : `${c.category.name} | PinkBox`);
-  const description = c.category.seo_description || c.category.description || (isSanitary
-    ? 'Shop sanitary pads and sanitary napkins online at PinkBox. Explore 320mm, heavy-flow, cottony-surface and anti-bacterial sanitary pad options.'
-    : isBabyDiapers
-      ? 'Shop 7 Soft baby diaper pants online at PinkBox. Compare available S, M, L and XL sizes, pack counts and current prices, with delivery across India.'
-      : isBags
-        ? 'Explore all PinkBox bag designs, including tote bags, handbags and office bags, together in one collection.'
+  const description = isBags
+    ? 'Explore PinkBox tote bags, embroidered and floral designs, mini handbags and office bags. Compare product photos, current prices and availability.'
+    : c.category.seo_description || c.category.description || (isSanitary
+      ? 'Shop sanitary pads and sanitary napkins online at PinkBox. Explore 320mm, heavy-flow, cottony-surface and anti-bacterial sanitary pad options.'
+      : isBabyDiapers
+        ? 'Shop 7 Soft baby diaper pants online at PinkBox. Compare available S, M, L and XL sizes, pack counts and current prices, with delivery across India.'
         : `Shop ${c.category.name} products at PinkBox. Explore product options, sizes, prices and everyday essentials.`);
   return {
     title,
@@ -130,6 +130,23 @@ export default async function CollectionPage({params}) {
   const isBabyDiapers = c.category.slug === 'baby-diapers';
   const isBags = c.category.slug === 'bags';
   const isHandBags = c.category.slug === 'hand-bags';
+  const bagStyleGroups = isBags ? [
+    {
+      title: 'Floral & motif tote bags',
+      description: 'Browse tote bag designs featuring floral, daisy, sunflower, butterfly, lotus and other decorative motifs.',
+      products: c.products.filter((product) => /tote bag/i.test(product.title) && /(daisy|sunflower|butterfly|evil eye|lotus|panda|hummingbird|wildflower|pichwai|cherry|floral)/i.test(product.title)).slice(0, 3),
+    },
+    {
+      title: 'Embroidered & personalised tote bags',
+      description: 'Explore named embroidered and personalised tote bag designs from the PinkBox catalogue. Check each product page for its exact design details.',
+      products: c.products.filter((product) => /tote bag/i.test(product.title) && /(embroider|personalised|personalized)/i.test(product.title)).slice(0, 3),
+    },
+    {
+      title: 'Mini handbags & office bags',
+      description: 'Compare compact mini handbag styles and office bag options for different everyday preferences.',
+      products: c.products.filter((product) => /(mini hand ?bag|handbag|office bag)/i.test(product.title)).slice(0, 3),
+    },
+  ] : [];
   const guideLinks = isSanitary
     ? [
         ['/pages/sanitary-pads', 'Sanitary Pads Guide'],
@@ -150,7 +167,8 @@ export default async function CollectionPage({params}) {
   const collectionSchema = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: isSanitary ? 'Sanitary Pads & Sanitary Napkins' : isBabyDiapers ? '7 Soft Baby Diaper Pants' : isBags ? 'Bags' : c.category.name,
+    name: isSanitary ? 'Sanitary Pads & Sanitary Napkins' : isBabyDiapers ? '7 Soft Baby Diaper Pants' : isBags ? 'Tote Bags, Handbags & Office Bags' : c.category.name,
+    description: isBags ? 'Explore PinkBox tote bags, embroidered and floral designs, mini handbags and office bags.' : undefined,
     url: absoluteUrl(`/collections/${encodeURIComponent(c.category.slug)}`),
     mainEntity: { '@type': 'ItemList', itemListElement: c.products.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: absoluteUrl(`/products/${encodeURIComponent(p.slug)}`), name: p.title })) }
   };
@@ -166,8 +184,9 @@ export default async function CollectionPage({params}) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionSchema) }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(crumbs) }} />
     <header className="border-b"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4"><Link href="/" className="font-black tracking-tight">PinkBox</Link><nav aria-label="Shop collections" className="flex max-w-[72%] flex-wrap items-center justify-end gap-x-3 gap-y-2 text-xs font-semibold sm:gap-4 sm:text-sm"><Link href="/collections/sanitary-pads">Sanitary Pads</Link><Link href="/collections/baby-diapers">Baby Diapers</Link><Link href="/collections/bags">Bags</Link><Link href="/shop">All products</Link><Link href="/account">Account</Link></nav></div></header>
-    <section className="mx-auto max-w-6xl px-5 py-12"><p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">{isSanitary ? 'Sanitary Care' : isBags ? 'Bags' : 'Collection'}</p><h1 className="mt-3 text-5xl font-black tracking-tight">{isSanitary ? 'Sanitary Pads & Sanitary Napkins' : isBabyDiapers ? '7 Soft Baby Diaper Pants' : isBags ? 'Bags' : c.category.name}</h1><p className="mt-3 max-w-2xl text-gray-600">{isSanitary ? 'Shop sanitary pads and sanitary napkins online from PinkBox. Compare 320mm sanitary pads, heavy-flow protection, cottony surfaces and anti-bacterial options for everyday menstrual care.' : isBabyDiapers ? 'Shop 7 Soft baby diaper pants online at PinkBox. Compare sizes S, M, L and XL and pack counts across Jumbo, Maha Jumbo and Premium packs, then check product details and current prices before choosing a pack.' : isBags ? 'Browse all PinkBox bag designs together in one collection, including tote bags, handbags and office bag styles.' : `Explore the PinkBox ${c.category.name} collection with product details, current prices and related guides.`}</p>
+    <section className="mx-auto max-w-6xl px-5 py-12"><p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">{isSanitary ? 'Sanitary Care' : isBags ? 'Bags' : 'Collection'}</p><h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">{isSanitary ? 'Sanitary Pads & Sanitary Napkins' : isBabyDiapers ? '7 Soft Baby Diaper Pants' : isBags ? 'Tote Bags, Handbags & Office Bags' : c.category.name}</h1><p className="mt-3 max-w-2xl text-gray-600">{isSanitary ? 'Shop sanitary pads and sanitary napkins online from PinkBox. Compare 320mm sanitary pads, heavy-flow protection, cottony surfaces and anti-bacterial options for everyday menstrual care.' : isBabyDiapers ? 'Shop 7 Soft baby diaper pants online at PinkBox. Compare sizes S, M, L and XL and pack counts across Jumbo, Maha Jumbo and Premium packs, then check product details and current prices before choosing a pack.' : isBags ? 'Explore PinkBox tote bags, floral and embroidered designs, mini handbags and office bags. Browse the available styles, compare product photographs and review current prices and availability on each product page.' : `Explore the PinkBox ${c.category.name} collection with product details, current prices and related guides.`}</p>
 <div className="mt-10"><ZipReferenceProductGrid products={c.products} /></div>
+      {isBags && <section className="mt-14 rounded-3xl border border-[#d9295f]/15 bg-gradient-to-br from-[#fff7fa] via-white to-[#faf7ff] p-6 sm:p-8"><p className="text-xs font-black uppercase tracking-[.22em] text-[#d9295f]">Find your style</p><h2 className="mt-2 text-2xl font-black tracking-tight">Explore tote bags and handbags by style</h2><p className="mt-2 max-w-3xl text-sm leading-7 text-gray-600">PinkBox brings several bag styles together in one collection. Use these groups to discover floral and motif tote bags, embroidered and personalised designs, compact handbags and office bags.</p><div className="mt-6 grid gap-4 md:grid-cols-3">{bagStyleGroups.map((group) => <article key={group.title} className="rounded-2xl border border-[#d9295f]/10 bg-white p-5 shadow-sm"><h3 className="text-base font-extrabold text-gray-900">{group.title}</h3><p className="mt-2 text-sm leading-6 text-gray-600">{group.description}</p><div className="mt-4 space-y-2 border-t border-[#d9295f]/10 pt-4">{group.products.map((product) => <Link key={product.id} href={`/products/${encodeURIComponent(product.slug)}`} className="block text-sm font-semibold text-[#c51f55] underline decoration-[#d9295f]/30 underline-offset-4 hover:decoration-[#d9295f]">{product.title}</Link>)}</div></article>)}</div></section>}
       {isSanitary && <div className="mt-14 rounded-3xl border bg-[#fff9fb] p-6"><p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">Explore sanitary care</p><h2 className="mt-2 text-2xl font-black">Sanitary pads for everyday, night and heavy flow</h2><p className="mt-2 max-w-3xl text-sm leading-7 text-gray-600">PinkBox covers common sanitary pad searches including sanitary pads, sanitary napkins, 320mm sanitary pads, heavy-flow sanitary pads, cottony-surface pads and anti-bacterial sanitary pads. Use the guides below to compare the right type for your needs.</p><div className="mt-4 flex flex-wrap gap-3">{guideLinks.map(([href,label])=><Link key={href} href={href} className="rounded-full border bg-white px-4 py-2 text-sm font-semibold hover:border-[#d9295f] hover:text-[#d9295f]">{label}</Link>)}<Link href="/blog" className="rounded-full border bg-white px-4 py-2 text-sm font-semibold hover:border-[#d9295f] hover:text-[#d9295f]">Sanitary Pad Journal</Link></div></div>}
       {isBabyDiapers && <div className="mt-14 rounded-3xl border bg-[#fff9fb] p-6"><p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">Baby care</p><h2 className="mt-2 text-2xl font-black">Compare 7 Soft Baby Diaper Pants by Size and Pack</h2><p className="mt-2 max-w-3xl text-sm leading-7 text-gray-600">Browse 7 Soft baby diaper pants in sizes S, M, L and XL. Compare Jumbo, Maha Jumbo and Premium packs by the listed size, piece count and current price before ordering.</p><div className="mt-4 flex flex-wrap gap-3">{guideLinks.map(([href,label])=><Link key={href} href={href} className="rounded-full border bg-white px-4 py-2 text-sm font-semibold hover:border-[#d9295f] hover:text-[#d9295f]">{label}</Link>)}</div></div>}
       {!isSanitary && !isBabyDiapers && <div className="mt-14 rounded-3xl border bg-[#fff9fb] p-6"><p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">Related guide</p><h2 className="mt-2 text-2xl font-black">Explore PinkBox guides</h2><div className="mt-4 flex flex-wrap gap-3">{guideLinks.map(([href,label])=><Link key={href} href={href} className="rounded-full border bg-white px-4 py-2 text-sm font-semibold hover:border-[#d9295f] hover:text-[#d9295f]">{label}</Link>)}<Link href="/blog" className="rounded-full border bg-white px-4 py-2 text-sm font-semibold hover:border-[#d9295f] hover:text-[#d9295f]">View all articles</Link></div></div>}
