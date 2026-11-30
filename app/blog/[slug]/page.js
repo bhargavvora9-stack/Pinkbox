@@ -41,6 +41,104 @@ function linkFirstUnlinkedPhrase(html, phrase, href) {
 }
 
 
+
+function PadUseEducation() {
+ const variants = [
+  {name:'7 Soft Maxi Care XL · 6 pads',capacity:'60–70 ml',detail:'Manufacturer lists a 5-layer pad, dry-net cover, wings and gel technology.',use:'An XL option for a fuller-flow day; choose according to your own flow and pack instructions.'},
+  {name:'7 Soft 320 mm XXL · 40 pads',capacity:'80–100 ml*',detail:'The manufacturer catalogue has different entries for the 320 mm 40-pad XXL range; PinkBox product descriptions also vary by named variant.',use:'Longer front-to-back coverage for people who prefer an overnight-style pad.'},
+  {name:'Extra Sure 3X XXL · 40 + 10 pads',capacity:'100 ml',detail:'Manufacturer lists a 320 mm, 7-layer winged pad with a dry-net cover and absorbent channels.',use:'A higher-capacity, longer pad option for heavier-flow or overnight use, subject to personal fit.'},
+ ];
+ const steps = [
+  ['01','Wash hands','Wash hands before handling a clean pad.'],
+  ['02','Peel & position','Remove the wrapper and backing strip. Place the absorbent centre along the middle of your underwear.'],
+  ['03','Secure the wings','Fold the wings around the underside of the underwear so the pad stays in place.'],
+  ['04','Change regularly','Change every few hours (around 4–6 hours as a general guide), and sooner if the pad is soaked, wet or uncomfortable.'],
+  ['05','Wrap & bin','Wrap the used pad in its wrapper or paper and put it in a waste bin. Never flush it. Wash hands again.'],
+ ];
+ return (
+  <section className="mt-12 space-y-6">
+   <div className="rounded-[1.8rem] border border-[#d9295f]/15 bg-gradient-to-br from-[#fff5f8] via-card to-[#f8f5ff] p-5 shadow-sm sm:p-7 dark:from-[#2a1720] dark:via-card dark:to-[#211a2b]">
+    <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d9295f]">Find the right pad for your flow</div>
+    <h2 className="mt-2 text-2xl font-bold tracking-tight">Pad size, absorbency & purpose</h2>
+    <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Absorbency is a product specification, not a wear-time promise. These are manufacturer catalogue figures for named variants; check the exact PinkBox pack because length, material and capacity can differ between models.</p>
+    <div className="mt-5 grid gap-3 md:grid-cols-3">
+     {variants.map((item) => <div key={item.name} className="flex flex-col rounded-2xl border border-border bg-card p-4">
+      <div className="text-xs font-extrabold uppercase tracking-wide text-[#d9295f]">{item.name}</div>
+      <div className="mt-3 text-3xl font-black tracking-tight">{item.capacity}</div>
+      <div className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Published absorbency</div>
+      <p className="mt-3 text-xs leading-5 text-muted-foreground">{item.detail}</p>
+      <div className="mt-auto border-t border-border pt-3">
+       <div className="text-[10px] font-extrabold uppercase tracking-widest text-foreground">Typical use</div>
+       <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.use}</p>
+      </div>
+     </div>)}
+    </div>
+    <p className="mt-4 text-[11px] leading-5 text-muted-foreground">*For the 320 mm 40-pad 7 Soft XXL family, the manufacturer's product page lists 80 ml for one entry, while other PinkBox/manufacturer descriptions state up to 100 ml for other named variants. The exact pack label is the deciding specification. No ml figure is confirmed for every 24 Care variant.</p>
+    <div className="mt-4 flex flex-wrap gap-3">
+     <a href="https://www.mdhygieneindia.com/7softy-sanitary-pads.html" target="_blank" rel="noreferrer" className="text-xs font-bold text-[#d9295f] underline underline-offset-4">7 Soft manufacturer specifications ↗</a>
+     <a href="https://www.mdhygieneindia.com/maxi-dry-sanitary-pads.html" target="_blank" rel="noreferrer" className="text-xs font-bold text-[#d9295f] underline underline-offset-4">Extra Sure manufacturer specifications ↗</a>
+    </div>
+   </div>
+
+   <div className="rounded-[1.8rem] border border-border bg-card p-5 sm:p-7">
+    <div className="grid items-center gap-6 md:grid-cols-[0.85fr_1.15fr]">
+     <div className="rounded-2xl bg-[#fff3f7] p-4 dark:bg-[#2b1720]">
+      <svg viewBox="0 0 260 210" className="mx-auto h-auto w-full max-w-[260px]" role="img" aria-label="Diagram showing a sanitary pad aligned on underwear with wings folded underneath">
+       <path d="M47 55 Q75 75 105 61 Q130 48 155 61 Q185 75 213 55 L202 151 Q178 176 130 174 Q82 176 58 151 Z" fill="#fff" stroke="#e6a9be" strokeWidth="2.5"/>
+       <path d="M91 53 Q130 73 169 53 L159 143 Q130 162 101 143 Z" fill="#ffe3ed" stroke="#d9295f" strokeWidth="2.5"/>
+       <path d="M91 53 Q74 79 59 103 Q53 115 67 121 L101 92 M169 53 Q186 79 201 103 Q207 115 193 121 L159 92" fill="#f9c9d9" stroke="#d9295f" strokeWidth="2.2" strokeLinejoin="round"/>
+       <path d="M105 84 Q130 96 155 84 M106 111 Q130 123 154 111" fill="none" stroke="#e59bb4" strokeWidth="2" strokeLinecap="round"/>
+       <path d="M130 18 V43 M124 36 L130 44 L136 36" fill="none" stroke="#d9295f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
+       <text x="130" y="13" fontSize="10" fill="#a51d4b" fontWeight="700" textAnchor="middle">CENTRE THE PAD</text>
+       <path d="M47 134 Q33 143 38 160" fill="none" stroke="#d9295f" strokeWidth="1.8" strokeDasharray="3 3"/>
+       <text x="17" y="177" fontSize="10" fill="#a51d4b" fontWeight="700">WINGS</text>
+       <path d="M39 166 L64 126" fill="none" stroke="#d9295f" strokeWidth="1.5"/>
+      </svg>
+      <p className="mt-2 text-center text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#d9295f]">Position · Stick · Secure</p>
+     </div>
+     <div>
+      <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d9295f]">How to use a disposable pad</div>
+      <h2 className="mt-2 text-2xl font-bold tracking-tight">A simple step-by-step guide</h2>
+      <div className="mt-4 space-y-3">
+       {steps.map(([number,title,body]) => <div key={number} className="flex gap-3">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#d9295f]/10 text-xs font-black text-[#d9295f]">{number}</span>
+        <div><div className="text-sm font-bold">{title}</div><p className="mt-0.5 text-xs leading-5 text-muted-foreground">{body}</p></div>
+       </div>)}
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <div className="grid gap-4 md:grid-cols-2">
+    <div className="rounded-2xl border border-border bg-card p-5">
+     <h2 className="text-lg font-bold">Which pad type is useful for what?</h2>
+     <div className="mt-4 space-y-3 text-sm">
+      <div><strong>Regular / Maxi:</strong><p className="mt-1 text-xs leading-5 text-muted-foreground">For everyday flow. Choose the absorbency and length that suit your flow and underwear.</p></div>
+      <div><strong>XL / XXL / Longer overnight style:</strong><p className="mt-1 text-xs leading-5 text-muted-foreground">More front-to-back coverage; some people prefer it for heavier flow or while sleeping.</p></div>
+      <div><strong>Cottony top sheet:</strong><p className="mt-1 text-xs leading-5 text-muted-foreground">A soft-feel surface for people who prefer a cottony touch.</p></div>
+      <div><strong>Dry-net / gel-channel design:</strong><p className="mt-1 text-xs leading-5 text-muted-foreground">Designed to draw fluid into the absorbent core and give a drier surface feel.</p></div>
+      <div><strong>Wings:</strong><p className="mt-1 text-xs leading-5 text-muted-foreground">Wrap under underwear to help hold the pad in position and reduce side leaks.</p></div>
+     </div>
+    </div>
+    <div className="rounded-2xl border border-border bg-card p-5">
+     <h2 className="text-lg font-bold">Benefits & good-use reminders</h2>
+     <ul className="mt-4 space-y-3 text-xs leading-5 text-muted-foreground">
+      <li><strong className="text-foreground">Absorbs menstrual flow:</strong> helps keep underwear and clothing cleaner when changed in time.</li>
+      <li><strong className="text-foreground">Choice of length and absorbency:</strong> lets you match the pad to your flow and preferred coverage.</li>
+      <li><strong className="text-foreground">Wings and adhesive:</strong> help keep a disposable pad in place.</li>
+      <li><strong className="text-foreground">Comfort options:</strong> cottony or dry-net surfaces offer different feel preferences.</li>
+      <li>Change regularly even on lighter-flow days. Wash hands before and after changing, and do not flush pads.</li>
+     </ul>
+    </div>
+   </div>
+   <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-xs leading-6 text-muted-foreground"><strong className="text-foreground">Hygiene note:</strong> an antibacterial or odour-control feature is not a treatment or guarantee against infection. Stop using a product if it irritates your skin. Seek medical advice for unusual odour, severe pain or unusually heavy bleeding.</p>
+   <div className="flex flex-wrap gap-3 text-xs font-bold">
+    <a href="https://www.cdc.gov/hygiene/about/menstrual-hygiene.html" target="_blank" rel="noreferrer" className="text-[#d9295f] underline underline-offset-4">CDC menstrual hygiene guidance ↗</a>
+    <a href="https://www.unicef.org/supply/menstrual-hygiene-products" target="_blank" rel="noreferrer" className="text-[#d9295f] underline underline-offset-4">UNICEF menstrual product guidance ↗</a>
+   </div>
+  </section>
+}
+
 function BlogGuideHero({slug,title,excerpt}) {
  const lengthGuide = slug === '320mm-sanitary-pads-length-guide';
  const points = lengthGuide ? [
@@ -145,7 +243,7 @@ export default async function BlogPage({params}){
   author:{'@type':'Organization',name:settings.website_name||'PinkBox',url:absoluteUrl('/')},
   publisher:{'@type':'Organization',name:settings.website_name||'PinkBox',url:absoluteUrl('/'),logo:settings.logo_url?{'@type':'ImageObject',url:settings.logo_url}:undefined},
  };
- return <div className="min-h-screen bg-background text-foreground"><ZipReferenceHeader settings={settings}/><main className="min-h-screen bg-background text-foreground"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-primary">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 flex h-[360px] w-full items-center justify-center overflow-hidden rounded-3xl bg-gray-50 sm:h-[480px]"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'contain'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div>{['how-to-choose-the-right-sanitary-pads','320mm-sanitary-pads-length-guide'].includes(slug) ? <BlogGuideHero slug={slug} title={post.title} excerpt={post.excerpt}/> : <h1 className="mt-3 font-display text-4xl font-semibold md:text-5xl">{post.title}</h1>}{post.excerpt&&<p className="mt-5 text-lg text-muted-foreground">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:articleHtml}}/>{slug==='320mm-sanitary-pads-length-guide'&&<section className="mt-10 rounded-2xl border border-border bg-muted/40 p-6"><h2 className="text-2xl font-semibold">Shop 320mm Sanitary Pads</h2><p className="mt-2 text-sm text-muted-foreground">Looking to shop? View the 320mm sanitary pads buying page on PinkBox.</p><Link href="/pages/320mm-sanitary-pads" className="mt-4 inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">View 320mm Sanitary Pads</Link></section>}</article></main><ZipReferenceFooter settings={settings}/></div>
+ return <div className="min-h-screen bg-background text-foreground"><ZipReferenceHeader settings={settings}/><main className="min-h-screen bg-background text-foreground"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-primary">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 flex h-[360px] w-full items-center justify-center overflow-hidden rounded-3xl bg-gray-50 sm:h-[480px]"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'contain'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div>{['how-to-choose-the-right-sanitary-pads','320mm-sanitary-pads-length-guide'].includes(slug) ? <BlogGuideHero slug={slug} title={post.title} excerpt={post.excerpt}/> : <h1 className="mt-3 font-display text-4xl font-semibold md:text-5xl">{post.title}</h1>}{post.excerpt&&<p className="mt-5 text-lg text-muted-foreground">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:articleHtml}}/>{['how-to-choose-the-right-sanitary-pads','320mm-sanitary-pads-length-guide'].includes(slug)&&<PadUseEducation/>}{slug==='320mm-sanitary-pads-length-guide'&&<section className="mt-10 rounded-2xl border border-border bg-muted/40 p-6"><h2 className="text-2xl font-semibold">Shop 320mm Sanitary Pads</h2><p className="mt-2 text-sm text-muted-foreground">Looking to shop? View the 320mm sanitary pads buying page on PinkBox.</p><Link href="/pages/320mm-sanitary-pads" className="mt-4 inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">View 320mm Sanitary Pads</Link></section>}</article></main><ZipReferenceFooter settings={settings}/></div>
 }
 
 export async function generateMetadata({params}){
