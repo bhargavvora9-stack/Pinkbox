@@ -17,6 +17,27 @@ async function getStore(){
  return {db,settings};
 }
 
+function linkFirstUnlinkedPhrase(html, phrase, href) {
+ const parts = String(html || '').split(/(<[^>]*>)/g);
+ const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\async function isPostLive(db, companyId, post){');
+ const phrasePattern = new RegExp(escapedPhrase, 'i');
+ let insideAnchor = false;
+ let linked = false;
+
+ return parts.map((part) => {
+  if (part.startsWith('<')) {
+   if (/^<a\\b/i.test(part)) insideAnchor = true;
+   if (/^<\\/a\\s*>/i.test(part)) insideAnchor = false;
+   return part;
+  }
+  if (insideAnchor || linked) return part;
+  return part.replace(phrasePattern, (match) => {
+   linked = true;
+   return `<a href="${href}">${match}</a>`;
+  });
+ }).join('');
+}
+
 async function isPostLive(db, companyId, post){
  const [categories,products,mappings]=await Promise.all([
   db.from('website_categories').select('id,name,slug').eq('company_id',companyId).eq('is_active',true),
@@ -34,6 +55,9 @@ export default async function BlogPage({params}){
  const {data:post}=await db.from('website_blog_posts').select('*').eq('company_id',settings.company_id).eq('slug',slug).eq('is_published',true).lte('published_at',new Date().toISOString()).maybeSingle();
  if(!post || !(await isPostLive(db,settings.company_id,post)))return notFound();
  const image=post.cover_image_url||post.featured_image_url;
+ const articleHtml=slug==='how-to-choose-the-right-sanitary-pads'
+  ? linkFirstUnlinkedPhrase(sanitizeCmsHtml(post.content?.html||''),'sanitary pad','/collections/sanitary-pads')
+  : sanitizeCmsHtml(post.content?.html||'');
  const articleUrl=absoluteUrl(`/blog/${encodeURIComponent(post.slug)}`);
  const articleSchema={
   '@context':'https://schema.org',
@@ -47,7 +71,7 @@ export default async function BlogPage({params}){
   author:{'@type':'Organization',name:settings.website_name||'PinkBox',url:absoluteUrl('/')},
   publisher:{'@type':'Organization',name:settings.website_name||'PinkBox',url:absoluteUrl('/'),logo:settings.logo_url?{'@type':'ImageObject',url:settings.logo_url}:undefined},
  };
- return <div className="min-h-screen bg-background text-foreground"><ZipReferenceHeader settings={settings}/><main className="min-h-screen bg-background text-foreground"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-primary">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 flex h-[360px] w-full items-center justify-center overflow-hidden rounded-3xl bg-gray-50 sm:h-[480px]"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'contain'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div><h1 className="mt-3 font-display text-4xl font-semibold md:text-5xl">{post.title}</h1>{post.excerpt&&<p className="mt-5 text-lg text-muted-foreground">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:sanitizeCmsHtml(post.content?.html||'')}}/>{slug==='320mm-sanitary-pads-length-guide'&&<section className="mt-10 rounded-2xl border border-border bg-muted/40 p-6"><h2 className="text-2xl font-semibold">Shop 320mm Sanitary Pads</h2><p className="mt-2 text-sm text-muted-foreground">Looking to shop? View the 320mm sanitary pads buying page on PinkBox.</p><Link href="/pages/320mm-sanitary-pads" className="mt-4 inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">View 320mm Sanitary Pads</Link></section>}</article></main><ZipReferenceFooter settings={settings}/></div>
+ return <div className="min-h-screen bg-background text-foreground"><ZipReferenceHeader settings={settings}/><main className="min-h-screen bg-background text-foreground"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-primary">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 flex h-[360px] w-full items-center justify-center overflow-hidden rounded-3xl bg-gray-50 sm:h-[480px]"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'contain'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div><h1 className="mt-3 font-display text-4xl font-semibold md:text-5xl">{post.title}</h1>{post.excerpt&&<p className="mt-5 text-lg text-muted-foreground">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:articleHtml}}/>{slug==='320mm-sanitary-pads-length-guide'&&<section className="mt-10 rounded-2xl border border-border bg-muted/40 p-6"><h2 className="text-2xl font-semibold">Shop 320mm Sanitary Pads</h2><p className="mt-2 text-sm text-muted-foreground">Looking to shop? View the 320mm sanitary pads buying page on PinkBox.</p><Link href="/pages/320mm-sanitary-pads" className="mt-4 inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">View 320mm Sanitary Pads</Link></section>}</article></main><ZipReferenceFooter settings={settings}/></div>
 }
 
 export async function generateMetadata({params}){
