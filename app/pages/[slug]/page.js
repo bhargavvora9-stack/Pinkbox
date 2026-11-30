@@ -103,7 +103,6 @@ function DiaperSizeEducation() {
     </div>
     <p className="mt-3 text-xs leading-5 text-muted-foreground">These features do not guarantee rash prevention or replace frequent changes and gentle skin care. Ask a paediatrician if a rash persists or the skin looks infected.</p>
    </div>
-   <a href="https://www.indianpediatrics.net/feb2021/153.pdf" target="_blank" rel="noreferrer" className="inline-flex text-xs font-bold text-[#d9295f] underline underline-offset-4">Read Indian Pediatrics guidance on diaper changes ↗</a>
   </section>
  );
 }
