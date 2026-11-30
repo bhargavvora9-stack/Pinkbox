@@ -137,6 +137,7 @@ function PadUseEducation() {
     <a href="https://www.unicef.org/supply/menstrual-hygiene-products" target="_blank" rel="noreferrer" className="text-[#d9295f] underline underline-offset-4">UNICEF menstrual product guidance ↗</a>
    </div>
   </section>
+ );
 }
 
 function BlogGuideHero({slug,title,excerpt}) {
