@@ -4,6 +4,7 @@ import ProductImageGallery from '@/components/ProductImageGallery';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase-admin';
 import ProductPurchasePanel from '@/components/ProductPurchasePanel';
+import ProductEducationCards from '@/components/ProductEducationCards';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import LegacyBrandTestimonials from '@/components/LegacyBrandTestimonials';
 import { Star } from 'lucide-react';
@@ -54,7 +55,7 @@ const getProduct = cache(async function getProduct(slug) {
   }
   if (!product) return null;
 
-  const [{ data: images }, { data: variants }, { data: reviews }] = await Promise.all([
+  const [{ data: images }, { data: variants }, { data: reviews }, { data: productCategoryMappings }] = await Promise.all([
     db.from('website_product_images')
       .select('image_url,alt_text,is_primary,sort_order')
       .eq('company_id', settings.company_id)
@@ -72,7 +73,20 @@ const getProduct = cache(async function getProduct(slug) {
       .eq('product_id', product.id)
       .eq('is_approved', true)
       .order('created_at', { ascending: false }),
+    db.from('website_product_categories')
+      .select('category_id')
+      .eq('company_id', settings.company_id)
+      .eq('product_id', product.id),
   ]);
+
+  const categoryIds = [...new Set((productCategoryMappings || []).map((item) => item.category_id).filter(Boolean))];
+  const { data: productCategories } = categoryIds.length
+    ? await db.from('website_categories')
+        .select('slug')
+        .eq('company_id', settings.company_id)
+        .eq('is_active', true)
+        .in('id', categoryIds)
+    : { data: [] };
 
   const orderedImages = [...(images || [])].sort(
     (a, b) => Number(b.is_primary) - Number(a.is_primary) ||
@@ -106,6 +120,7 @@ const getProduct = cache(async function getProduct(slug) {
     images: resolvedImages,
     variants: variants || [],
     reviews: reviews || [],
+    category_slugs: (productCategories || []).map((category) => category.slug).filter(Boolean),
   };
 });
 
@@ -240,6 +255,8 @@ export default async function ProductPage({ params }) {
             />
           </section>
         </div>
+
+        <ProductEducationCards categorySlugs={p.category_slugs} product={p} />
 
         <section className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
           <div className="flex flex-wrap items-center justify-between gap-4">
