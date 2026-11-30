@@ -101,7 +101,7 @@ function DiaperSizeEducation() {
    <div className="rounded-2xl border border-[#d9295f]/15 bg-[#d9295f]/[0.045] p-5">
     <h3 className="font-bold">7 Soft range features</h3>
     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-     {[['Soft cottony feel','A soft-feel material against baby's skin.'],['Super-absorbent core','Designed to absorb moisture into the core.'],['Wetness indicator','Helps caregivers notice when a change may be needed.'],['Anti-leak guard & breathable material','Designed to help contain leaks and support airflow.']].map(([title,body]) => <div key={title} className="rounded-xl bg-card p-3"><div className="text-sm font-bold">{title}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">{body}</p></div>)}
+     {[["Soft cottony feel","A soft-feel material against the baby’s skin."],['Super-absorbent core','Designed to absorb moisture into the core.'],['Wetness indicator','Helps caregivers notice when a change may be needed.'],['Anti-leak guard & breathable material','Designed to help contain leaks and support airflow.']].map(([title,body]) => <div key={title} className="rounded-xl bg-card p-3"><div className="text-sm font-bold">{title}</div><p className="mt-1 text-xs leading-5 text-muted-foreground">{body}</p></div>)}
     </div>
     <p className="mt-3 text-xs leading-5 text-muted-foreground">These features do not guarantee rash prevention or replace frequent changes and gentle skin care. Ask a paediatrician if a rash persists or the skin looks infected.</p>
    </div>
