@@ -40,25 +40,6 @@ function linkFirstUnlinkedPhrase(html, phrase, href) {
  }).join('');
 }
 
-async function isPostLive(db, companyId, post){');
- const phrasePattern = new RegExp(escapedPhrase, 'i');
- let insideAnchor = false;
- let linked = false;
-
- return parts.map((part) => {
-  if (part.startsWith('<')) {
-   if (/^<a\\b/i.test(part)) insideAnchor = true;
-   if (/^<\\/a\\s*>/i.test(part)) insideAnchor = false;
-   return part;
-  }
-  if (insideAnchor || linked) return part;
-  return part.replace(phrasePattern, (match) => {
-   linked = true;
-   return `<a href="${href}">${match}</a>`;
-  });
- }).join('');
-}
-
 async function isPostLive(db, companyId, post){
  const [categories,products,mappings]=await Promise.all([
   db.from('website_categories').select('id,name,slug').eq('company_id',companyId).eq('is_active',true),
