@@ -44,9 +44,9 @@ function DiaperSizeEducation() {
    <div className="rounded-[1.8rem] border border-[#d9295f]/15 bg-gradient-to-br from-[#fff5f8] via-card to-[#f8f5ff] p-5 shadow-sm sm:p-7 dark:from-[#2a1720] dark:via-card dark:to-[#211a2b]">
     <div className="flex flex-wrap items-center justify-between gap-3">
      <div>
-      <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d9295f]">Size & absorbency reference</div>
+      <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d9295f]">Size & absorbency guide</div>
       <h2 className="mt-2 text-2xl font-bold tracking-tight">7 Soft diaper size guide</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Use the baby's current weight and the exact pack's printed size chart first. The age and ml figures below are manufacturer catalogue references, not a guarantee for every pack.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Use the baby's current weight to choose a suitable size. Check the pack's weight guide and make sure the diaper fits comfortably.</p>
      </div>
      <div className="rounded-2xl bg-[#d9295f]/10 px-4 py-3 text-center">
       <div className="text-2xl font-black text-[#d9295f]">S · M · L · XL</div>
@@ -56,7 +56,7 @@ function DiaperSizeEducation() {
     <div className="mt-5 overflow-x-auto rounded-2xl border border-border bg-card">
      <table className="w-full min-w-[720px] border-collapse text-left text-sm">
       <thead className="bg-[#d9295f]/[0.07] text-xs uppercase tracking-wide text-foreground">
-       <tr><th className="px-4 py-3">Size</th><th className="px-4 py-3">PinkBox pack options</th><th className="px-4 py-3">Baby weight / age guidance</th><th className="px-4 py-3">Published water absorption</th></tr>
+       <tr><th className="px-4 py-3">Size</th><th className="px-4 py-3">PinkBox pack options</th><th className="px-4 py-3">Baby weight / age guidance</th><th className="px-4 py-3">Absorption capacity</th></tr>
       </thead>
       <tbody>
        {rows.map((row) => <tr key={row.size} className="border-t border-border align-top">
@@ -68,7 +68,6 @@ function DiaperSizeEducation() {
       </tbody>
      </table>
     </div>
-        </div>
    </div>
 
    <div className="grid gap-4 md:grid-cols-2">
