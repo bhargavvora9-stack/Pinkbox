@@ -43,11 +43,6 @@ function linkFirstUnlinkedPhrase(html, phrase, href) {
 
 
 function PadUseEducation() {
- const variants = [
-  {name:'7 Soft Maxi Care XL · 6 pads',capacity:'60–70 ml',detail:'Manufacturer lists a 5-layer pad, dry-net cover, wings and gel technology.',use:'An XL option for a fuller-flow day; choose according to your own flow and pack instructions.'},
-  {name:'7 Soft 320 mm XXL · 40 pads',capacity:'80–100 ml*',detail:'The manufacturer catalogue has different entries for the 320 mm 40-pad XXL range; PinkBox product descriptions also vary by named variant.',use:'Longer front-to-back coverage for people who prefer an overnight-style pad.'},
-  {name:'Extra Sure 3X XXL · 40 + 10 pads',capacity:'100 ml',detail:'Manufacturer lists a 320 mm, 7-layer winged pad with a dry-net cover and absorbent channels.',use:'A higher-capacity, longer pad option for heavier-flow or overnight use, subject to personal fit.'},
- ];
  const steps = [
   ['01','Wash hands','Wash hands before handling a clean pad.'],
   ['02','Peel & position','Remove the wrapper and backing strip. Place the absorbent centre along the middle of your underwear.'],
@@ -58,25 +53,28 @@ function PadUseEducation() {
  return (
   <section className="mt-12 space-y-6">
    <div className="rounded-[1.8rem] border border-[#d9295f]/15 bg-gradient-to-br from-[#fff5f8] via-card to-[#f8f5ff] p-5 shadow-sm sm:p-7 dark:from-[#2a1720] dark:via-card dark:to-[#211a2b]">
-    <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d9295f]">Find the right pad for your flow</div>
-    <h2 className="mt-2 text-2xl font-bold tracking-tight">Pad size, absorbency & purpose</h2>
-    <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Absorbency is a product specification, not a wear-time promise. These are manufacturer catalogue figures for named variants; check the exact PinkBox pack because length, material and capacity can differ between models.</p>
+    <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d9295f]">Shop inside PinkBox</div>
+    <h2 className="mt-2 text-2xl font-bold tracking-tight">Find the pad that fits your routine</h2>
+    <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Compare PinkBox products, pack sizes and current prices on our own store pages. You can explore each option without leaving PinkBox.</p>
     <div className="mt-5 grid gap-3 md:grid-cols-3">
-     {variants.map((item) => <div key={item.name} className="flex flex-col rounded-2xl border border-border bg-card p-4">
-      <div className="text-xs font-extrabold uppercase tracking-wide text-[#d9295f]">{item.name}</div>
-      <div className="mt-3 text-3xl font-black tracking-tight">{item.capacity}</div>
-      <div className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Published absorbency</div>
-      <p className="mt-3 text-xs leading-5 text-muted-foreground">{item.detail}</p>
-      <div className="mt-auto border-t border-border pt-3">
-       <div className="text-[10px] font-extrabold uppercase tracking-widest text-foreground">Typical use</div>
-       <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.use}</p>
-      </div>
-     </div>)}
-    </div>
-    <p className="mt-4 text-[11px] leading-5 text-muted-foreground">*For the 320 mm 40-pad 7 Soft XXL family, the manufacturer&apos;s product page lists 80 ml for one entry, while other PinkBox/manufacturer descriptions state up to 100 ml for other named variants. The exact pack label is the deciding specification. No ml figure is confirmed for every 24 Care variant.</p>
-    <div className="mt-4 flex flex-wrap gap-3">
-     <a href="https://www.mdhygieneindia.com/7softy-sanitary-pads.html" target="_blank" rel="noreferrer" className="text-xs font-bold text-[#d9295f] underline underline-offset-4">7 Soft manufacturer specifications ↗</a>
-     <a href="https://www.mdhygieneindia.com/maxi-dry-sanitary-pads.html" target="_blank" rel="noreferrer" className="text-xs font-bold text-[#d9295f] underline underline-offset-4">Extra Sure manufacturer specifications ↗</a>
+     <Link href="/collections/sanitary-pads" className="group flex flex-col rounded-2xl border border-border bg-card p-4 transition hover:border-[#d9295f]/40">
+      <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#d9295f]">01 · Browse</span>
+      <span className="mt-2 text-base font-bold">Sanitary Pads</span>
+      <span className="mt-2 text-xs leading-5 text-muted-foreground">Explore the PinkBox sanitary-pad collection and compare available packs.</span>
+      <span className="mt-auto pt-4 text-xs font-bold text-[#d9295f]">Shop the collection →</span>
+     </Link>
+     <Link href="/pages/320mm-sanitary-pads" className="group flex flex-col rounded-2xl border border-border bg-card p-4 transition hover:border-[#d9295f]/40">
+      <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#d9295f]">02 · Compare</span>
+      <span className="mt-2 text-base font-bold">320 mm Pads</span>
+      <span className="mt-2 text-xs leading-5 text-muted-foreground">See PinkBox options with longer stated length and compare pack details.</span>
+      <span className="mt-auto pt-4 text-xs font-bold text-[#d9295f]">Explore 320 mm pads →</span>
+     </Link>
+     <Link href="/pages/sanitary-pads-for-heavy-flow" className="group flex flex-col rounded-2xl border border-border bg-card p-4 transition hover:border-[#d9295f]/40">
+      <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#d9295f]">03 · Choose</span>
+      <span className="mt-2 text-base font-bold">Heavy-Flow Options</span>
+      <span className="mt-2 text-xs leading-5 text-muted-foreground">Review PinkBox products and pack information for heavier-flow needs.</span>
+      <span className="mt-auto pt-4 text-xs font-bold text-[#d9295f]">View heavy-flow options →</span>
+     </Link>
     </div>
    </div>
 
@@ -131,11 +129,7 @@ function PadUseEducation() {
      </ul>
     </div>
    </div>
-   <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-xs leading-6 text-muted-foreground"><strong className="text-foreground">Hygiene note:</strong> an antibacterial or odour-control feature is not a treatment or guarantee against infection. Stop using a product if it irritates your skin. Seek medical advice for unusual odour, severe pain or unusually heavy bleeding.</p>
-   <div className="flex flex-wrap gap-3 text-xs font-bold">
-    <a href="https://www.cdc.gov/hygiene/about/menstrual-hygiene.html" target="_blank" rel="noreferrer" className="text-[#d9295f] underline underline-offset-4">CDC menstrual hygiene guidance ↗</a>
-    <a href="https://www.unicef.org/supply/menstrual-hygiene-products" target="_blank" rel="noreferrer" className="text-[#d9295f] underline underline-offset-4">UNICEF menstrual product guidance ↗</a>
-   </div>
+
   </section>
  );
 }
