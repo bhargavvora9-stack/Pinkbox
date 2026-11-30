@@ -19,7 +19,28 @@ async function getStore(){
 
 function linkFirstUnlinkedPhrase(html, phrase, href) {
  const parts = String(html || '').split(/(<[^>]*>)/g);
- const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\async function isPostLive(db, companyId, post){');
+ const phraseLower = phrase.toLowerCase();
+ let insideAnchor = false;
+ let linked = false;
+
+ return parts.map((part) => {
+  if (part.startsWith('<')) {
+   const tag = part.toLowerCase();
+   if (tag.startsWith('<a ') || tag === '<a>' || tag.startsWith('<a\n')) insideAnchor = true;
+   if (tag.startsWith('</a')) insideAnchor = false;
+   return part;
+  }
+  if (insideAnchor || linked) return part;
+  const index = part.toLowerCase().indexOf(phraseLower);
+  if (index < 0) return part;
+  linked = true;
+  return part.slice(0, index) +
+   '<a href="' + href + '">' + part.slice(index, index + phrase.length) + '</a>' +
+   part.slice(index + phrase.length);
+ }).join('');
+}
+
+async function isPostLive(db, companyId, post){');
  const phrasePattern = new RegExp(escapedPhrase, 'i');
  let insideAnchor = false;
  let linked = false;
