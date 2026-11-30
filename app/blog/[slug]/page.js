@@ -73,7 +73,7 @@ function PadUseEducation() {
       </div>
      </div>)}
     </div>
-    <p className="mt-4 text-[11px] leading-5 text-muted-foreground">*For the 320 mm 40-pad 7 Soft XXL family, the manufacturer's product page lists 80 ml for one entry, while other PinkBox/manufacturer descriptions state up to 100 ml for other named variants. The exact pack label is the deciding specification. No ml figure is confirmed for every 24 Care variant.</p>
+    <p className="mt-4 text-[11px] leading-5 text-muted-foreground">*For the 320 mm 40-pad 7 Soft XXL family, the manufacturer&apos;s product page lists 80 ml for one entry, while other PinkBox/manufacturer descriptions state up to 100 ml for other named variants. The exact pack label is the deciding specification. No ml figure is confirmed for every 24 Care variant.</p>
     <div className="mt-4 flex flex-wrap gap-3">
      <a href="https://www.mdhygieneindia.com/7softy-sanitary-pads.html" target="_blank" rel="noreferrer" className="text-xs font-bold text-[#d9295f] underline underline-offset-4">7 Soft manufacturer specifications ↗</a>
      <a href="https://www.mdhygieneindia.com/maxi-dry-sanitary-pads.html" target="_blank" rel="noreferrer" className="text-xs font-bold text-[#d9295f] underline underline-offset-4">Extra Sure manufacturer specifications ↗</a>
