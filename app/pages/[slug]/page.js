@@ -34,10 +34,10 @@ function linkFirstUnlinkedPhrase(html, phrase, href) {
 
 function DiaperSizeEducation() {
  const rows = [
-  {size:'S',pack:'PinkBox lists 40 / 78 pcs',weight:'4–8 kg is published for a separate 42-piece S reference only; confirm the exact PinkBox pack label.',capacity:'About 320–400 ml ±30 ml across manufacturer entries for S variants.'},
-  {size:'M',pack:'PinkBox lists 34 / 72 pcs',weight:'Manufacturer age reference: 3–12 months. A matching kg band is not confirmed in the available listing.',capacity:'About 360–400 ml ±30 ml across manufacturer entries for M variants.'},
-  {size:'L',pack:'PinkBox lists 30 / 62 pcs',weight:'Manufacturer age reference: 1–2 years. Use the kg range printed on the exact pack.',capacity:'About 400 ml ±30 ml for the listed 30-piece L reference.'},
-  {size:'XL',pack:'PinkBox lists 24 / 56 pcs',weight:'Published age references differ by XL pack; no verified kg band for the PinkBox 24-piece pack.',capacity:'About 500 ml ±30 ml on a separate 26-piece XL reference; verify the exact PinkBox pack.'},
+  {size:'S',pack:'PinkBox lists 40 / 78 pcs',weight:'Approx. 3–8 kg. The 7 Soft 42-piece S listing says 4–8 kg; another S listing says 3–8 kg. Check the exact pack label.',capacity:'400 ± 30 ml (manufacturer listing for the 42-piece S reference).'},
+  {size:'M',pack:'PinkBox lists 34 / 72 pcs',weight:'Approx. 5–11 kg (7 Soft M product listing; the manufacturer M 34-piece listing does not print a kg range).',capacity:'360 ± 30 ml (manufacturer listing for the 34-piece M reference).'},
+  {size:'L',pack:'PinkBox lists 30 / 62 pcs',weight:'Approx. 9–14 kg (7 Soft L30 product listing). Check the exact pack label and fit.',capacity:'400 ± 30 ml (manufacturer listing for the 30-piece L reference).'},
+  {size:'XL',pack:'PinkBox lists 24 / 56 pcs',weight:'13 kg and above (7 Soft XL listing for a separate pack size); the listing gives no upper limit. Check the exact pack label and fit.',capacity:'500 ± 30 ml (manufacturer listing for the 26-piece XL reference).'},
  ];
  return (
   <section className="mt-12 space-y-6">
@@ -68,8 +68,14 @@ function DiaperSizeEducation() {
       </tbody>
      </table>
     </div>
-    <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-xs leading-6 text-muted-foreground"><strong className="text-foreground">Important:</strong> manufacturer catalogue entries do not all match the pack counts sold on PinkBox, and some size entries show different ml values. These are reference figures only. Do not use age alone or assume ml capacity tells you how many hours a diaper can stay on. Confirm the exact kg range and capacity on the pack before choosing.</p>
-    <a href="https://www.mdhygieneindia.com/baby-diaper.html" target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-bold text-[#d9295f] underline underline-offset-4">View manufacturer diaper specifications ↗</a>
+    <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-xs leading-6 text-muted-foreground"><strong className="text-foreground">Important:</strong> these are approximate reference ranges from published 7 Soft listings, not a universal size standard. Product listings differ by pack format and occasionally conflict, so the exact pack's printed weight guide takes priority. The ml figures are catalogue water-absorption specifications for the named reference pack sizes; they are not a promise of wear time. Change the diaper promptly when soiled or wet and check the fit.</p>
+    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-[#d9295f]">
+     <a href="https://www.mdhygieneindia.com/baby-diapers.html" target="_blank" rel="noreferrer" className="underline underline-offset-4">M.D. Hygiene manufacturer listings ↗</a>
+     <a href="https://www.flipkart.com/7-soft-baby-diapers-pull-up-pants-ultra-soft-breathable-rash-free-pant-s/p/itm37cebbe2dbbe2" target="_blank" rel="noreferrer" className="underline underline-offset-4">S size listing ↗</a>
+     <a href="https://www.flipkart.com/7-soft-baby-diapers-pull-up-dry-pants-12-hours-absorption-leak-proof-rash-free-pant-m/p/itma4b769109d848" target="_blank" rel="noreferrer" className="underline underline-offset-4">M size listing ↗</a>
+     <a href="https://www.flipkart.com/7-soft-baby-pull-up-diaper-pants-breathable-material-ultra-soft-leak-proof-8-14-kg-l/p/itme1641a655e10e" target="_blank" rel="noreferrer" className="underline underline-offset-4">L size listing ↗</a>
+     <a href="https://www.flipkart.com/7-soft-premium-baby-diaper-pants-xl-size-72-13-kg-extra-absorbent/p/itm7e4e28b248a93" target="_blank" rel="noreferrer" className="underline underline-offset-4">XL size listing ↗</a>
+    </div>
    </div>
 
    <div className="grid gap-4 md:grid-cols-2">
