@@ -25,11 +25,11 @@ export default function PinkBoxShopListing({ settings = {}, products = [] }) {
     <div className="min-h-screen bg-background">
       <ZipReferenceHeader settings={settings} />
       <main className="container mx-auto px-4 py-12 md:py-16">
-        <p className="text-xs font-semibold tracking-widest text-primary uppercase">Shop</p>
-        <h1 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-5xl">Shop Sanitary Pads, Baby Diapers &amp; Bags Online</h1>
-        <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">Buy sanitary pads and 7 Soft baby diaper pants online at PinkBox. Explore all bag designs together in the Bags collection, including tote bags, handbags and office bag styles. Compare product details, sizes and prices before ordering. Delivery across India.</p>
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">The PinkBox shop</p>
+        <h1 className="mt-3 max-w-3xl font-display text-4xl font-semibold leading-tight text-foreground md:text-5xl">Everyday essentials, all in one place.</h1>
+        <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">Browse period care, baby essentials and bag designs in one place. Compare product photos, pack details and current prices before choosing what works for you.</p>
         <nav className="mt-6 flex flex-wrap gap-3" aria-label="Shop by category">
-          <Link href="/collections/sanitary-pads" className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Shop sanitary pads</Link>
+          <Link href="/collections/sanitary-pads" className="border-b border-primary/30 pb-1 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary">Shop sanitary pads</Link>
           <Link href="/collections/baby-diapers" className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Shop 7 Soft baby diapers</Link>
           <Link href="/collections/bags" className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Explore bags</Link>
         </nav>
