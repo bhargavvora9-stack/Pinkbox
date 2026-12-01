@@ -95,30 +95,31 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
     ? announcementSetting.trim()
     : announcementSetting?.enabled === false ? '' : String(announcementSetting?.text || '').trim();
   const announcement = String(currentSettings.announcement_text || '').trim() || themeAnnouncement;
-  const ticker = announcement || TICKER[0];
+  const ticker = announcement ? [announcement] : TICKER;
   const displayName = String(currentSettings.website_name || 'PinkBox');
   const logoUrl = currentSettings.logo_url || '';
   return (
     <header className="sticky top-0 z-50 w-full">
-      <div className="border-b border-primary/10 bg-[#f5ece8] text-foreground">
-        <div className="container mx-auto flex min-h-8 items-center justify-center gap-2 px-4 py-1.5 text-center text-[11px] font-semibold tracking-wide sm:text-xs">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
-          <span>{ticker}</span>
+      <div className="overflow-hidden bg-gradient-brand text-primary-foreground">
+        <div className="flex w-max animate-marquee gap-12 py-2 text-xs font-medium tracking-wide whitespace-nowrap">
+          {[...ticker, ...ticker, ...ticker, ...ticker].map((t, i) => (
+            <span key={i} className="flex items-center gap-2"><Flower2 className="h-3.5 w-3.5" aria-hidden />{t}</span>
+          ))}
         </div>
       </div>
-      <div className="border-b border-border bg-background">
-        <div className="container mx-auto flex h-[4.5rem] items-center justify-between gap-4 px-4">
+      <div className="border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+        <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4">
           <Link href="/" aria-label={displayName + ' home'} className="flex min-w-0 items-center gap-2">
             {logoUrl ? (
               <Image src={logoUrl} alt={displayName} width={150} height={48} unoptimized className="h-10 w-auto max-w-[150px] object-contain" />
             ) : (
               <>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Flower2 className="h-5 w-5" /></span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-brand text-primary-foreground"><Flower2 className="h-5 w-5" /></span>
                 <span className="truncate font-display text-xl leading-none font-semibold text-foreground">{displayName}</span>
               </>
             )}
           </Link>
-          <nav className="hidden items-center gap-6 lg:flex">
+          <nav className="hidden items-center gap-3 lg:flex">
             {navItems.map((item, index) => item.children?.length ? (
               <details key={item.id || item.href || item.label || index} className="group relative">
                 <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:text-sm">
@@ -135,8 +136,8 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
             ))}
           </nav>
           <div className="flex items-center gap-1">
-            <a href={'tel:' + phoneHref} className="hidden items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary lg:inline-flex"><Phone className="h-4 w-4" />{phone}</a>
-            <Link href="/shop" className="hidden h-10 items-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 lg:inline-flex">Shop Now</Link>
+            <a href={'tel:' + phoneHref} className="hidden items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary lg:inline-flex"><Phone className="h-4 w-4" />{phone}</a>
+            <Link href="/shop" className="hidden h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 lg:inline-flex">Shop Now</Link>
             <ZipReferenceCartDrawer settings={currentSettings} />
             <button type="button" aria-label="Toggle menu" onClick={() => setOpen((v) => !v)} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground lg:hidden">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
           </div>
