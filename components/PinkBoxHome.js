@@ -103,7 +103,7 @@ function CouponStrip({ coupons = [] }) {
     <section className="border-y border-border bg-secondary/40">
       <div className="container mx-auto grid gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
         {coupons.map((coupon) => (
-          <div key={coupon.id} className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-primary/40 bg-background p-4">
+          <div key={coupon.id} className="flex items-center justify-between gap-4 rounded-md border border-[#eadbd3] bg-[#fcf8f4] p-4">
             <div>
               <p className="flex items-center gap-2 font-display text-lg font-semibold text-foreground">
                 <Tag className="h-4 w-4 text-primary" />
@@ -111,7 +111,7 @@ function CouponStrip({ coupons = [] }) {
               </p>
               <p className="mt-1 text-xs text-muted-foreground">{coupon.description || (Number(coupon.min_order_amount || 0) > 0 ? 'On orders above ₹' + coupon.min_order_amount : 'Sitewide')}</p>
             </div>
-            <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coupon.code); setCopied(coupon.id); setTimeout(() => setCopied(null), 2000); } catch {} }} className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold tracking-wide text-primary uppercase">
+            <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coupon.code); setCopied(coupon.id); setTimeout(() => setCopied(null), 2000); } catch {} }} className="inline-flex items-center gap-2 rounded-sm bg-primary/10 px-3 py-2 text-sm font-semibold tracking-wide text-primary uppercase">
               {coupon.code}{copied === coupon.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             </button>
           </div>
@@ -129,8 +129,8 @@ function TrustBadges({ section }) {
     <section className="border-y border-border bg-background">
       <div className="container mx-auto px-4 py-10">
         {(section?.settings?.eyebrow || section?.title) && <div className="mb-5 text-center">{section?.settings?.eyebrow && <p className="text-xs font-semibold tracking-widest text-primary uppercase">{section.settings.eyebrow}</p>}{section?.title && <h2 className="mt-2 font-display text-xl font-semibold text-foreground">{section.title}</h2>}</div>}
-        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-          {items.map((item,index)=>{const Icon=TRUST[index%TRUST.length]?.icon||Award;const label=typeof item==='string'?item:item?.label||item?.title||'';return <div key={label||index} className="flex items-center justify-center gap-3 text-center"><Icon className="h-6 w-6 shrink-0 text-primary"/><span className="text-sm font-medium text-foreground">{label}</span></div>})}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+          {items.map((item,index)=>{const Icon=TRUST[index%TRUST.length]?.icon||Award;const label=typeof item==='string'?item:item?.label||item?.title||'';return <div key={label||index} className="border-l border-border pl-3 text-left"><span className="text-sm font-medium text-foreground">{label}</span></div>})}
         </div>
       </div>
     </section>
@@ -140,7 +140,7 @@ function TrustBadges({ section }) {
   return (
     <section id="products" className="container mx-auto px-4 py-16 md:py-24">
       <div className="max-w-2xl"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow || 'Our range'}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title || 'Explore our collections'}</h2>{section?.settings?.description && <p className="mt-4 text-muted-foreground">{section.settings.description}</p>}</div>
-      {categories.length ? <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{categories.map((category)=><article key={category.id} className="group overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-sm transition-all hover:-translate-y-1 hover:shadow-soft"><Link href={`/collections/${encodeURIComponent(category.slug)}`} className="block"><div className="relative aspect-square overflow-hidden bg-muted">{category.image_url?<Image src={category.image_url} alt={category.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" unoptimized={shouldUnoptimizeImage(category.image_url)} className="h-full w-full object-contain p-3"/>:<div className="flex h-full items-center justify-center bg-gradient-to-br from-[#fff4f7] to-[#fce4ec] p-6"><span className="font-display text-2xl font-semibold text-primary">{category.name}</span></div>}</div><div className="flex items-center justify-between gap-4 p-5"><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">PinkBox Collection</p><h3 className="mt-2 font-display text-xl font-semibold text-foreground">{category.name}</h3></div><span className="shrink-0 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">Explore</span></div></Link></article>)}</div>:<p className="mt-12 rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Collections will appear here soon.</p>}
+      {categories.length ? <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{categories.map((category)=><article key={category.id} className="group overflow-hidden rounded-lg border border-[#e9dfd8] bg-card text-card-foreground transition-colors hover:border-primary/40"><Link href={`/collections/${encodeURIComponent(category.slug)}`} className="block"><div className="relative aspect-square overflow-hidden bg-[#f6efe9]">{category.image_url?<Image src={category.image_url} alt={category.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" unoptimized={shouldUnoptimizeImage(category.image_url)} className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-[1.025]"/>:<div className="flex h-full items-center justify-center bg-gradient-to-br from-[#fff4f7] to-[#fce4ec] p-6"><span className="font-display text-2xl font-semibold text-primary">{category.name}</span></div>}</div><div className="flex items-center justify-between gap-4 p-5"><div><p className="text-[10px] font-semibold tracking-[0.16em] text-primary uppercase">Browse category</p><h3 className="mt-2 font-display text-xl font-semibold text-foreground">{category.name}</h3></div><span className="shrink-0 border-b border-primary/40 pb-1 text-sm font-semibold text-primary transition-colors group-hover:border-primary">Explore</span></div></Link></article>)}</div>:<p className="mt-12 rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Collections will appear here soon.</p>}
     </section>
   );
 }function FeaturedProducts({ products = [], hasBestSellers = false }) {
