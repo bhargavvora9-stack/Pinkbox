@@ -30,8 +30,8 @@ export default function PinkBoxShopListing({ settings = {}, products = [] }) {
         <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">Browse period care, baby essentials and bag designs in one place. Compare product photos, pack details and current prices before choosing what works for you.</p>
         <nav className="mt-6 flex flex-wrap gap-3" aria-label="Shop by category">
           <Link href="/collections/sanitary-pads" className="border-b border-primary/30 pb-1 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary">Shop sanitary pads</Link>
-          <Link href="/collections/baby-diapers" className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Shop 7 Soft baby diapers</Link>
-          <Link href="/collections/bags" className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Explore bags</Link>
+          <Link href="/collections/baby-diapers" className="border-b border-primary/30 pb-1 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary">Shop 7 Soft baby diapers</Link>
+          <Link href="/collections/bags" className="border-b border-primary/30 pb-1 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary">Explore bags</Link>
         </nav>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search pads, diapers and bags…" aria-label="Search pads, diapers and bags" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground sm:max-w-xs" />
