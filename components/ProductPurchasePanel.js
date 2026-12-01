@@ -193,7 +193,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
         {compareAtPrice > effectivePrice && (
           <>
             <p className="text-sm text-muted-foreground line-through">MRP {money(compareAtPrice)}</p>
-            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+            <span className="rounded-sm bg-primary/10 px-2 py-1 text-xs font-bold text-primary">
               {discountPercentage}% OFF
             </span>
           </>
@@ -293,7 +293,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
       </div>
 
       {product.requires_personalization && canBuy && (
-        <div className="mt-6 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+        <div className="mt-6 rounded-lg border border-[#eadbd3] bg-[#f7f0eb] p-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <CheckCircle2 className="h-5 w-5 text-primary" />
             Personalise your product
@@ -340,7 +340,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
       )}
 
       {isBagProduct && (
-        <section className="mt-6 rounded-xl border border-primary/20 bg-primary/5 p-4" aria-label="Gift idea">
+        <section className="mt-6 rounded-lg border border-[#eadbd3] bg-[#f7f0eb] p-4" aria-label="Gift idea">
           <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-primary">
             <Gift className="h-4 w-4" /> A thoughtful gift idea
           </p>
@@ -393,7 +393,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
       )}
 
       {canBuy && (
-        <form onSubmit={checkDelivery} className="mt-6 rounded-xl border border-border bg-card p-4">
+        <form onSubmit={checkDelivery} className="mt-6 rounded-lg border border-border bg-transparent p-4">
           <label htmlFor="delivery-pincode" className="block text-sm font-semibold text-foreground">
             Check delivery charges
           </label>
