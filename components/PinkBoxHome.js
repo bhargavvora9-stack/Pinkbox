@@ -11,7 +11,7 @@ import {
   Award, BadgeCheck, Building2, Check, ChevronLeft, ChevronRight,
   Copy, Droplets, Feather, HeartHandshake, Leaf, Loader2, Tag,
   Mail, MessageSquareHeart, PackageCheck, Search, Send, ShieldCheck,
-  Star, Truck, Wind
+  Sparkles, Star, Truck, Wind
 } from 'lucide-react';
 
 const shouldUnoptimizeImage = (src) => {
@@ -51,24 +51,26 @@ function Hero({ banner }) {
     return () => clearInterval(timer);
   }, [count]);
   const active = banners.length ? banners[index % banners.length] : null;
-  const title = active?.title || 'Everyday essentials, thoughtfully chosen.';
-  const description = active?.subtitle || 'From period care and baby essentials to bags for everyday life, find useful products with clear details before you order.';
+  const title = active?.title || 'Comfort that stays with you, every single day';
+  const description = active?.subtitle || 'Ultra-soft cotton sanitary napkins with 12-hour leak protection, anti-bacterial core and a breathable back sheet — designed for Indian skin and Indian weather.';
   const image = active?.image_url || zipHeroImage;
-  const buttonText = active?.button_text || 'Shop all products';
+  const buttonText = active?.button_text || 'Shop Now';
   const buttonHref = active?.button_url || '/shop';
 
   return (
-    <section id="top" className="relative overflow-hidden bg-[#f7f0eb]">
+    <section id="top" className="relative overflow-hidden bg-gradient-soft">
       <div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">Everyday care, chosen with care</p>
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-background/70 px-4 py-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
+            <Sparkles className="h-3.5 w-3.5" /> Soft. Safe. Rash-free.
+          </span>
           <h1 className="mt-6 font-display text-4xl leading-[1.05] font-semibold text-foreground md:text-6xl">
-            {active ? title : <>Everyday essentials, <span className="text-primary">thoughtfully chosen.</span></>}
+            {active ? title : <>Comfort that stays with you, <span className="text-primary">every single day</span></>}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">{description}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href={buttonHref} className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">{buttonText}</a>
-            <a href="#why" className="inline-flex items-center justify-center rounded-md border border-foreground/20 bg-transparent px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary">Why PinkBox</a>
+            <a href={buttonHref} className="inline-flex items-center justify-center rounded-full bg-gradient-brand px-7 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5">{buttonText}</a>
+            <a href="#why" className="inline-flex items-center justify-center rounded-full border border-border bg-background px-7 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary">Why PinkBox</a>
             {banners.length > 1 && (
               <div className="flex items-center gap-2">
                 <button type="button" aria-label="Previous slide" onClick={() => setIndex((v) => (v - 1 + banners.length) % banners.length)} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary"><ChevronLeft className="h-4 w-4" /></button>
@@ -77,18 +79,20 @@ function Hero({ banner }) {
             )}
           </div>
           {banners.length > 1 && <div className="mt-8 flex gap-2">{banners.map((item, i) => <button key={item.id || i} type="button" aria-label={'Go to slide ' + (i + 1)} onClick={() => setIndex(i)} className={'h-1.5 rounded-full transition-all ' + (i === index ? 'w-8 bg-primary' : 'w-3 bg-border')} />)}</div>}
-          <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-foreground/10 pt-4 text-xs font-medium tracking-wide text-muted-foreground">
-            <span>Period care</span><span>Baby essentials</span><span>Everyday bags</span>
+          <div className="mt-10 flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
+            <span className="flex items-center gap-2"><Star className="h-4 w-4 fill-primary text-primary" /> Ultra-soft cotton top sheet</span>
+            <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Dermatologist tested</span>
           </div>
         </div>
         <div className="relative">
+          <div className="absolute -top-8 -right-6 h-40 w-40 rounded-full bg-accent/50 blur-3xl" aria-hidden />
           <picture>
             {active?.mobile_image_url && <source media="(max-width: 767px)" srcSet={active.mobile_image_url}/>}
-            <Image src={image} alt={title} width={1280} height={1280} priority sizes="(max-width: 1024px) 100vw, 50vw" unoptimized={shouldUnoptimizeImage(image)} className="relative w-full rounded-xl object-cover"/>
+            <Image src={image} alt={title} width={1280} height={1280} priority sizes="(max-width: 1024px) 100vw, 50vw" unoptimized={shouldUnoptimizeImage(image)} className="relative w-full rounded-[2rem] object-cover shadow-soft"/>
           </picture>
-          <div className="absolute bottom-4 left-4 rounded-md border border-white/70 bg-background/95 px-4 py-2.5">
-            <p className="text-xs font-semibold tracking-wide text-foreground">PINKBOX</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">Everyday essentials</p>
+          <div className="absolute bottom-5 left-5 rounded-2xl bg-background/90 px-5 py-3 shadow-soft backdrop-blur">
+            <p className="font-display text-2xl font-semibold text-foreground">12 hrs</p>
+            <p className="text-xs text-muted-foreground">of dry, worry-free protection</p>
           </div>
         </div>
       </div>
@@ -103,7 +107,7 @@ function CouponStrip({ coupons = [] }) {
     <section className="border-y border-border bg-secondary/40">
       <div className="container mx-auto grid gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
         {coupons.map((coupon) => (
-          <div key={coupon.id} className="flex items-center justify-between gap-4 rounded-md border border-[#eadbd3] bg-[#fcf8f4] p-4">
+          <div key={coupon.id} className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-primary/40 bg-background p-4">
             <div>
               <p className="flex items-center gap-2 font-display text-lg font-semibold text-foreground">
                 <Tag className="h-4 w-4 text-primary" />
@@ -111,7 +115,7 @@ function CouponStrip({ coupons = [] }) {
               </p>
               <p className="mt-1 text-xs text-muted-foreground">{coupon.description || (Number(coupon.min_order_amount || 0) > 0 ? 'On orders above ₹' + coupon.min_order_amount : 'Sitewide')}</p>
             </div>
-            <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coupon.code); setCopied(coupon.id); setTimeout(() => setCopied(null), 2000); } catch {} }} className="inline-flex items-center gap-2 rounded-sm bg-primary/10 px-3 py-2 text-sm font-semibold tracking-wide text-primary uppercase">
+            <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coupon.code); setCopied(coupon.id); setTimeout(() => setCopied(null), 2000); } catch {} }} className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold tracking-wide text-primary uppercase">
               {coupon.code}{copied === coupon.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             </button>
           </div>
@@ -129,8 +133,8 @@ function TrustBadges({ section }) {
     <section className="border-y border-border bg-background">
       <div className="container mx-auto px-4 py-10">
         {(section?.settings?.eyebrow || section?.title) && <div className="mb-5 text-center">{section?.settings?.eyebrow && <p className="text-xs font-semibold tracking-widest text-primary uppercase">{section.settings.eyebrow}</p>}{section?.title && <h2 className="mt-2 font-display text-xl font-semibold text-foreground">{section.title}</h2>}</div>}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
-          {items.map((item,index)=>{const Icon=TRUST[index%TRUST.length]?.icon||Award;const label=typeof item==='string'?item:item?.label||item?.title||'';return <div key={label||index} className="border-l border-border pl-3 text-left"><span className="text-sm font-medium text-foreground">{label}</span></div>})}
+        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+          {items.map((item,index)=>{const Icon=TRUST[index%TRUST.length]?.icon||Award;const label=typeof item==='string'?item:item?.label||item?.title||'';return <div key={label||index} className="flex items-center justify-center gap-3 text-center"><Icon className="h-6 w-6 shrink-0 text-primary"/><span className="text-sm font-medium text-foreground">{label}</span></div>})}
         </div>
       </div>
     </section>
@@ -140,7 +144,7 @@ function TrustBadges({ section }) {
   return (
     <section id="products" className="container mx-auto px-4 py-16 md:py-24">
       <div className="max-w-2xl"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow || 'Our range'}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title || 'Explore our collections'}</h2>{section?.settings?.description && <p className="mt-4 text-muted-foreground">{section.settings.description}</p>}</div>
-      {categories.length ? <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{categories.map((category)=><article key={category.id} className="group overflow-hidden rounded-lg border border-[#e9dfd8] bg-card text-card-foreground transition-colors hover:border-primary/40"><Link href={`/collections/${encodeURIComponent(category.slug)}`} className="block"><div className="relative aspect-square overflow-hidden bg-[#f6efe9]">{category.image_url?<Image src={category.image_url} alt={category.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" unoptimized={shouldUnoptimizeImage(category.image_url)} className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-[1.025]"/>:<div className="flex h-full items-center justify-center bg-gradient-to-br from-[#fff4f7] to-[#fce4ec] p-6"><span className="font-display text-2xl font-semibold text-primary">{category.name}</span></div>}</div><div className="flex items-center justify-between gap-4 p-5"><div><p className="text-[10px] font-semibold tracking-[0.16em] text-primary uppercase">Browse category</p><h3 className="mt-2 font-display text-xl font-semibold text-foreground">{category.name}</h3></div><span className="shrink-0 border-b border-primary/40 pb-1 text-sm font-semibold text-primary transition-colors group-hover:border-primary">Explore</span></div></Link></article>)}</div>:<p className="mt-12 rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Collections will appear here soon.</p>}
+      {categories.length ? <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{categories.map((category)=><article key={category.id} className="group overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-sm transition-all hover:-translate-y-1 hover:shadow-soft"><Link href={`/collections/${encodeURIComponent(category.slug)}`} className="block"><div className="relative aspect-square overflow-hidden bg-muted">{category.image_url?<Image src={category.image_url} alt={category.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" unoptimized={shouldUnoptimizeImage(category.image_url)} className="h-full w-full object-contain p-3"/>:<div className="flex h-full items-center justify-center bg-gradient-to-br from-[#fff4f7] to-[#fce4ec] p-6"><span className="font-display text-2xl font-semibold text-primary">{category.name}</span></div>}</div><div className="flex items-center justify-between gap-4 p-5"><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">PinkBox Collection</p><h3 className="mt-2 font-display text-xl font-semibold text-foreground">{category.name}</h3></div><span className="shrink-0 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">Explore</span></div></Link></article>)}</div>:<p className="mt-12 rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Collections will appear here soon.</p>}
     </section>
   );
 }function FeaturedProducts({ products = [], hasBestSellers = false }) {
@@ -163,7 +167,7 @@ function TrustBadges({ section }) {
 }
 
 function ProductFinder({ section }) {
-  const eyebrow=section?.settings?.eyebrow||'Find your fit';
+  const eyebrow=section?.settings?.eyebrow||'AI-powered product finder';
   const title=section?.title||'Tell us what you need';
   const description=section?.settings?.description||'Describe your flow, comfort or skin needs — we’ll suggest the right pads.';
   const [query,setQuery]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[isPending,setIsPending]=useState(false);
@@ -182,11 +186,11 @@ function ProductFinder({ section }) {
   const description=section?.settings?.description||'Pink Box started with one goal: make premium-quality period care affordable for every household in India. From raw cotton to the sealed pack, everything is checked so you never have to think twice.';
   const points=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:['Made in an ISO-certified, hygienic facility','Lab-tested for absorbency and skin safety','Sizes for day, night and heavy flow','Bulk supply for retailers, schools and NGOs'];
   const image=section?.settings?.image_url||zipAboutImage;
-  return <section className="bg-cream/60"><div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2"><Image src={image} alt={section?.settings?.image_alt||'PinkBox sanitary care and cotton flowers'} width={1200} height={912} unoptimized loading="lazy" className="w-full rounded-xl object-cover"/><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-muted-foreground">{description}</p><ul className="mt-7 space-y-3">{points.map((point,index)=><li key={String(point)+index} className="flex items-start gap-3 text-sm text-foreground"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-3 w-3"/></span>{typeof point==='string'?point:point?.title}</li>)}</ul></div></div></section>;
+  return <section className="bg-cream/60"><div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2"><Image src={image} alt={section?.settings?.image_alt||'PinkBox sanitary care and cotton flowers'} width={1200} height={912} unoptimized loading="lazy" className="w-full rounded-[2rem] object-cover shadow-soft"/><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-muted-foreground">{description}</p><ul className="mt-7 space-y-3">{points.map((point,index)=><li key={String(point)+index} className="flex items-start gap-3 text-sm text-foreground"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-3 w-3"/></span>{typeof point==='string'?point:point?.title}</li>)}</ul></div></div></section>;
 }function Features({ section }) {
   if(section&&section.is_active===false)return null;
   const items=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:FEATURES;
-  return <section id="why" className="container mx-auto px-4 py-16 md:py-24"><div className="max-w-2xl"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow||'Why PinkBox'}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title||'Built on comfort, tested for safety'}</h2><p className="mt-4 text-muted-foreground">{section?.settings?.description||'Every pad goes through six quality checks before it reaches you.'}</p></div><div className="mt-10 grid gap-x-10 sm:grid-cols-2">{items.map((item,index)=>{const Icon=FEATURES[index%FEATURES.length]?.icon||Leaf;const title=typeof item==='string'?item:item?.title||'';const text=typeof item==='string'?'':item?.text||item?.description||'';return <article key={title||index} className="group border-t border-border bg-transparent py-6 transition-colors hover:border-primary/50"><span className="inline-flex h-9 w-9 items-center justify-center text-primary"><Icon className="h-6 w-6"/></span><h3 className="mt-5 font-display text-xl font-semibold text-card-foreground">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p></article>})}</div></section>;
+  return <section id="why" className="container mx-auto px-4 py-16 md:py-24"><div className="max-w-2xl"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow||'Why PinkBox'}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title||'Built on comfort, tested for safety'}</h2><p className="mt-4 text-muted-foreground">{section?.settings?.description||'Every pad goes through six quality checks before it reaches you.'}</p></div><div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map((item,index)=>{const Icon=FEATURES[index%FEATURES.length]?.icon||Leaf;const title=typeof item==='string'?item:item?.title||'';const text=typeof item==='string'?'':item?.text||item?.description||'';return <article key={title||index} className="group rounded-3xl border border-border bg-card p-7 transition-all hover:-translate-y-1 hover:shadow-soft"><span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary transition-colors group-hover:bg-gradient-brand group-hover:text-primary-foreground"><Icon className="h-6 w-6"/></span><h3 className="mt-5 font-display text-xl font-semibold text-card-foreground">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p></article>})}</div></section>;
 }function Testimonials({ section, reviews = [] }) {
   if (section && section.is_active === false) return null;
   const visibleReviews = reviews.filter((review) => review?.review_text).slice(0, 3);
@@ -201,7 +205,7 @@ function ProductFinder({ section }) {
         {visibleReviews.length ? (
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {visibleReviews.map((review) => (
-              <article key={review.id} className="border-t border-border bg-transparent pt-6">
+              <article key={review.id} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
                 <div className="flex items-center gap-1" aria-label={Number(review.rating || 0) + ' out of 5 stars'}>
                   {Array.from({ length: 5 }).map((_, index) => <Star key={index} className={'h-4 w-4 ' + (index < Number(review.rating || 0) ? 'fill-primary text-primary' : 'text-muted-foreground/30')} />)}
                 </div>
@@ -213,7 +217,7 @@ function ProductFinder({ section }) {
             ))}
           </div>
         ) : (
-          <div className="mt-10 border-y border-border px-6 py-10 text-center">
+          <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-8 text-center">
             <MessageSquareHeart className="mx-auto h-9 w-9 text-primary/50" />
             <p className="mt-4 font-display text-xl font-semibold text-foreground">Customer feedback is being collected</p>
             <p className="mt-2 text-sm text-muted-foreground">Have purchased from PinkBox? Open a product page and share your honest experience. Approved reviews will appear here.</p>
@@ -285,7 +289,7 @@ function ContactForm({ section }) {
           <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground">{section?.settings?.description || 'Send us a general question, become a retail partner, or ask about bulk supply for a school or NGO.'}</p>
           <div className="mt-7 space-y-3 text-sm text-foreground"><p className="flex items-center gap-3"><Building2 className="text-primary"/>Retail and distributor partnerships</p><p className="flex items-center gap-3"><HeartHandshake className="text-primary"/>School, NGO and institutional orders</p></div>
         </div>
-        <form className="grid gap-4 border border-border bg-card p-6 sm:grid-cols-2" onSubmit={submit}>
+        <form className="grid gap-4 rounded-2xl border border-border bg-card p-6 shadow-soft sm:grid-cols-2" onSubmit={submit}>
           <div className="sm:col-span-2"><label htmlFor="enquiry-type" className="text-sm font-medium">I am interested in</label><select id="enquiry-type" value={type} onChange={event=>setType(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="contact">General enquiry</option><option value="dealer">Dealer / distributor partnership</option><option value="bulk">School / NGO bulk order</option></select></div>
           <div><label htmlFor="lead-name" className="text-sm font-medium">Name</label><input id="lead-name" required minLength={2} value={form.name} onChange={event=>setForm({...form,name:event.target.value})} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"/></div>
           <div><label htmlFor="lead-phone" className="text-sm font-medium">Phone</label><input id="lead-phone" required inputMode="tel" value={form.phone} onChange={event=>setForm({...form,phone:event.target.value})} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"/></div>
@@ -318,15 +322,15 @@ function Newsletter({ section }) {
   if(section && section.is_active === false) return null;
   return (
     <section className="container mx-auto px-4 py-16 md:py-20">
-      <div className="border border-[#eadbd3] bg-[#f4e9e3] px-6 py-14 text-center text-foreground md:px-16">
-        <Mail className="mx-auto h-7 w-7 text-primary"/>
+      <div className="rounded-[2rem] bg-gradient-brand px-6 py-14 text-center text-primary-foreground shadow-soft md:px-16">
+        <Mail className="mx-auto h-8 w-8 opacity-90"/>
         <h2 className="mt-4 font-display text-3xl font-semibold md:text-4xl">{section?.title || 'Get exclusive offers on your first order'}</h2>
-        <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground md:text-base">{section?.settings?.description || 'Join our list for period care tips, new launches and subscriber-only offers. No spam, ever.'}</p>
+        <p className="mx-auto mt-3 max-w-lg text-sm opacity-90 md:text-base">{section?.settings?.description || 'Join our list for period care tips, new launches and subscriber-only offers. No spam, ever.'}</p>
         <form className="mx-auto mt-8 max-w-md" onSubmit={submit}>
-          <div className="flex flex-col gap-3 sm:flex-row"><input type="email" required aria-label="Email address" value={email} onChange={event=>setEmail(event.target.value)} placeholder="Enter your email" className="h-12 flex-1 rounded-md border border-border bg-background px-4 text-sm text-foreground outline-none placeholder:text-muted-foreground"/><button type="submit" disabled={busy} className="h-12 rounded-md bg-primary px-7 text-sm font-semibold text-primary-foreground hover:bg-primary/90">{busy?'Joining…':'Subscribe'}</button></div>
-          <label className="mt-4 flex cursor-pointer items-start justify-center gap-2 text-xs text-muted-foreground"><input type="checkbox" className="mt-0.5" checked={whatsappOptIn} onChange={event=>{const checked=event.target.checked;setWhatsappOptIn(checked);if(!checked)setPhone('')}}/>Send me occasional WhatsApp offers too</label>
-          {whatsappOptIn && <input type="tel" required aria-label="WhatsApp number" value={phone} onChange={event=>setPhone(event.target.value)} placeholder="WhatsApp number with country code" className="mt-3 h-12 w-full rounded-md border border-border bg-background px-4 text-sm text-foreground outline-none placeholder:text-muted-foreground"/>}
-          {status && <p role="status" className="mt-3 text-xs text-muted-foreground">{status}</p>}
+          <div className="flex flex-col gap-3 sm:flex-row"><input type="email" required aria-label="Email address" value={email} onChange={event=>setEmail(event.target.value)} placeholder="Enter your email" className="h-12 flex-1 rounded-full bg-background px-5 text-sm text-foreground outline-none placeholder:text-muted-foreground"/><button type="submit" disabled={busy} className="h-12 rounded-full bg-foreground px-7 text-sm font-semibold text-background hover:bg-foreground/90">{busy?'Joining…':'Subscribe'}</button></div>
+          <label className="mt-4 flex cursor-pointer items-start justify-center gap-2 text-xs opacity-90"><input type="checkbox" className="mt-0.5" checked={whatsappOptIn} onChange={event=>{const checked=event.target.checked;setWhatsappOptIn(checked);if(!checked)setPhone('')}}/>Send me occasional WhatsApp offers too</label>
+          {whatsappOptIn && <input type="tel" required aria-label="WhatsApp number" value={phone} onChange={event=>setPhone(event.target.value)} placeholder="WhatsApp number with country code" className="mt-3 h-12 w-full rounded-full bg-background px-5 text-sm text-foreground outline-none placeholder:text-muted-foreground"/>}
+          {status && <p role="status" className="mt-3 text-xs opacity-90">{status}</p>}
         </form>
       </div>
     </section>
