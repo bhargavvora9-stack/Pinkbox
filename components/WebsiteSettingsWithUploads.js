@@ -13,7 +13,7 @@ export default function WebsiteSettingsWithUploads(){
  const save=async e=>{e.preventDefault();setSaving(true);setMsg('');setErr('');try{const r=await fetch('/api/website/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)}),j=await r.json();if(!r.ok)throw Error(j.error||'Save failed');setS(j.data||s);setMsg('Website settings saved.')}catch(e){setErr(e.message)}finally{setSaving(false)}};
  if(!s)return <div className="p-12 text-center text-gray-500">Loading settings…</div>;
  return <form onSubmit={save} className="space-y-5 text-gray-900">
-  <div className="flex items-center justify-between"><div><h1 className="text-2xl font-semibold">Website Settings</h1><p className="mt-1 text-sm text-gray-500">Storefront identity, contact, commerce and SEO defaults.</p></div><button type="button" onClick={load} className="rounded-xl border bg-white p-2.5"><RefreshCw size={17}/></button></div>
+  <div className="flex items-center justify-between"><div><h1 className="text-2xl font-semibold">Website Settings</h1></div><button type="button" onClick={load} className="rounded-xl border bg-white p-2.5"><RefreshCw size={17}/></button></div>
   {(msg||err)&&<div className={`rounded-xl border p-4 text-sm ${err?'border-red-200 bg-red-50 text-red-700':'border-green-200 bg-green-50 text-green-700'}`}>{err||msg}</div>}
   <div className="grid gap-5 lg:grid-cols-2">
    <label className="block text-sm font-medium"><span className="mb-1.5 block">Website Name</span><input value={s.website_name??''} onChange={e=>set('website_name',e.target.value)} className={input}/></label>
