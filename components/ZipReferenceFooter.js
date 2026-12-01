@@ -44,11 +44,11 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
  const footerColumns=Array.isArray(footerData?.columns)&&footerData.columns.length?footerData.columns:LINKS;
  const copyright=String(footerData?.copyright_text||'© {year} {name}. All rights reserved.').replaceAll('{year}',String(new Date().getFullYear())).replaceAll('{name}',name);
  return (
-  <footer className="border-t border-border bg-secondary/40">
+  <footer className="border-t border-border bg-[#f4eee9]">
    <div className="container mx-auto grid gap-10 px-4 py-14 md:grid-cols-2 lg:grid-cols-5">
     <div className="lg:col-span-2">
-     <div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-brand text-primary-foreground"><Flower2 className="h-5 w-5"/></span><span className="font-display text-xl font-semibold text-foreground">PinkBox</span></div>
-     <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">Dermatologically safe, ultra-soft sanitary napkins made for everyday confidence. Trusted by families, schools and retailers across India.</p>
+     <div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground"><Flower2 className="h-5 w-5"/></span><span className="font-display text-xl font-semibold text-foreground">PinkBox</span></div>
+     <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">Everyday essentials for period care, little ones and life on the go. PinkBox brings useful products together with the details you need to order with confidence.</p>
      <div className="mt-5 space-y-2 text-sm text-muted-foreground">
       <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/>{phone}</p>
       <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-primary"/>{email}</p>
@@ -60,7 +60,7 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
     </div>
     {footerColumns.map((col,index)=><div key={col.id||col.title||index}><h2 className="text-sm font-semibold tracking-wide text-foreground uppercase">{col.title}</h2><ul className="mt-4 space-y-2.5">{(col.items||[]).map((item,itemIndex)=><li key={item.id||item.label||itemIndex}><Link href={item.href||item.url||'/'} className="text-sm text-muted-foreground transition-colors hover:text-primary">{item.label||item.title||'Link'}</Link></li>)}</ul></div>)}
    </div>
-   <div className="border-t border-border"><div className="container mx-auto flex flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row"><p>{copyright}</p><p>Made with care for every woman.</p></div></div>
+   <div className="border-t border-border"><div className="container mx-auto flex flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row"><p>{copyright}</p><p>Made with care for everyday life.</p></div></div>
    {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Chat with PinkBox on WhatsApp" title="Chat with PinkBox on WhatsApp" className="fixed bottom-24 right-4 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 md:bottom-6"><MessageCircle className="h-7 w-7" /></a>}
   </footer>
  );
