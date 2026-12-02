@@ -21,13 +21,22 @@ async function getStore(){
  const cfg=razorpay?.config||{};
  const dbReady=Boolean(cfg.key_id && cfg.key_secret) || Boolean(cfg.razorpay_key_id && cfg.razorpay_key_secret);
  const envReady=Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
- const onlinePaymentReady=Boolean(settings.online_payment_enabled && (dbReady || envReady));
- return {db,settings,onlinePaymentReady};
+ const isProduction=process.env.VERCEL_ENV === 'production';
+ const previewKeyId=String(process.env.RAZORPAY_PREVIEW_KEY_ID || '').trim();
+ const previewKeySecret=String(process.env.RAZORPAY_PREVIEW_KEY_SECRET || '').trim();
+ const previewReady=previewKeyId.startsWith('rzp_test_') && Boolean(previewKeySecret);
+ const onlinePaymentReady=Boolean(settings.online_payment_enabled && (isProduction ? (dbReady || envReady) : previewReady));
+ const onlinePaymentNotice=settings.online_payment_enabled && !onlinePaymentReady
+  ? (isProduction
+    ? 'Online payment is temporarily unavailable. Please contact PinkBox support.'
+    : 'Online payment is disabled on this preview until Razorpay Test Mode credentials are configured. Use the live PinkBox website for real orders.')
+  : null;
+ return {db,settings,onlinePaymentReady,onlinePaymentNotice};
 }
 
 export async function GET(request){
  try{
-  const {db,settings,onlinePaymentReady}=await getStore();
+  const {db,settings,onlinePaymentReady,onlinePaymentNotice}=await getStore();
   if(!settings)return Response.json({error:'PinkBox store is not configured.'},{status:404});
   const c=settings.company_id,now=new Date().toISOString();
   const [products,categories,banners,sections,pages,menu,theme,footer,blog,images,mappings,reviews,variants]=await Promise.all([
@@ -63,7 +72,7 @@ export async function GET(request){
   const url=new URL(request.url),slug=url.searchParams.get('product');
   const selectedProduct=slug?saleableProducts.find(p=>p.slug===slug)||null:null;
   const productReviews=slug&&selectedProduct?(reviews.data||[]).filter(r=>r.product_id===selectedProduct.id):null;
-  return Response.json({settings:{website_name:settings.website_name,slug:settings.slug,logo_url:settings.logo_url,favicon_url:settings.favicon_url,whatsapp_number:settings.whatsapp_number,phone:settings.phone,email:settings.email,address:settings.address,gstin:settings.gstin,currency:settings.currency,timezone:settings.timezone,cod_enabled:settings.cod_enabled,online_payment_enabled:onlinePaymentReady,shipping_enabled:settings.shipping_enabled,free_shipping_threshold:settings.free_shipping_threshold,default_shipping_charge:settings.default_shipping_charge,meta_title:settings.meta_title,meta_description:settings.meta_description,ga4_measurement_id:settings.ga4_measurement_id,meta_pixel_id:settings.meta_pixel_id},products:saleableProducts,categories:visibleCategories,banners:activeBanners,sections:sections.data||[],pages:publicPages,menu:menu.data||null,theme:theme.data||null,footer:footer.data||null,blog:publicBlog,reviews:publicReviews,selectedProduct,productReviews});
+  return Response.json({settings:{website_name:settings.website_name,slug:settings.slug,logo_url:settings.logo_url,favicon_url:settings.favicon_url,whatsapp_number:settings.whatsapp_number,phone:settings.phone,email:settings.email,address:settings.address,gstin:settings.gstin,currency:settings.currency,timezone:settings.timezone,cod_enabled:settings.cod_enabled,online_payment_enabled:onlinePaymentReady,online_payment_notice:onlinePaymentNotice,shipping_enabled:settings.shipping_enabled,free_shipping_threshold:settings.free_shipping_threshold,default_shipping_charge:settings.default_shipping_charge,meta_title:settings.meta_title,meta_description:settings.meta_description,ga4_measurement_id:settings.ga4_measurement_id,meta_pixel_id:settings.meta_pixel_id},products:saleableProducts,categories:visibleCategories,banners:activeBanners,sections:sections.data||[],pages:publicPages,menu:menu.data||null,theme:theme.data||null,footer:footer.data||null,blog:publicBlog,reviews:publicReviews,selectedProduct,productReviews});
  }catch(error){console.error('Storefront GET failed:',error);return Response.json({error:error instanceof Error?error.message:'Storefront is temporarily unavailable.'},{status:500})}
 }
 
