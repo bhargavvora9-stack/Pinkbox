@@ -13,6 +13,19 @@ function safeSignatureEqual(expected, received) {
   return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+async function markLinkedCart(db, companyId, orderId, isPaid) {
+  const now = new Date().toISOString();
+  const update = isPaid
+    ? { status: 'recovered', recovered: true, updated_at: now }
+    : { status: 'abandoned', recovered: false, last_activity_at: now, updated_at: now };
+  const { error } = await db
+    .from('website_abandoned_carts')
+    .update(update)
+    .eq('company_id', companyId)
+    .eq('recovered_order_id', orderId);
+  if (error) console.error('Unable to update abandoned-cart payment state:', error.message);
+}
+
 async function getWebhookSecret(db, companyId) {
   const { data, error } = await db
     .from('website_payment_methods')
@@ -101,7 +114,7 @@ export async function POST(request) {
     }
     if (!order) return Response.json({ ok: true, ignored: true });
     if (order.payment_method !== 'ONLINE') return Response.json({ ok: true, ignored: true });
-    if (order.payment_status === 'paid') return Response.json({ ok: true, already_paid: true });
+    if (order.payment_status === 'paid') { await markLinkedCart(db, settings.company_id, order.id, true); return Response.json({ ok: true, already_paid: true }); }
 
     const expectedAmountPaise = Math.round(Number(order.total_amount) * 100);
     if (
@@ -137,6 +150,7 @@ export async function POST(request) {
         console.error('Razorpay failed-payment update failed:', failedUpdateError.message);
         return Response.json({ error: 'Unable to record the failed payment attempt.' }, { status: 500 });
       }
+      await markLinkedCart(db, settings.company_id, order.id, false);
 
       return Response.json({ ok: true, payment_failed: true, updated: Boolean(failedUpdate) });
     }
@@ -156,6 +170,7 @@ export async function POST(request) {
       console.error('Razorpay webhook finalization failed:', finalizeError.message);
       return Response.json({ error: 'Unable to finalize the paid order.' }, { status: 500 });
     }
+    await markLinkedCart(db, settings.company_id, order.id, true);
 
     if (!finalized?.already_paid) {
       try {
