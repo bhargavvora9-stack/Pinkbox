@@ -30,6 +30,16 @@ RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
 
 For the first test, use Razorpay **Test Mode** credentials. After the test is successful, replace them with the Live Mode credentials for the Production environment.
 
+For Vercel Preview deployments, do not use production credentials. Configure these separate **Test Mode only** variables in the Preview environment:
+
+```
+RAZORPAY_PREVIEW_KEY_ID=rzp_test_...
+RAZORPAY_PREVIEW_KEY_SECRET=your_test_key_secret
+RAZORPAY_PREVIEW_WEBHOOK_SECRET=your_test_webhook_secret
+```
+
+Preview online checkout remains unavailable until the Test Mode key ID and secret are configured. Production keys are intentionally not used by Preview deployments.
+
 Do not commit these values to GitHub.
 
 ## 3. PinkBox payment flow
