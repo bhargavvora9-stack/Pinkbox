@@ -268,7 +268,7 @@ export default function CartPage() {
         if (!(await loadRazorpay())) throw Error('Online payment could not be loaded.');
       } catch (loadError) {
         await cancelOnlineOrder(order.order_id);
-        throw Error(`${loadError.message} Please choose Cash on Delivery.`);
+        throw Error(`${loadError.message} Please refresh the page and retry online payment. Your cart is saved.`);
       }
 
       let pd = null;
