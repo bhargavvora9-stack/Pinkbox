@@ -427,7 +427,7 @@ export default function CartPage() {
               <div className="mt-5 space-y-3">
                 {codAllowed && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => setPayment('COD')} /><span><b>Cash on Delivery</b><small className="block text-muted-foreground">Pay when your order arrives.</small></span></label>}
                 {onlineEnabled && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /><span><b>Online payment</b><small className="block text-muted-foreground">Secure checkout with Razorpay.</small></span></label>}
-                {!codAllowed && !onlineEnabled && <p className="text-sm text-red-600">No payment method is available for the items in your cart. Please contact us.</p>}
+                {!codAllowed && !onlineEnabled && <p className="text-sm text-red-600">{store?.online_payment_notice || 'No payment method is available for the items in your cart. Please contact PinkBox.'}</p>}
               </div>
 
               <div className="mt-6 space-y-3 border-t border-border pt-5 text-sm">
