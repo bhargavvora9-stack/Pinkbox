@@ -50,6 +50,19 @@ function safeSignatureEqual(expected, received) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+async function markLinkedCart(db, companyId, orderId, isPaid) {
+  const now = new Date().toISOString();
+  const update = isPaid
+    ? { status: 'recovered', recovered: true, updated_at: now }
+    : { status: 'abandoned', recovered: false, last_activity_at: now, updated_at: now };
+  const { error } = await db
+    .from('website_abandoned_carts')
+    .update(update)
+    .eq('company_id', companyId)
+    .eq('recovered_order_id', orderId);
+  if (error) console.error('Unable to update abandoned-cart payment state:', error.message);
+}
+
 export async function POST(request) {
   try {
     const db = createAdminClient();
@@ -85,7 +98,7 @@ export async function POST(request) {
       }
 
       const { keyId, keySecret } = await getRazorpayCreds(db, c);
-      if (!keyId || !keySecret) return Response.json({ error: 'Online payment is not configured yet. Please choose Cash on Delivery.' }, { status: 503 });
+      if (!keyId || !keySecret) return Response.json({ error: 'Online payment is temporarily unavailable. Please contact PinkBox support.' }, { status: 503 });
 
       if (order.razorpay_order_id) {
         return Response.json({
@@ -151,6 +164,7 @@ export async function POST(request) {
         p_reason: 'Customer closed the Razorpay payment window',
       });
       if (cancelError) return Response.json({ error: cancelError.message.replace(/^.*ERROR:\s*/, '') || 'Unable to cancel unpaid order.' }, { status: 409 });
+      await markLinkedCart(db, c, order.id, false);
       return Response.json({ ok: true, cancelled: Boolean(cancelled?.cancelled || cancelled?.already_cancelled) });
     }
 
@@ -171,7 +185,7 @@ export async function POST(request) {
       if (error || !order) return Response.json({ error: 'Order not found.' }, { status: 404 });
       if (order.payment_method !== 'ONLINE') return Response.json({ error: 'This order does not use online payment.' }, { status: 400 });
       if (order.razorpay_order_id !== razorpay_order_id) return Response.json({ error: 'Order mismatch.' }, { status: 400 });
-      if (order.payment_status === 'paid') return Response.json({ ok: true, already_paid: true });
+      if (order.payment_status === 'paid') { await markLinkedCart(db, c, order.id, true); return Response.json({ ok: true, already_paid: true }); }
       if (['cancelled', 'refunded'].includes(String(order.order_status || '').toLowerCase())) {
         return Response.json({ error: 'This order cannot be paid.' }, { status: 409 });
       }
@@ -211,6 +225,7 @@ export async function POST(request) {
         console.error('Payment finalization failed:', paidUpdateError.message);
         return Response.json({ error: paidUpdateError.message.replace(/^.*ERROR:\s*/, '') || 'Payment was verified but order update failed. Please contact support.' }, { status: 500 });
       }
+      await markLinkedCart(db, c, order.id, true);
 
       try {
         const { data: confirmedOrder } = await db.from('website_orders').select('*').eq('company_id', c).eq('id', order.id).maybeSingle();
