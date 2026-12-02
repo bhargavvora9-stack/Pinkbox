@@ -75,7 +75,7 @@ export async function POST(request){
   const c=settings.company_id;
   const requestedPayment=String(b.payment_method||'COD').trim().toUpperCase();
   if(!['COD','ONLINE'].includes(requestedPayment))return Response.json({error:'Invalid payment method.'},{status:400});
-  if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is currently unavailable. Please choose Cash on Delivery.'},{status:400});
+  if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is temporarily unavailable. Please try again later or contact PinkBox support.'},{status:400});
   if(b.action==='abandoned_cart'){
    if(!b.session_id)return Response.json({error:'session_id is required.'},{status:400});
    const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),status:'abandoned',last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
@@ -93,7 +93,13 @@ export async function POST(request){
   if(!normalizedItems.length||normalizedItems.some(item=>!item.product_id||!allowedIds.has(item.product_id)||!Number.isFinite(item.quantity)||item.quantity<=0))return Response.json({error:'Your cart contains a product that is no longer listed. Please refresh your cart and try again.'},{status:400});
   const {data,error}=await db.rpc('place_website_order',{p_company_id:c,p_name:address.name,p_phone:address.phone,p_email:address.email,p_address:address,p_items:normalizedItems,p_payment_method:requestedPayment,p_note:String(b.note||'').trim()||null,p_coupon_code:String(b.coupon_code||'').trim()||null});
   if(error)return Response.json({error:error.message.replace(/^.*ERROR:\s*/,'')},{status:400});
-  if(data?.order_id&&b.session_id)await db.from('website_abandoned_carts').update({status:'recovered',recovered_order_id:data.order_id,updated_at:new Date().toISOString()}).eq('company_id',c).eq('session_id',String(b.session_id));
+  if(data?.order_id&&b.session_id){
+   const now=new Date().toISOString();
+   const {error:cartLinkError}=await db.from('website_abandoned_carts')
+    .update({status:'abandoned',recovered:false,recovered_order_id:data.order_id,last_activity_at:now,updated_at:now})
+    .eq('company_id',c).eq('session_id',String(b.session_id));
+   if(cartLinkError)console.error('Unable to link abandoned cart to online order:',cartLinkError.message);
+  }
   if(data?.order_id){
    try{
     const {data:createdOrder}=await db.from('website_orders').select('*').eq('company_id',c).eq('id',data.order_id).maybeSingle();
