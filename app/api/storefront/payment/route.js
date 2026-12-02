@@ -164,7 +164,7 @@ export async function POST(request) {
         p_reason: 'Customer closed the Razorpay payment window',
       });
       if (cancelError) return Response.json({ error: cancelError.message.replace(/^.*ERROR:\s*/, '') || 'Unable to cancel unpaid order.' }, { status: 409 });
-      await markLinkedCart(db, c, order.id, false);
+      await markLinkedCart(db, c, order.id, Boolean(cancelled?.already_paid));
       return Response.json({ ok: true, cancelled: Boolean(cancelled?.cancelled || cancelled?.already_cancelled) });
     }
 
