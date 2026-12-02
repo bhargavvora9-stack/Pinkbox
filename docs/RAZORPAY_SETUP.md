@@ -8,7 +8,7 @@ Generate an API Key ID and API Key Secret from the Razorpay Dashboard.
 
 Create a webhook with this endpoint:
 
-`https://pinkbox-gv7q.vercel.app/api/website/razorpay-webhook`
+`https://mypinkbox.vercel.app/api/website/razorpay-webhook`
 
 Enable these events:
 
