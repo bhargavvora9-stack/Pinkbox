@@ -61,8 +61,10 @@ function withShopDropdown(items) {
 }
 
 const TICKER = [
-  'Free shipping on orders above ₹499','Ultra-soft cotton top sheet',
-  'Rash-free · Leak-proof · 12 hr protection','Dealer & bulk enquiries welcome',
+  'Free shipping on orders above ₹499',
+  'Everyday hygiene essentials',
+  'Clear product sizes & pack details',
+  'Dealer & bulk enquiries welcome',
 ];
 export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
   const [open, setOpen] = useState(false);
