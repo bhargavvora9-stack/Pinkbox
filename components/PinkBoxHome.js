@@ -41,7 +41,7 @@ const TRUST = [
   { icon: BadgeCheck, label: 'Product details upfront' },
 ];
 
-function Hero({ banner }) {
+function Hero({ banner, featuredProducts = [], categories = [] }) {
   const [index, setIndex] = useState(0);
   const banners = Array.isArray(banner) ? banner : [];
   const count = banners.length;
@@ -51,10 +51,25 @@ function Hero({ banner }) {
     return () => clearInterval(timer);
   }, [count]);
   const active = banners.length ? banners[index % banners.length] : null;
-  const title = active?.title || 'Comfort that stays with you, every single day';
-  const description = active?.subtitle || 'Ultra-soft cotton sanitary napkins with 12-hour leak protection, anti-bacterial core and a breathable back sheet — designed for Indian skin and Indian weather.';
-  const image = active?.image_url || zipHeroImage;
-  const buttonText = active?.button_text || 'Shop Now';
+  const categorySlugs = new Set(categories.map((category) => category.slug));
+  const hasSanitary = categorySlugs.has('sanitary-pads');
+  const hasDiapers = categorySlugs.has('baby-diapers');
+  const title = active?.title || 'Everyday care, thoughtfully chosen';
+  const defaultDescription = hasSanitary && hasDiapers
+    ? 'Explore PinkBox sanitary pads and baby diapers, with clear size, pack-count and product details to help you choose.'
+    : hasSanitary
+      ? 'Explore PinkBox sanitary care, with product sizes, pack counts and details shown on each listing.'
+      : hasDiapers
+        ? 'Explore PinkBox baby diapers, with size and pack options clearly shown on each product listing.'
+        : 'Explore the current PinkBox range and find everyday essentials in one place.';
+  const description = active?.subtitle || defaultDescription;
+  const featuredImage = featuredProducts.find((product) => product?.image_url)?.image_url;
+  const categoryImage = categories.find((category) => category?.image_url)?.image_url;
+  const image = active?.image_url || featuredImage || categoryImage || zipHeroImage;
+  const configuredButton = String(active?.button_text || '').trim();
+  const buttonText = /^(shop|explore|discover|view|buy|browse)\b/i.test(configuredButton)
+    ? configuredButton
+    : 'Shop Products';
   const buttonHref = active?.button_url || '/shop';
 
   return (
@@ -62,7 +77,7 @@ function Hero({ banner }) {
       <div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-background/70 px-4 py-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
-            <Sparkles className="h-3.5 w-3.5" /> Soft. Safe. Rash-free.
+            <Sparkles className="h-3.5 w-3.5" /> PINKBOX · EVERYDAY ESSENTIALS
           </span>
           <h1 className="mt-6 font-display text-4xl leading-[1.05] font-semibold text-foreground md:text-6xl">
             {active ? title : <>Comfort that stays with you, <span className="text-primary">every single day</span></>}
@@ -80,8 +95,8 @@ function Hero({ banner }) {
           </div>
           {banners.length > 1 && <div className="mt-8 flex gap-2">{banners.map((item, i) => <button key={item.id || i} type="button" aria-label={'Go to slide ' + (i + 1)} onClick={() => setIndex(i)} className={'h-1.5 rounded-full transition-all ' + (i === index ? 'w-8 bg-primary' : 'w-3 bg-border')} />)}</div>}
           <div className="mt-10 flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
-            <span className="flex items-center gap-2"><Star className="h-4 w-4 fill-primary text-primary" /> Ultra-soft cotton top sheet</span>
-            <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Dermatologist tested</span>
+            <span className="flex items-center gap-2"><Star className="h-4 w-4 fill-primary text-primary" /> Everyday care essentials</span>
+            <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Clear size & pack details</span>
           </div>
         </div>
         <div className="relative">
@@ -91,8 +106,8 @@ function Hero({ banner }) {
             <Image src={image} alt={title} width={1280} height={1280} priority sizes="(max-width: 1024px) 100vw, 50vw" unoptimized={shouldUnoptimizeImage(image)} className="relative w-full rounded-[2rem] object-cover shadow-soft"/>
           </picture>
           <div className="absolute bottom-5 left-5 rounded-2xl bg-background/90 px-5 py-3 shadow-soft backdrop-blur">
-            <p className="font-display text-2xl font-semibold text-foreground">12 hrs</p>
-            <p className="text-xs text-muted-foreground">of dry, worry-free protection</p>
+            <p className="font-display text-2xl font-semibold text-foreground">PinkBox</p>
+            <p className="text-xs text-muted-foreground">Everyday care essentials</p>
           </div>
         </div>
       </div>
@@ -179,13 +194,13 @@ function ProductFinder({ section }) {
     finally{setIsPending(false)}
   }
   return <section id="finder" className="bg-secondary/40 py-16 md:py-24"><div className="container mx-auto px-4"><div className="mx-auto max-w-2xl text-center"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-3 text-muted-foreground">{description}</p></div><form className="mx-auto mt-8 max-w-2xl space-y-3" onSubmit={event=>{event.preventDefault();submit(query)}}><textarea value={query} onChange={event=>setQuery(event.target.value)} placeholder="e.g. I have a heavy flow at night and sensitive skin" maxLength={500} rows={3} className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"/><div className="flex flex-wrap items-center gap-2">{EXAMPLES.map(example=><button key={example} type="button" onClick={()=>submit(example)} disabled={isPending} className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50">{example}</button>)}<button type="submit" className="ml-auto inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50" disabled={isPending||query.trim().length<3}>{isPending?<Loader2 className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>}Find my match</button></div></form>{error&&<p className="mx-auto mt-6 max-w-2xl text-center text-sm text-destructive">{error}</p>}{result&&<div className="mt-10"><p className="mx-auto max-w-2xl text-center text-foreground">{result.message}</p>{result.products?.length>0&&<div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{result.products.map(product=><div key={product.id} className="space-y-2"><ZipReferenceProductCard product={product}/>{result.reasons?.[product.slug]&&<p className="px-1 text-sm text-muted-foreground">{result.reasons[product.slug]}</p>}</div>)}</div>}</div>}</div></section>;
-}function AboutStrip({ section }) {
+}function AboutStrip({ section, featuredProducts = [] }) {
   if (section && section.is_active === false) return null;
   const eyebrow=section?.settings?.eyebrow||'Our promise';
   const title=section?.title||'Hygiene is not a luxury — it’s a right';
-  const description=section?.settings?.description||'Pink Box started with one goal: make premium-quality period care affordable for every household in India. From raw cotton to the sealed pack, everything is checked so you never have to think twice.';
+  const description=section?.settings?.description||'PinkBox brings together everyday hygiene essentials for different needs. Explore our current range and check each product page for clear sizes, pack counts and product details before choosing.';
   const points=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:['Made in an ISO-certified, hygienic facility','Lab-tested for absorbency and skin safety','Sizes for day, night and heavy flow','Bulk supply for retailers, schools and NGOs'];
-  const image=section?.settings?.image_url||zipAboutImage;
+  const image=section?.settings?.image_url||featuredProducts.find((product)=>product?.image_url)?.image_url||zipAboutImage;
   return <section className="bg-cream/60"><div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2"><Image src={image} alt={section?.settings?.image_alt||'PinkBox sanitary care and cotton flowers'} width={1200} height={912} unoptimized loading="lazy" className="w-full rounded-[2rem] object-cover shadow-soft"/><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-muted-foreground">{description}</p><ul className="mt-7 space-y-3">{points.map((point,index)=><li key={String(point)+index} className="flex items-start gap-3 text-sm text-foreground"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-3 w-3"/></span>{typeof point==='string'?point:point?.title}</li>)}</ul></div></div></section>;
 }function Features({ section }) {
   if(section&&section.is_active===false)return null;
@@ -351,7 +366,7 @@ export default function PinkBoxHome({ initialData }) {
     trust: <TrustBadges section={section('trust')}/>,
     collections: <ProductsSection categories={data.categories || []} section={section('collections')}/>,
     'product-finder': <ProductFinder section={section('product-finder')}/>,
-    about: <AboutStrip section={section('about')}/>,
+    about: <AboutStrip section={section('about')} featuredProducts={data.featuredProducts || []}/>,
     features: <Features section={section('features')}/>,
     reviews: <Testimonials section={section('reviews')} reviews={data.reviews || []}/>,
     contact: <ContactForm section={section('contact')}/>,
@@ -361,7 +376,7 @@ export default function PinkBoxHome({ initialData }) {
     <div className="min-h-screen bg-background">
       <ZipReferenceHeader settings={settings}/>
       <main>
-        <Hero banner={banners}/>
+        <Hero banner={banners} featuredProducts={data.featuredProducts || []} categories={data.categories || []}/>
         <CouponStrip coupons={coupons}/>
         <FeaturedProducts products={data.featuredProducts || []} hasBestSellers={Boolean(data.hasBestSellers)}/>
         {orderedSections.map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}

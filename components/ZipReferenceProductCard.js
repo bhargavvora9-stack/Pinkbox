@@ -8,15 +8,33 @@ const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFract
 const getCardDescription = (product) => {
  const clean = (value) => String(value || '')
   .replace(/<[^>]*>/g, ' ')
-  .replace(/\s+/g, ' ')
-  .replace(/Please refer to the product photographs for visible details\.?/gi, '')
+  .replace(/\\s+/g, ' ')
+  .replace(/Please refer to the product photographs for visible details\\.?/gi, '')
   .trim();
  const raw = clean(product?.description) || clean(product?.short_description);
  if (!raw) return '';
  const sentences = raw.match(/[^.!?]+[.!?]?/g)?.map((sentence) => sentence.trim()).filter(Boolean) || [];
- const openingRepeatsPackDetails = /\b(?:pack of\s+\d+|size\s+(?:s|m|l|xl|xxl|xxxl))\b/i.test(sentences[0] || '');
- const concise = (openingRepeatsPackDetails && sentences.length > 1 ? sentences.slice(1).join(' ') : raw).trim();
- return (concise || raw).slice(0, 320);
+ const openingRepeatsPackDetails = /\\b(?:pack of\\s+\\d+|size\\s+(?:s|m|l|xl|xxl|xxxl))\\b/i.test(sentences[0] || '');
+ const usefulSentences = sentences
+  .slice(openingRepeatsPackDetails ? 1 : 0)
+  .map((sentence) => sentence
+   .replace(/^The manufacturer lists the matching Extra Sure XXL range as /i, 'The Extra Sure XXL range is described as ')
+   .replace(/^The manufacturer lists its Extra Soft XXL range as /i, 'The Extra Soft XXL range is described as ')
+   .replace(/^The manufacturer lists this Extra Sure value pack with /i, 'This Extra Sure value pack includes ')
+   .replace(/^The manufacturer lists this cottony XXL range as /i, 'This cottony XXL range is listed as ')
+   .replace(/^The manufacturer describes its (.+?) range with /i, 'The $1 range features ')
+   .replace(/^The manufacturer describes the (.+?) range as /i, 'The $1 range features ')
+   .replace(/^The manufacturer lists /i, 'Features include ')
+   .replace(/^Manufacturer-listed (.+?) features include /i, '$1 features include ')
+   .replace(/^The product[’']s 24 Care antibacterial packaging lists /i, '24 Care packaging highlights include ')
+   .replace(/\\s+as key features of the 7 Soft diaper range/ig, '')
+   .replace(/\\s+—features listed for the 7 Soft diaper range/ig, '')
+   .replace(/\\s+/g, ' ')
+   .trim())
+  .filter((sentence) => !/^(?:please\\s+)?(?:check|refer|follow|confirm)\\b.*\\bpack\\b/i.test(sentence))
+  .filter((sentence) => !/^(?:select|choose)\\b.*\\bsize\\b/i.test(sentence));
+ const summary = usefulSentences.join(' ').trim() || clean(product?.short_description);
+ return summary.slice(0, 260);
 };
 const shouldUnoptimizeImage = (src) => {
   if (typeof src !== 'string') return true;
