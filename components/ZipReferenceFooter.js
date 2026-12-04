@@ -5,10 +5,16 @@ import Link from 'next/link';
 import { Flower2, Mail, MapPin, Phone, MessageCircle } from 'lucide-react';
 
 const LINKS = [
- {title:'Shop',items:[{label:'All Products',href:'/shop'},{label:'Sanitary Pads',href:'/collections/sanitary-pads'},{label:'Baby Diapers',href:'/collections/baby-diapers'},{label:'Tote Bags',href:'/collections/bags'},{label:'Your Cart',href:'/cart'},{label:'Track Order',href:'/track-order'},{label:'Bulk Orders',href:'/#contact'}]},
+ {title:'Shop',items:[{label:'All Products',href:'/shop'},{label:'Sanitary Pads',href:'/collections/sanitary-pads'},{label:'Baby Diapers',href:'/collections/baby-diapers'},{label:'Your Cart',href:'/cart'},{label:'Track Order',href:'/track-order'},{label:'Bulk Orders',href:'/#contact'}]},
  {title:'Company',items:[{label:'About Us',href:'/about'},{label:'Blog',href:'/blog'},{label:'FAQ',href:'/faq'},{label:'Contact',href:'/#contact'}]},
  {title:'Support',items:[{label:'Shipping Policy',href:'/policies/shipping'},{label:'Returns & Refunds',href:'/policies/returns'},{label:'Privacy Policy',href:'/policies/privacy'},{label:'Terms of Service',href:'/policies/terms'},{label:'Dealer Enquiry',href:'/#contact'}]},
 ];
+
+function isUnavailableCollectionItem(item){
+ const href=String(item?.href||item?.url||'').trim();
+ const path=href.replace(/^https?:\/\/(?:www\.)?mypinkbox\.vercel\.app/i,'').split(/[?#]/,1)[0].replace(/\/+$/,'')||'/';
+ return path==='/collections/bags'||path==='/hand-bags';
+}
 
 function SocialIcon({name}){
  if(name==='Instagram') return <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>;
@@ -41,7 +47,10 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   {url:configuredSocial.Facebook||configuredSocial.facebook||currentSettings.facebook_url,label:'Facebook'},
   {url:configuredSocial.YouTube||configuredSocial.youtube||currentSettings.youtube_url,label:'YouTube'},
  ].filter((item)=>item.url);
- const footerColumns=Array.isArray(footerData?.columns)&&footerData.columns.length?footerData.columns:LINKS;
+ const footerColumns=(Array.isArray(footerData?.columns)&&footerData.columns.length?footerData.columns:LINKS).map((column)=>({
+  ...column,
+  items:(Array.isArray(column?.items)?column.items:[]).filter((item)=>!isUnavailableCollectionItem(item)),
+ }));
  const copyright=String(footerData?.copyright_text||'© {year} {name}. All rights reserved.').replaceAll('{year}',String(new Date().getFullYear())).replaceAll('{name}',name);
  return (
   <footer className="border-t border-border bg-secondary/40">
