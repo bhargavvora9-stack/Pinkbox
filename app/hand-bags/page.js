@@ -1,11 +1,11 @@
 import { permanentRedirect } from 'next/navigation';
 
 export const metadata = {
-  title: 'Bags Collection | PinkBox',
-  description: 'Explore all PinkBox bag designs in one collection.',
-  alternates: { canonical: '/collections/bags' },
+  title: 'Shop PinkBox Products',
+  description: 'Browse the products currently available at PinkBox.',
+  alternates: { canonical: '/shop' },
 };
 
 export default function HandBagsPage() {
-  permanentRedirect('/collections/bags');
+  permanentRedirect('/shop');
 }
