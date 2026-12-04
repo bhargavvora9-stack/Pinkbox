@@ -13,11 +13,23 @@ const NAV = [
 const CORE_COLLECTION_NAV = [
   { label: 'Sanitary Pads', href: '/collections/sanitary-pads' },
   { label: 'Baby Diapers', href: '/collections/baby-diapers' },
-  { label: 'Bags', href: '/collections/bags' },
 ];
 
+const UNAVAILABLE_COLLECTION_PATHS = new Set(['/collections/bags', '/hand-bags']);
+
+function isUnavailableCollectionItem(item) {
+  const href = String(item?.href || item?.url || '').trim();
+  const path = href
+    .replace(/^https?:\/\/(?:www\.)?mypinkbox\.vercel\.app/i, '')
+    .split(/[?#]/, 1)[0]
+    .replace(/\/+$/, '') || '/';
+  return UNAVAILABLE_COLLECTION_PATHS.has(path);
+}
+
 function withShopDropdown(items) {
-  const currentItems = Array.isArray(items) ? items : [];
+  const currentItems = (Array.isArray(items) ? items : []).filter(
+    (item) => !isUnavailableCollectionItem(item),
+  );
   const collectionHrefs = new Set(CORE_COLLECTION_NAV.map((item) => item.href));
   const separateCollections = currentItems.filter((item) =>
     collectionHrefs.has(String(item?.href || item?.url || '').trim()),
@@ -51,7 +63,7 @@ function withShopDropdown(items) {
   const seen = new Set();
   const children = nestedItems.filter((item) => {
     const href = String(item?.href || item?.url || '').trim();
-    if (!href || seen.has(href) || item?.is_active === false) return false;
+    if (!href || isUnavailableCollectionItem(item) || seen.has(href) || item?.is_active === false) return false;
     seen.add(href);
     return true;
   });
