@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 
@@ -37,6 +37,7 @@ export default function CartPage() {
   const [quoteLoading, setQuoteLoading] = useState(false);
 
   const [form, setForm] = useState(blankForm);
+  const beginCheckoutTracked = useRef(false);
 
   useEffect(() => {
     setItems(readCart());
@@ -162,6 +163,18 @@ export default function CartPage() {
     : 'Free shipping is available on all orders.';
   const analyticsMerchandiseValue = Math.max(0, Number(quote.subtotal || localSubtotal) - Number(quote.discount || 0));
 
+
+  useEffect(() => {
+    if (!hydrated || !items.length || beginCheckoutTracked.current) return;
+    beginCheckoutTracked.current = true;
+    trackGa4Event('begin_checkout', {
+      currency: 'INR',
+      value: analyticsMerchandiseValue,
+      ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
+      items: toAnalyticsItems(items),
+    });
+  }, [hydrated, items, analyticsMerchandiseValue, form.coupon_code]);
+
   const updateQty = (id, q) =>
     setItems((a) => a.map((x) => x.id === id ? { ...x, quantity: Math.max(1, Number(q) || 1) } : x));
 
@@ -210,13 +223,6 @@ export default function CartPage() {
         throw Error(quote.coupon.message || 'Please remove or correct the coupon code.');
       }
       if (!['COD', 'ONLINE'].includes(payment)) throw Error('Please select a payment method.');
-
-      trackGa4Event('begin_checkout', {
-        currency: 'INR',
-        value: analyticsMerchandiseValue,
-        ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-        items: toAnalyticsItems(items),
-      });
 
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
