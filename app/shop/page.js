@@ -7,8 +7,8 @@ import PinkBoxShopListing from '@/components/PinkBoxShopListing';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const SHOP_TITLE = 'Shop Sanitary Pads, Baby Diapers & Bags | PinkBox';
-const SHOP_DESCRIPTION = 'Shop sanitary pads, 7 Soft baby diapers and bags at PinkBox. Explore tote bags, handbags and office bag styles together in one collection.';
+const SHOP_TITLE = 'Shop Sanitary Pads & Baby Diapers | PinkBox';
+const SHOP_DESCRIPTION = 'Shop sanitary pads and 7 Soft baby diapers at PinkBox. Compare available product details, sizes and current prices, with delivery across India.';
 
 export const metadata = {
   title: SHOP_TITLE,
