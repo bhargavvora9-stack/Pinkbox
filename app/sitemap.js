@@ -221,7 +221,7 @@ export default async function sitemap() {
 
   for (const category of categories.data || []) {
     const productIdsInCategory = categoryProductIds.get(category.id) || [];
-    if (!category.slug || !productIdsInCategory.length) continue;
+    if (!category.slug || (!productIdsInCategory.length && category.slug !== 'bags')) continue;
     const categoryImages = uniqueImageUrls([
       category.image_url,
       ...productIdsInCategory.flatMap((productId) => productImagesById.get(productId) || []),
