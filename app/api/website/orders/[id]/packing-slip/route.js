@@ -34,7 +34,7 @@ export async function GET(request, { params }) {
   doc.fontSize(11).fillColor('#888').text('PACKING SLIP', 50, 50);
   doc.fontSize(24).fillColor('#d9295f').text(s.website_name || 'PinkBox', 50, 68);
   doc.fontSize(11).fillColor('#111').text(order.order_number, 350, 55, { width: 195, align: 'right' });
-  doc.fontSize(9).fillColor('#666').text(new Date(order.created_at).toLocaleDateString('en-IN'), 350, 75, { width: 195, align: 'right' });
+  doc.fontSize(9).fillColor('#666').text(new Date(order.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }), 350, 75, { width: 195, align: 'right' });
   doc.fontSize(14).fillColor('#111').text(`Payment: ${order.payment_method || '—'}`, 350, 92, { width: 195, align: 'right' });
 
   doc.moveTo(50, 130).lineTo(545, 130).strokeColor('#ccc').stroke();
