@@ -83,6 +83,11 @@ export async function POST(request){
   const {db,settings,onlinePaymentReady}=await getStore();
   if(!settings)return Response.json({error:'PinkBox store is not configured.'},{status:404});
   const b=await request.json().catch(()=>null);if(!b)return Response.json({error:'Invalid JSON.'},{status:400});
+  // Preview deployments share the live Supabase database. Keep all storefront
+  // POST operations read-only outside production (including abandoned-cart writes).
+  if(process.env.VERCEL_ENV!=='production'){
+   return Response.json({error:'Checkout submissions are disabled on preview deployments. Use the live PinkBox website to place an order.'},{status:403});
+  }
   const c=settings.company_id;
   const requestedPayment=String(b.payment_method||'COD').trim().toUpperCase();
   if(!['COD','ONLINE'].includes(requestedPayment))return Response.json({error:'Invalid payment method.'},{status:400});
