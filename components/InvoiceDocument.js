@@ -2,7 +2,7 @@ import InvoiceActions from './InvoiceActions';
 import Image from 'next/image';
 
 const money=n=>`₹${Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
-const dateText=v=>v?new Date(v).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—';
+const dateText=v=>v?new Date(v).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric'}):'—';
 const line=v=>String(v||'').trim();
 
 export default function InvoiceDocument({settings,order,items,backHref}){
