@@ -8,7 +8,7 @@ const FAQS = [
   { q: 'Are your pads safe for sensitive skin?', a: 'Our pads use a soft, breathable top sheet designed to be gentle on skin.' },
   { q: 'Is delivery discreet?', a: 'Yes — every order ships in plain packaging.' },
   { q: 'Do you offer bulk or dealer pricing?', a: 'Yes. Send us a dealer or bulk enquiry from the contact form and our team will reach out.' },
-  { q: 'When is delivery free?', a: 'Delivery is free on orders above ₹499.' },
+  { q: 'Is standard delivery free?', a: 'Yes. Standard shipping is free on every order across India, with no minimum order value. A separate ₹99 COD fee applies to Cash on Delivery orders only; prepaid online orders have no COD fee.' },
 ];
 
 export const metadata = {
