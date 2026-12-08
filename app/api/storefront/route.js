@@ -22,7 +22,16 @@ async function getStore(){
  const cfg=razorpay?.config||{};
  const dbReady=Boolean(cfg.key_id && cfg.key_secret) || Boolean(cfg.razorpay_key_id && cfg.razorpay_key_secret);
  const envReady=Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
- const onlinePaymentReady=Boolean(settings.online_payment_enabled && (dbReady || envReady));
+ const isProductionDeployment=process.env.VERCEL_ENV==='production';
+ // Preview/local deployments share the production database. Never use its live
+ // Razorpay credentials to decide whether checkout can offer online payment.
+ // Preview online payment is available only with explicitly configured test keys.
+ const previewKeyId=String(process.env.RAZORPAY_PREVIEW_KEY_ID||'').trim();
+ const previewKeySecret=String(process.env.RAZORPAY_PREVIEW_KEY_SECRET||'').trim();
+ const credentialsReady=isProductionDeployment
+  ? (dbReady||envReady)
+  : (previewKeyId.startsWith('rzp_test_')&&Boolean(previewKeySecret));
+ const onlinePaymentReady=Boolean(settings.online_payment_enabled&&credentialsReady);
  return {db,settings,onlinePaymentReady};
 }
 
