@@ -84,6 +84,8 @@ export default function CartPage() {
     [items]
   );
 
+  const checkoutEnabled = Boolean(store?.checkout_enabled);
+
   const codAllowed = useMemo(() => {
     const base = Boolean(store?.cod_enabled);
     return items.every((x) => x.cod_override === true || x.cod_override === false ? x.cod_override : base);
@@ -459,10 +461,14 @@ export default function CartPage() {
                 <div className="flex justify-between border-t border-border pt-3 text-lg"><span>Total</span><b>{money(total)}</b></div>
               </div>
 
-              <button disabled={busy || quoteLoading || (!codAllowed && !onlineEnabled)} className="mt-6 w-full rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground disabled:opacity-60">
-                {busy ? 'Processing…' : quoteLoading ? 'Updating total…' : payment === 'ONLINE' ? 'Place order & pay' : 'Place order'}
+              <button disabled={!checkoutEnabled || busy || quoteLoading || (!codAllowed && !onlineEnabled)} className="mt-6 w-full rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground disabled:opacity-60">
+                {!checkoutEnabled ? 'Preview only — checkout disabled' : busy ? 'Processing…' : quoteLoading ? 'Updating total…' : payment === 'ONLINE' ? 'Place order & pay' : 'Place order'}
               </button>
-              <p className="mt-3 text-center text-xs text-muted-foreground">Your checkout details are saved on this device until the order is completed.</p>
+              <p className="mt-3 text-center text-xs text-muted-foreground">
+                {checkoutEnabled
+                  ? 'Your checkout details are saved on this device until the order is completed.'
+                  : 'Preview mode: checkout is read-only. Place real orders only on the live PinkBox website.'}
+              </p>
             </form>
           </div>
         )}
