@@ -34,11 +34,11 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   return ()=>{active=false};
  },[settings]);
  const currentSettings=siteSettings||settings||{};
- const phone=currentSettings.phone||'6358218366';
- const email=currentSettings.email||'24caresurat@gmail.com';
- const address=currentSettings.address||'Surat, Gujarat, India';
+ const phone=String(currentSettings.phone||'').trim();
+ const email=String(currentSettings.email||'').trim();
+ const address=String(currentSettings.address||'').trim();
  const name=currentSettings.website_name||'PinkBox';
- const whatsappRaw=String(currentSettings.whatsapp_number||currentSettings.phone||'6358218366').replace(/\D/g,'');
+ const whatsappRaw=String(currentSettings.whatsapp_number||currentSettings.phone||'').replace(/\D/g,'');
  const whatsappNumber=whatsappRaw.length===10?'91'+whatsappRaw:whatsappRaw;
  const whatsappUrl=whatsappNumber?'https://wa.me/'+whatsappNumber+'?text='+encodeURIComponent('Hello PinkBox, I need help with an order.') : null;
  const configuredSocial=footerData?.social_links||{};
@@ -59,9 +59,9 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
      <div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-brand text-primary-foreground"><Flower2 className="h-5 w-5"/></span><span className="font-display text-xl font-semibold text-foreground">PinkBox</span></div>
      <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">Dermatologically safe, ultra-soft sanitary napkins made for everyday confidence. Trusted by families, schools and retailers across India.</p>
      <div className="mt-5 space-y-2 text-sm text-muted-foreground">
-      <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/>{phone}</p>
-      <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-primary"/>{email}</p>
-      <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary"/>{address}</p>
+      {phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/>{phone}</p>}
+      {email && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-primary"/>{email}</p>}
+      {address && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary"/>{address}</p>}
      </div>
      {socialLinks.length>0 && <div className="mt-5 flex items-center gap-3" aria-label="Social media links">
       {socialLinks.map(({url,label})=><a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><SocialIcon name={label}/></a>)}
