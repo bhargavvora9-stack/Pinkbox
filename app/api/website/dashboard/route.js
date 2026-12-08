@@ -19,23 +19,41 @@ export async function GET(request) {
   // so dashboard-only staff do not need access to the full Leads/Subscribers modules.
   const dashboardDb = createAdminClient();
   const startOfToday = startOfIndiaDay();
+  const testFlagProbe = await supabase.from('website_orders').select('is_test').eq('company_id', companyId).limit(1);
+  const testFlagAvailable = !testFlagProbe.error;
+  const missingTestFlag = testFlagProbe.error && (
+    testFlagProbe.error.code === '42703'
+    || testFlagProbe.error.code === 'PGRST204'
+    || /is_test.*(does not exist|schema cache)|column .*is_test/i.test(testFlagProbe.error.message || '')
+  );
+  if (testFlagProbe.error && !missingTestFlag) return jsonError(testFlagProbe.error.message, 500);
 
-  const [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, settingsRes, b2bRes, subscribersRes, blogPostsRes, bannersRes, discountsRes] = await Promise.all([
-    supabase.from('website_orders').select('total_amount,order_status').eq('company_id', companyId),
+  const realOrders = (columns) => {
+    let query = supabase.from('website_orders').select(columns).eq('company_id', companyId);
+    if (testFlagAvailable) query = query.eq('is_test', false);
+    return query;
+  };
+  const testOrdersQuery = testFlagAvailable
+    ? supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_test', true)
+    : Promise.resolve({ count: 0, error: null });
+
+  const [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, settingsRes, b2bRes, subscribersRes, blogPostsRes, bannersRes, discountsRes, testOrdersRes] = await Promise.all([
+    realOrders('total_amount,order_status'),
     supabase.from('website_products').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_active', true),
     supabase.from('customers').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
-    supabase.from('website_orders').select('id,order_number,total_amount,order_status,payment_status,created_at').eq('company_id', companyId).order('created_at', { ascending: false }).limit(8),
+    realOrders('id,order_number,total_amount,order_status,payment_status,created_at').order('created_at', { ascending: false }).limit(8),
     supabase.from('website_products').select('id,title,sku,stock_quantity,low_stock_threshold').eq('company_id', companyId).eq('is_active', true).eq('track_inventory', true),
-    supabase.from('website_orders').select('total_amount,payment_method,order_status,created_at').eq('company_id', companyId).gte('created_at', startOfToday.toISOString()),
+    realOrders('total_amount,payment_method,order_status,created_at').gte('created_at', startOfToday.toISOString()),
     supabase.from('website_settings').select('website_name,whatsapp_number').eq('company_id', companyId).maybeSingle(),
     dashboardDb.from('website_bulk_enquiries').select('id,name,phone,company_name,city,lead_type,organisation_type,status,created_at').eq('company_id', companyId).order('created_at', { ascending: false }).limit(5),
     dashboardDb.from('website_newsletter_subscribers').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     supabase.from('website_blog_posts').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     supabase.from('website_banners').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     supabase.from('website_discounts').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+    testOrdersQuery,
   ]);
 
-  const errs = [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, b2bRes, subscribersRes, blogPostsRes, bannersRes, discountsRes].map(x => x.error).filter(Boolean);
+  const errs = [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, b2bRes, subscribersRes, blogPostsRes, bannersRes, discountsRes, testOrdersRes].map(x => x.error).filter(Boolean);
   if (errs.length) return jsonError(errs[0].message, 500);
 
   const allOrders = ordersRes.data || [];
@@ -66,6 +84,7 @@ export async function GET(request) {
     stats: {
       sales,
       orders: eligible.length,
+      testOrders: testOrdersRes.count || 0,
       products: productsRes.count || 0,
       customers: customersRes.count || 0,
       b2bLeads: b2bLeads.length,
