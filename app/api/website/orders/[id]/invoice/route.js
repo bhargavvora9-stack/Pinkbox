@@ -44,7 +44,7 @@ export async function GET(request, { params }) {
   doc.fontSize(16).fillColor('#111').text('TAX INVOICE', 350, 50, { width: 195, align: 'right' });
   doc.fontSize(9).fillColor('#444');
   doc.text(`Invoice #: ${order.order_number}`, 350, 75, { width: 195, align: 'right' });
-  doc.text(`Date: ${new Date(order.created_at).toLocaleDateString('en-IN')}`, 350, doc.y, { width: 195, align: 'right' });
+  doc.text(`Date: ${new Date(order.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}`, 350, doc.y, { width: 195, align: 'right' });
   doc.text(`Payment: ${order.payment_method || '—'} (${order.payment_status || '—'})`, 350, doc.y, { width: 195, align: 'right' });
   doc.text(`Status: ${order.order_status || '—'}`, 350, doc.y, { width: 195, align: 'right' });
 
