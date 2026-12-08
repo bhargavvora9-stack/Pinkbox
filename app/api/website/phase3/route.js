@@ -38,26 +38,40 @@ export async function GET(request) {
     const status = u.searchParams.get('status') || 'all';
     const kind = u.searchParams.get('kind') || 'real';
     if (!['real', 'test', 'all'].includes(kind)) return jsonError('Invalid order type filter.');
+    const testFlagProbe = await db.from(table).select('is_test').eq('company_id', companyId).limit(1);
+    const testFlagAvailable = !testFlagProbe.error;
+    if (testFlagProbe.error && testFlagProbe.error.code !== '42703') return jsonError(testFlagProbe.error.message, 500);
+    if (!testFlagAvailable && kind !== 'real') return jsonError('Test-order separation is not active until the database migration is applied.', 503);
     let q = db.from(table).select('*', { count: 'exact' }).eq('company_id', companyId);
     if (status !== 'all') q = q.eq('order_status', status);
-    if (kind === 'real') q = q.eq('is_test', false);
-    if (kind === 'test') q = q.eq('is_test', true);
+    if (testFlagAvailable && kind === 'real') q = q.eq('is_test', false);
+    if (testFlagAvailable && kind === 'test') q = q.eq('is_test', true);
     const customerId = u.searchParams.get('customer_id');
     if (customerId) q = q.eq('customer_id', customerId);
     const from = (page - 1) * pageSize;
     const { data, error, count } = await q.order('created_at', { ascending: false }).range(from, from + pageSize - 1);
     if (error) return jsonError(error.message, 500);
     const counts = await Promise.all([
-      ...ORDER_STATUSES.map((status) => supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('order_status', status).eq('is_test', false)),
-      supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).ilike('payment_method', 'cod').eq('payment_status', 'pending').eq('is_test', false),
-      supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_test', true)
+      ...ORDER_STATUSES.map((status) => {
+        let countQuery = supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('order_status', status);
+        if (testFlagAvailable) countQuery = countQuery.eq('is_test', false);
+        return countQuery;
+      }),
+      (() => {
+        let countQuery = supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).ilike('payment_method', 'cod').eq('payment_status', 'pending');
+        if (testFlagAvailable) countQuery = countQuery.eq('is_test', false);
+        return countQuery;
+      })(),
+      testFlagAvailable
+        ? supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_test', true)
+        : Promise.resolve({ count: 0, error: null })
     ]);
     const countError = counts.find((result) => result.error);
     if (countError) return jsonError(countError.error.message, 500);
     const stats = Object.fromEntries(ORDER_STATUSES.map((status, index) => [status, counts[index].count || 0]));
     stats.cod_pending = counts[ORDER_STATUSES.length].count || 0;
     stats.test_count = counts[ORDER_STATUSES.length + 1].count || 0;
-    return Response.json({ data: data || [], total: count || 0, page, pageSize, totalPages: Math.max(1, Math.ceil((count || 0) / pageSize)), stats, kind });
+    return Response.json({ data: data || [], total: count || 0, page, pageSize, totalPages: Math.max(1, Math.ceil((count || 0) / pageSize)), stats, kind, test_flag_available: testFlagAvailable });
   }
   const {data,error}=await db.from(table).select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(500);
   if(error)return jsonError(error.message,500);
