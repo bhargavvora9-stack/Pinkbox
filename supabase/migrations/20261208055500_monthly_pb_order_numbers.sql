@@ -1,21 +1,11 @@
 BEGIN;
-
--- Give the first December 2026 PinkBox website order its requested public order number.
 UPDATE public.website_orders
 SET order_number='PB-01/12/26'
-WHERE id='46103589-baf9-4da1-926a-f1e278cff26b'
-  AND company_id='d3286f1f-b2d1-4c09-8ee5-fe6c60134b3e'
-  AND order_number='PB-261208053223837';
-
--- Keep the related inventory audit reason consistent with the renamed order.
+WHERE id='46103589-baf9-4da1-926a-f1e278cff26b' AND company_id='d3286f1f-b2d1-4c09-8ee5-fe6c60134b3e' AND order_number='PB-261208053223837';
 UPDATE public.website_inventory_transactions
 SET reason=replace(reason,'PB-261208053223837','PB-01/12/26')
-WHERE company_id='d3286f1f-b2d1-4c09-8ee5-fe6c60134b3e'
-  AND reference_type='website_order'
-  AND reference_id='46103589-baf9-4da1-926a-f1e278cff26b'
-  AND reason LIKE '%PB-261208053223837%';
-
--- Generate monthly sequential order numbers, e.g. PB-01/12/26, PB-02/12/26.
+WHERE company_id='d3286f1f-b2d1-4c09-8ee5-fe6c60134b3e' AND reference_type='website_order'
+  AND reference_id='46103589-baf9-4da1-926a-f1e278cff26b' AND reason LIKE '%PB-261208053223837%';
 CREATE OR REPLACE FUNCTION public.place_website_order(p_company_id uuid, p_name text, p_phone text, p_email text, p_address jsonb, p_items jsonb, p_payment_method text DEFAULT 'COD'::text, p_note text DEFAULT NULL::text, p_coupon_code text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -148,91 +138,7 @@ begin
     into v_order_seq
   from public.website_orders
   where company_id=p_company_id
-    and order_number ~ ('^PB-[0-9]+/'||v_order_month||'
-  insert into public.website_orders(
-    company_id,order_number,customer_id,customer_name,customer_phone,customer_email,
-    shipping_address,billing_address,subtotal,discount_amount,shipping_amount,cod_fee,tax_amount,total_amount,
-    payment_method,payment_status,order_status,notes,coupon_code,created_at,updated_at
-  ) values(
-    p_company_id,v_order_no,v_customer_id,trim(p_name),trim(p_phone),nullif(trim(coalesce(p_email,'')),''),
-    p_address,p_address,v_subtotal,v_discount,v_shipping,v_cod_fee,0,v_total,
-    v_selected,'pending','pending',nullif(trim(coalesce(p_note,'')),''),nullif(v_code,''),now(),now()
-  ) returning id into v_order_id;
-
-  for v_item in select value from jsonb_array_elements(p_items) loop
-    v_qty:=(v_item->>'quantity')::numeric;
-    v_variant_id:=nullif(v_item->>'variant_id','')::uuid;
-    v_personalization:=nullif(trim(coalesce(v_item->>'personalization','')),'');
-    if v_personalization is not null and length(v_personalization)>60 then v_personalization:=left(v_personalization,60); end if;
-
-    select * into v_product from public.website_products
-    where company_id=p_company_id and id=(v_item->>'product_id')::uuid
-    for update;
-
-    if v_variant_id is not null then
-      select * into v_variant from public.website_product_variants
-      where company_id=p_company_id and id=v_variant_id and product_id=v_product.id and is_active=true
-      for update;
-      if not found then raise exception 'Selected product variant is unavailable.'; end if;
-      v_unit_price:=case when coalesce(v_variant.price,0)>0 then v_variant.price else v_product.price end;
-      insert into public.website_order_items(
-        company_id,order_id,product_id,variant_id,variant_title,product_name,sku,
-        quantity,unit_price,discount_amount,tax_amount,line_total,personalization_note
-      ) values(
-        p_company_id,v_order_id,v_product.id,v_variant.id,v_variant.title,
-        v_product.title,coalesce(nullif(v_variant.sku,''),v_product.sku),
-        v_qty,v_unit_price,0,0,round(coalesce(v_unit_price,0)*v_qty,2),
-        case when v_product.requires_personalization then v_personalization else null end
-      );
-      if v_product.track_inventory then
-        v_before:=coalesce(v_variant.stock_quantity,0);
-        v_after:=greatest(v_before-v_qty,0);
-        update public.website_product_variants set stock_quantity=v_after,updated_at=now()
-        where company_id=p_company_id and id=v_variant.id and product_id=v_product.id;
-        insert into public.website_inventory_transactions(
-          company_id,product_id,variant_id,change_quantity,quantity_before,quantity_after,
-          reason,reference_type,reference_id,created_at
-        ) values(
-          p_company_id,v_product.id,v_variant.id,-least(v_qty,v_before),v_before,v_after,
-          'Website order '||v_order_no,'website_order',v_order_id,now()
-        );
-      end if;
-    else
-      v_unit_price:=v_product.price;
-      insert into public.website_order_items(
-        company_id,order_id,product_id,variant_id,variant_title,product_name,sku,
-        quantity,unit_price,discount_amount,tax_amount,line_total,personalization_note
-      ) values(
-        p_company_id,v_order_id,v_product.id,null,null,v_product.title,v_product.sku,
-        v_qty,v_unit_price,0,0,round(coalesce(v_unit_price,0)*v_qty,2),
-        case when v_product.requires_personalization then v_personalization else null end
-      );
-      if v_product.track_inventory then
-        v_before:=coalesce(v_product.stock_quantity,0);
-        v_after:=greatest(v_before-v_qty,0);
-        update public.website_products set stock_quantity=v_after,updated_at=now()
-        where id=v_product.id and company_id=p_company_id;
-        insert into public.website_inventory_transactions(
-          company_id,product_id,variant_id,change_quantity,quantity_before,quantity_after,
-          reason,reference_type,reference_id,created_at
-        ) values(
-          p_company_id,v_product.id,null,-least(v_qty,v_before),v_before,v_after,
-          'Website order '||v_order_no,'website_order',v_order_id,now()
-        );
-      end if;
-    end if;
-  end loop;
-
-  insert into public.website_order_status_history(company_id,order_id,status,note,created_at)
-  values(p_company_id,v_order_id,'pending','Order placed from PinkBox website',now());
-
-  return jsonb_build_object(
-    'order_id',v_order_id,'order_number',v_order_no,'subtotal',v_subtotal,
-    'discount_amount',v_discount,'shipping_amount',v_shipping,'cod_fee',v_cod_fee,
-    'total_amount',v_total,'item_count',jsonb_array_length(p_items)
-  );
-end;
-$function$;);
+    and order_number ~ ('^PB-[0-9]+/'||v_order_month||'$');
   v_order_no:='PB-'||lpad(v_order_seq::text,2,'0')||'/'||v_order_month;
   insert into public.website_orders(
     company_id,order_number,customer_id,customer_name,customer_phone,customer_email,
@@ -318,5 +224,4 @@ $function$;);
   );
 end;
 $function$;
-
 COMMIT;
