@@ -31,7 +31,7 @@ const FEATURES = [
   { icon: Wind, title: 'Breathable back sheet', text: 'Air-flow layers keep you fresh and rash-free all day.' },
   { icon: ShieldCheck, title: 'Anti-bacterial layer', text: 'Odour control and hygiene protection you can trust.' },
   { icon: Leaf, title: 'Skin-safe materials', text: 'No chlorine bleaching, no harsh fragrance, dermatologist tested.' },
-  { icon: Truck, title: 'Discreet fast delivery', text: 'Plain packaging, pan-India shipping, free above ₹499.' },
+  { icon: Truck, title: 'Discreet fast delivery', text: 'Plain packaging and free standard delivery on every order across India.' },
 ];
 
 const TRUST = [
