@@ -219,7 +219,7 @@ export async function generateMetadata() {
     : `Explore current products and collections at ${name}.`);
   const bagsAvailable = (data?.availableCategories || []).some((category) => category.slug === 'bags');
   const description = limitMetaText(
-    !bagsAvailable && /\\b(bags?|tote|handbags?|office bags?)\\b/i.test(configuredDescription)
+    !bagsAvailable && /\b(bags?|tote|handbags?|office bags?)\b/i.test(configuredDescription)
       ? 'Explore PinkBox sanitary pads and baby diapers with clear size and pack details. The Bags collection remains listed; availability is not confirmed.'
       : configuredDescription,
     160,
