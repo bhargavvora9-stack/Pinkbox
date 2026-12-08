@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PinkBox Creative Preview | 24 Care Active Anions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff4f7;color:#51243b;font-family:Arial,Helvetica,sans-serif}
+main{max-width:900px;margin:0 auto;padding:26px 18px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:20px;margin:0}header p{font-size:13px;color:#80546a;margin:5px 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:999px;padding:13px 18px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:#cf3976;color:#fff}.secondary{background:#fff;color:#51243b;border:1px solid #e8bfd0}
+.canvas-wrap{max-width:720px;margin:0 auto;background:white;border-radius:22px;padding:10px;box-shadow:0 14px 46px #a7466b1a}
+canvas{display:block;width:100%;height:auto;border-radius:14px;background:#fff4f7}
+.caption{max-width:720px;margin:22px auto 0;background:white;border-radius:16px;padding:18px;white-space:pre-wrap;line-height:1.6;font-size:14px}
+.caption-title{font-size:12px;font-weight:800;letter-spacing:1.2px;color:#cf3976;text-transform:uppercase;margin-bottom:8px}
+#status{font-size:13px;color:#80546a;margin:10px 0;text-align:center}
+@media(max-width:520px){main{padding:16px 10px 32px}header{align-items:flex-start}button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>PinkBox · Feed Post Preview</h1><p>1080 × 1350 · 4:5 · Preview only — not published</p></div>
+<div class="actions"><button class="primary" id="download" disabled>Download JPG</button><button class="secondary" id="copy">Copy Caption</button></div>
+</header>
+<div class="canvas-wrap"><canvas id="post" width="1080" height="1350" aria-label="PinkBox 24 Care product creative"></canvas></div>
+<div id="status">Loading original PinkBox logo and product image…</div>
+<div class="caption"><div class="caption-title">Suggested Caption</div><div id="caption">Everyday care, made simple 🌸
+
+24 Care Active Anions Sanitary Pads
+XXL · 8 Pads · ₹99
+
+Shop online at https://mypinkbox.vercel.app/
+
+#PinkBox #24Care #SanitaryPads #PeriodCare #EverydayEssentials</div></div>
+</main>
+<script>
+const LOGO="https://ayphefqdvrbldhwzhybe.supabase.co/storage/v1/object/public/website-images/d3286f1f-b2d1-4c09-8ee5-fe6c60134b3e/settings-logo/f782c866-5553-41b7-968d-fa92cd160d1a.png";
+const PRODUCT="https://ayphefqdvrbldhwzhybe.supabase.co/storage/v1/object/public/product-images/d3286f1f-b2d1-4c09-8ee5-fe6c60134b3e/645f7edb-d7bd-4a00-b7a4-57a62d5145cf/319a96b1-6fa2-49ab-ac6c-9d7335191a52-24_care-anti-becteria-xl-8-pad-a.jpg";
+const canvas=document.getElementById('post'),ctx=canvas.getContext('2d');
+function rr(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function txt(s,x,y,size,color,weight='700',align='center',spacing=0){ctx.save();ctx.fillStyle=color;ctx.font=weight+' '+size+'px Arial,Helvetica,sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';if(spacing){const chars=[...s],width=chars.reduce((a,c)=>a+ctx.measureText(c).width,0)+spacing*(chars.length-1);let xx=x-(align==='center'?width/2:0);for(const c of chars){ctx.fillText(c,xx,y);xx+=ctx.measureText(c).width+spacing}}else ctx.fillText(s,x,y);ctx.restore()}
+function contain(img,x,y,w,h){const scale=Math.min(w/img.width,h/img.height);const dw=img.width*scale,dh=img.height*scale;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
+async function render(){
+ try{
+  const [logo,product]=await Promise.all([load(LOGO),load(PRODUCT)]);
+  const bg=ctx.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#fff6f8');bg.addColorStop(1,'#fce8ef');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
+  ctx.fillStyle='rgba(248,201,218,.4)';ctx.beginPath();ctx.arc(80,270,95,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(1000,330,135,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(247,203,217,.4)';ctx.beginPath();ctx.arc(100,1140,105,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(1010,1195,85,0,Math.PI*2);ctx.fill();
+  rr(326,52,428,94,22,'#fff');contain(logo,372,66,336,66);
+  txt('PINKBOX  ·  EVERYDAY ESSENTIALS',540,205,24,'#c52b67','700','center',4);
+  txt('EVERYDAY CARE.',540,300,69,'#4c2336','800');txt('MADE SIMPLE.',540,376,69,'#4c2336','800');
+  txt('Your everyday sanitary-care essential',540,424,27,'#7d4c61','400');
+  rr(160,480,760,640,42,'#fff');rr(190,510,700,580,30,'#fff9fb');
+  txt('24 CARE ACTIVE ANIONS',540,558,24,'#c52b67','700','center',3);txt('XXL  ·  8 PADS',540,600,25,'#684154','600');
+  contain(product,275,620,530,410);
+  const badge=ctx.createLinearGradient(770,638,862,722);badge.addColorStop(0,'#ec82aa');badge.addColorStop(1,'#d83a78');ctx.fillStyle=badge;ctx.beginPath();ctx.arc(824,680,42,0,Math.PI*2);ctx.fill();txt('XXL',824,681,24,'#fff','800');
+  const pink=ctx.createLinearGradient(276,1060,804,1142);pink.addColorStop(0,'#ec82aa');pink.addColorStop(1,'#d83a78');rr(276,1060,528,82,41,pink);txt('₹99',540,1102,42,'#fff','800');
+  rr(330,1175,420,76,38,'#51243b');txt('SHOP NOW',540,1214,28,'#fff','800','center',2);
+  txt('mypinkbox.vercel.app',540,1300,22,'#81465e','400');txt('PRODUCT SPOTLIGHT',75,1320,16,'#bd6f8d','700','left');txt('@mypinkbox.official',1005,1320,16,'#bd6f8d','700','right');
+  document.getElementById('download').disabled=false;document.getElementById('status').textContent='Ready · Real PinkBox logo and live-store product photo · 1080 × 1350 JPG';
+ }catch(e){document.getElementById('status').textContent='Could not load the original product assets. Please refresh this preview.';console.error(e)}
+}
+document.getElementById('download').addEventListener('click',()=>canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='PinkBox-24Care-Active-Anions-XXL-8Pads-1080x1350.jpg';a.click();URL.revokeObjectURL(url)},'image/jpeg',.94));
+document.getElementById('copy').addEventListener('click',async()=>{await navigator.clipboard.writeText(document.getElementById('caption').innerText);document.getElementById('status').textContent='Caption copied.'});
+render();
+</script>
+</body></html>
