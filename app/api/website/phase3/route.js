@@ -5,7 +5,7 @@ import { sanitizePaymentAuditSnapshot } from '@/lib/sanitize-payment-audit';
 
 const tables = { orders:'website_orders', 'shipping-methods':'website_shipping_methods', 'shipping-zones':'website_shipping_zones', 'shipping-rules':'website_shipping_rules', payments:'website_payment_methods', 'abandoned-carts':'website_abandoned_carts' };
 const ORDER_STATUSES = ['pending','confirmed','processing','packed','shipped','delivered','cancelled','returned'];
-const ORDER_ADMIN_SELECT = 'id,company_id,order_number,customer_id,customer_name,customer_phone,customer_email,shipping_address,billing_address,subtotal,discount_amount,shipping_amount,tax_amount,total_amount,payment_method,payment_status,order_status,notes,created_at,updated_at,coupon_code,is_test';
+const ORDER_ADMIN_SELECT = 'id,company_id,order_number,customer_id,customer_name,customer_phone,customer_email,shipping_address,billing_address,subtotal,discount_amount,shipping_amount,tax_amount,total_amount,payment_method,payment_status,order_status,notes,created_at,updated_at,coupon_code';
 const sanitizeOrder = (row) => {
   if (!row) return row;
   const safe = { ...row };
@@ -57,7 +57,8 @@ export async function GET(request) {
     );
     if (testFlagProbe.error && !missingTestFlag) return jsonError(testFlagProbe.error.message, 500);
     if (!testFlagAvailable && kind !== 'real') return jsonError('Test-order separation is not active until the database migration is applied.', 503);
-    let q = db.from(table).select(ORDER_ADMIN_SELECT, { count: 'exact' }).eq('company_id', companyId);
+    const orderSelect = testFlagAvailable ? `${ORDER_ADMIN_SELECT},is_test` : ORDER_ADMIN_SELECT;
+    let q = db.from(table).select(orderSelect, { count: 'exact' }).eq('company_id', companyId);
     if (status !== 'all') q = q.eq('order_status', status);
     if (testFlagAvailable && kind === 'real') q = q.eq('is_test', false);
     if (testFlagAvailable && kind === 'test') q = q.eq('is_test', true);
