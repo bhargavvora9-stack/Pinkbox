@@ -71,6 +71,25 @@ export function WebsiteDashboard() {
       </div>
 
       <section>
+        <h2 className="font-display text-lg font-semibold">Orders &amp; sales</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            ['Real sales', money(data?.stats?.sales)],
+            ['Real orders', Number(data?.stats?.orders || 0).toLocaleString('en-IN')],
+            ['Test orders', Number(data?.stats?.testOrders || 0).toLocaleString('en-IN')],
+            ["Today's sales", money(data?.today?.sales)],
+            ["Today's orders", Number(data?.today?.orders || 0).toLocaleString('en-IN')],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-2xl border border-gray-200 bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
+              <p className="mt-2 font-display text-2xl font-semibold text-gray-900">{loading ? '…' : value}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-gray-500">Real sales exclude test, cancelled, returned and refunded orders. Test orders are counted separately.</p>
+      </section>
+
+      <section>
         <h2 className="font-display text-lg font-semibold">Latest enquiries</h2>
         <div className="mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <div className="overflow-x-auto">
