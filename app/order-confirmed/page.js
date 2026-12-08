@@ -114,7 +114,7 @@ export default async function OrderConfirmedPage({ searchParams }) {
           <p className="text-sm text-muted-foreground">Order ID</p>
           <p className="text-2xl font-bold text-foreground">#{order.order_number}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Placed {new Date(order.created_at).toLocaleString('en-IN')}
+            Placed {new Date(order.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
