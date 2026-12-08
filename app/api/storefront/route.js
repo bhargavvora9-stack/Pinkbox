@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { runWebsiteAutomations } from '@/lib/website-automation';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { isContentLiveForAvailableCategory } from '@/lib/available-content';
+import { buildProductMetaDescription } from '@/lib/seo';
 
 async function getStore(){
  const db=createAdminClient();
@@ -53,6 +54,7 @@ export async function GET(request){
   const catMap={};(mappings.data||[]).forEach(x=>{if(!catMap[x.product_id])catMap[x.product_id]=x.category_id});
   const productData=(products.data||[]).map(p=>{const fallback=p.sku?.startsWith('MDH-')?`/catalog-products/${p.sku.toLowerCase()}.webp`:null;const productImages=imageListMap[p.id]?.length?imageListMap[p.id]:(fallback?[{image_url:fallback,alt_text:p.title,is_primary:true,sort_order:0}]:[]);return {...p,image_url:imageMap[p.id]||fallback,images:productImages,category_id:catMap[p.id]||null};});
   const saleableProducts=filterAvailableProducts(productData,variants.data||[],{includeOutOfStock:true});
+  const publicProducts=saleableProducts.map(product=>({...product,seo_description:buildProductMetaDescription({...product,variants:(variants.data||[]).filter(variant=>variant.product_id===product.id)})}));
   const saleableProductIds=new Set(saleableProducts.map(product=>product.id));
   const visibleCategoryIds=new Set((mappings.data||[]).filter(mapping=>saleableProductIds.has(mapping.product_id)).map(mapping=>mapping.category_id));
   const visibleCategories=(categories.data||[]).filter(category=>visibleCategoryIds.has(category.id));
@@ -61,9 +63,9 @@ export async function GET(request){
   const publicBlog=(blog.data||[]).filter(post=>isContentLiveForAvailableCategory(post,contentContext,{keepUncategorized:false}));
   const publicReviews=(reviews.data||[]).filter(review=>saleableProductIds.has(review.product_id));
   const url=new URL(request.url),slug=url.searchParams.get('product');
-  const selectedProduct=slug?saleableProducts.find(p=>p.slug===slug)||null:null;
+  const selectedProduct=slug?publicProducts.find(p=>p.slug===slug)||null:null;
   const productReviews=slug&&selectedProduct?(reviews.data||[]).filter(r=>r.product_id===selectedProduct.id):null;
-  return Response.json({settings:{website_name:settings.website_name,slug:settings.slug,logo_url:settings.logo_url,favicon_url:settings.favicon_url,whatsapp_number:settings.whatsapp_number,phone:settings.phone,email:settings.email,address:settings.address,gstin:settings.gstin,currency:settings.currency,timezone:settings.timezone,cod_enabled:settings.cod_enabled,online_payment_enabled:onlinePaymentReady,shipping_enabled:settings.shipping_enabled,free_shipping_threshold:settings.free_shipping_threshold,default_shipping_charge:settings.default_shipping_charge,cod_fee:settings.cod_fee,meta_title:settings.meta_title,meta_description:settings.meta_description,ga4_measurement_id:settings.ga4_measurement_id,meta_pixel_id:settings.meta_pixel_id},products:saleableProducts,categories:visibleCategories,banners:activeBanners,sections:sections.data||[],pages:publicPages,menu:menu.data||null,theme:theme.data||null,footer:footer.data||null,blog:publicBlog,reviews:publicReviews,selectedProduct,productReviews});
+  return Response.json({settings:{website_name:settings.website_name,slug:settings.slug,logo_url:settings.logo_url,favicon_url:settings.favicon_url,whatsapp_number:settings.whatsapp_number,phone:settings.phone,email:settings.email,address:settings.address,gstin:settings.gstin,currency:settings.currency,timezone:settings.timezone,cod_enabled:settings.cod_enabled,online_payment_enabled:onlinePaymentReady,shipping_enabled:settings.shipping_enabled,free_shipping_threshold:settings.free_shipping_threshold,default_shipping_charge:settings.default_shipping_charge,cod_fee:settings.cod_fee,meta_title:settings.meta_title,meta_description:settings.meta_description,ga4_measurement_id:settings.ga4_measurement_id,meta_pixel_id:settings.meta_pixel_id},products:publicProducts,categories:visibleCategories,banners:activeBanners,sections:sections.data||[],pages:publicPages,menu:menu.data||null,theme:theme.data||null,footer:footer.data||null,blog:publicBlog,reviews:publicReviews,selectedProduct,productReviews});
  }catch(error){console.error('Storefront GET failed:',error);return Response.json({error:error instanceof Error?error.message:'Storefront is temporarily unavailable.'},{status:500})}
 }
 
@@ -78,7 +80,7 @@ export async function POST(request){
   if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is currently unavailable. Please choose Cash on Delivery.'},{status:400});
   if(b.action==='abandoned_cart'){
    if(!b.session_id)return Response.json({error:'session_id is required.'},{status:400});
-   const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),status:'abandoned',last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+   const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),status:'abandoned',recovered:false,recovered_order_id:null,last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
    const {data,error}=await db.from('website_abandoned_carts').upsert(payload,{onConflict:'company_id,session_id'}).select('id,status').single();
    if(error)return Response.json({error:error.message},{status:500});
    return Response.json({data});
@@ -93,7 +95,7 @@ export async function POST(request){
   if(!normalizedItems.length||normalizedItems.some(item=>!item.product_id||!allowedIds.has(item.product_id)||!Number.isFinite(item.quantity)||item.quantity<=0))return Response.json({error:'Your cart contains a product that is no longer listed. Please refresh your cart and try again.'},{status:400});
   const {data,error}=await db.rpc('place_website_order',{p_company_id:c,p_name:address.name,p_phone:address.phone,p_email:address.email,p_address:address,p_items:normalizedItems,p_payment_method:requestedPayment,p_note:String(b.note||'').trim()||null,p_coupon_code:String(b.coupon_code||'').trim()||null});
   if(error)return Response.json({error:error.message.replace(/^.*ERROR:\s*/,'')},{status:400});
-  if(data?.order_id&&b.session_id)await db.from('website_abandoned_carts').update({status:'recovered',recovered_order_id:data.order_id,updated_at:new Date().toISOString()}).eq('company_id',c).eq('session_id',String(b.session_id));
+  if(data?.order_id&&b.session_id)await db.from('website_abandoned_carts').update({status:'recovered',recovered:true,recovered_order_id:data.order_id,updated_at:new Date().toISOString()}).eq('company_id',c).eq('session_id',String(b.session_id));
   if(data?.order_id){
    try{
     const {data:createdOrder}=await db.from('website_orders').select('*').eq('company_id',c).eq('id',data.order_id).maybeSingle();
