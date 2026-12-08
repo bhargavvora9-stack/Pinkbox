@@ -84,7 +84,7 @@ export async function GET(request) {
     stats: {
       sales,
       orders: eligible.length,
-      testOrders: testOrdersRes.count || 0,
+      testOrders: testFlagAvailable ? (testOrdersRes.count || 0) : null,
       products: productsRes.count || 0,
       customers: customersRes.count || 0,
       b2bLeads: b2bLeads.length,
@@ -108,5 +108,6 @@ export async function GET(request) {
     today,
     websiteName: settingsRes.data?.website_name || 'PinkBox',
     whatsappNumber: settingsRes.data?.whatsapp_number || '',
+    testOrderSeparationAvailable: testFlagAvailable,
   });
 }
