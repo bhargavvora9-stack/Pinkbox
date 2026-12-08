@@ -36,22 +36,47 @@ export async function GET(request) {
     const page = Math.max(1, Math.min(10000, Number.parseInt(u.searchParams.get('page') || '1', 10) || 1));
     const pageSize = Math.max(10, Math.min(100, Number.parseInt(u.searchParams.get('page_size') || '50', 10) || 50));
     const status = u.searchParams.get('status') || 'all';
+    const kind = u.searchParams.get('kind') || 'real';
+    if (!['real', 'test', 'all'].includes(kind)) return jsonError('Invalid order type filter.');
+    const testFlagProbe = await db.from(table).select('is_test').eq('company_id', companyId).limit(1);
+    const testFlagAvailable = !testFlagProbe.error;
+    const missingTestFlag = testFlagProbe.error && (
+      testFlagProbe.error.code === '42703'
+      || testFlagProbe.error.code === 'PGRST204'
+      || /is_test.*(does not exist|schema cache)|column .*is_test/i.test(testFlagProbe.error.message || '')
+    );
+    if (testFlagProbe.error && !missingTestFlag) return jsonError(testFlagProbe.error.message, 500);
+    if (!testFlagAvailable && kind !== 'real') return jsonError('Test-order separation is not active until the database migration is applied.', 503);
     let q = db.from(table).select('*', { count: 'exact' }).eq('company_id', companyId);
     if (status !== 'all') q = q.eq('order_status', status);
+    if (testFlagAvailable && kind === 'real') q = q.eq('is_test', false);
+    if (testFlagAvailable && kind === 'test') q = q.eq('is_test', true);
     const customerId = u.searchParams.get('customer_id');
     if (customerId) q = q.eq('customer_id', customerId);
     const from = (page - 1) * pageSize;
     const { data, error, count } = await q.order('created_at', { ascending: false }).range(from, from + pageSize - 1);
     if (error) return jsonError(error.message, 500);
     const counts = await Promise.all([
-      ...ORDER_STATUSES.map((status) => supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('order_status', status)),
-      supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).ilike('payment_method', 'cod').eq('payment_status', 'pending')
+      ...ORDER_STATUSES.map((status) => {
+        let countQuery = supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('order_status', status);
+        if (testFlagAvailable) countQuery = countQuery.eq('is_test', false);
+        return countQuery;
+      }),
+      (() => {
+        let countQuery = supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).ilike('payment_method', 'cod').eq('payment_status', 'pending');
+        if (testFlagAvailable) countQuery = countQuery.eq('is_test', false);
+        return countQuery;
+      })(),
+      testFlagAvailable
+        ? supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_test', true)
+        : Promise.resolve({ count: 0, error: null })
     ]);
     const countError = counts.find((result) => result.error);
     if (countError) return jsonError(countError.error.message, 500);
     const stats = Object.fromEntries(ORDER_STATUSES.map((status, index) => [status, counts[index].count || 0]));
     stats.cod_pending = counts[ORDER_STATUSES.length].count || 0;
-    return Response.json({ data: data || [], total: count || 0, page, pageSize, totalPages: Math.max(1, Math.ceil((count || 0) / pageSize)), stats });
+    stats.test_count = counts[ORDER_STATUSES.length + 1].count || 0;
+    return Response.json({ data: data || [], total: count || 0, page, pageSize, totalPages: Math.max(1, Math.ceil((count || 0) / pageSize)), stats, kind, test_flag_available: testFlagAvailable });
   }
   const {data,error}=await db.from(table).select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(500);
   if(error)return jsonError(error.message,500);
@@ -97,6 +122,7 @@ export async function PATCH(request) {
   const b=await request.json().catch(()=>null);
   if(!b?.id||!b.resource)return jsonError('Resource and record id are required.');
   const table=tables[b.resource];if(!table)return jsonError('Unknown Phase 3 resource.',404);
+  if(b.resource==='orders'&&b.is_test!==undefined&&typeof b.is_test!=='boolean')return jsonError('is_test must be true or false.');
   const permissionModule=b.resource==='orders'?'orders':b.resource==='payments'?'payments':'shipping';
   const ctx=await ctxOrError(request,{resource:permissionModule,action:'update'});
   if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
@@ -127,7 +153,7 @@ export async function PATCH(request) {
   const{data,error}=await db.from(table).update(p).eq('company_id',companyId).eq('id',b.id).select().single();
   if(error)return jsonError(error.message,500);
   const finalData=data||statusUpdate;
-  await audit(supabase,{companyId,userId:user.id,action:`phase3.${b.resource}.update`,entityType:table,entityId:b.id,oldData:b.resource==='payments'?sanitizePaymentAuditSnapshot(oldData):oldData,newData:b.resource==='payments'?sanitizePaymentAuditSnapshot(finalData):finalData});
+  await audit(supabase,{companyId,userId:user.id,action:b.resource==='orders'&&b.is_test!==undefined?'order.test_flag':`phase3.${b.resource}.update`,entityType:table,entityId:b.id,oldData:b.resource==='payments'?sanitizePaymentAuditSnapshot(oldData):oldData,newData:b.resource==='payments'?sanitizePaymentAuditSnapshot(finalData):finalData});
   if(statusUpdate){try{await runWebsiteAutomations({companyId,trigger:statusUpdate.order_status,order:statusUpdate})}catch(e){console.error('Order automation failed:',e)}}
   return Response.json({data:b.resource==='payments'?sanitizePayment(finalData):finalData});
 }
