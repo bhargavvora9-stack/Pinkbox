@@ -13,13 +13,13 @@ function startOfIndiaDay() {
 export async function GET(request) {
   const ctx = await getWebsiteAdminContext(request);
   if (ctx.error) return jsonError(ctx.error === 'UNAUTHENTICATED' ? 'Please login.' : 'Access denied.', ctx.error === 'UNAUTHENTICATED' ? 401 : 403);
-  const { supabase, companyId } = ctx;
-  // The dashboard endpoint has already required dashboard.view. Use the
-  // server-only admin client for its limited lead preview and subscriber count
-  // so dashboard-only staff do not need access to the full Leads/Subscribers modules.
+  const { companyId } = ctx;
+  // The dashboard endpoint has already enforced the dashboard.view permission.
+  // Use a server-only client for company-scoped summary reads so dashboard-only
+  // staff do not need broad SELECT permissions on the underlying modules.
   const dashboardDb = createAdminClient();
   const startOfToday = startOfIndiaDay();
-  const testFlagProbe = await supabase.from('website_orders').select('is_test').eq('company_id', companyId).limit(1);
+  const testFlagProbe = await dashboardDb.from('website_orders').select('is_test').eq('company_id', companyId).limit(1);
   const testFlagAvailable = !testFlagProbe.error;
   const missingTestFlag = testFlagProbe.error && (
     testFlagProbe.error.code === '42703'
@@ -29,27 +29,27 @@ export async function GET(request) {
   if (testFlagProbe.error && !missingTestFlag) return jsonError(testFlagProbe.error.message, 500);
 
   const realOrders = (columns) => {
-    let query = supabase.from('website_orders').select(columns).eq('company_id', companyId);
+    let query = dashboardDb.from('website_orders').select(columns).eq('company_id', companyId);
     if (testFlagAvailable) query = query.eq('is_test', false);
     return query;
   };
   const testOrdersQuery = testFlagAvailable
-    ? supabase.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_test', true)
+    ? dashboardDb.from('website_orders').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_test', true)
     : Promise.resolve({ count: 0, error: null });
 
   const [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, settingsRes, b2bRes, subscribersRes, blogPostsRes, bannersRes, discountsRes, testOrdersRes] = await Promise.all([
     realOrders('total_amount,order_status'),
-    supabase.from('website_products').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_active', true),
-    supabase.from('customers').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+    dashboardDb.from('website_products').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_active', true),
+    dashboardDb.from('customers').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     realOrders('id,order_number,total_amount,order_status,payment_status,created_at').order('created_at', { ascending: false }).limit(8),
-    supabase.from('website_products').select('id,title,sku,stock_quantity,low_stock_threshold').eq('company_id', companyId).eq('is_active', true).eq('track_inventory', true),
+    dashboardDb.from('website_products').select('id,title,sku,stock_quantity,low_stock_threshold').eq('company_id', companyId).eq('is_active', true).eq('track_inventory', true),
     realOrders('total_amount,payment_method,order_status,created_at').gte('created_at', startOfToday.toISOString()),
-    supabase.from('website_settings').select('website_name,whatsapp_number').eq('company_id', companyId).maybeSingle(),
+    dashboardDb.from('website_settings').select('website_name,whatsapp_number').eq('company_id', companyId).maybeSingle(),
     dashboardDb.from('website_bulk_enquiries').select('id,name,phone,company_name,city,lead_type,organisation_type,status,created_at').eq('company_id', companyId).order('created_at', { ascending: false }).limit(5),
     dashboardDb.from('website_newsletter_subscribers').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
-    supabase.from('website_blog_posts').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
-    supabase.from('website_banners').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
-    supabase.from('website_discounts').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+    dashboardDb.from('website_blog_posts').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+    dashboardDb.from('website_banners').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+    dashboardDb.from('website_discounts').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     testOrdersQuery,
   ]);
 
