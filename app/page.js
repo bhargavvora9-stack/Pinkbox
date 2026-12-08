@@ -137,7 +137,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
   }
 
   const visibleCategories = (categories.data || []).filter(
-    (category) => Number(categoryProductCounts[category.id] || 0) > 0
+    (category) => Number(categoryProductCounts[category.id] || 0) > 0 || category.slug === 'bags'
   );
 
   const featuredIds = (featuredProductRows.data || []).map((product) => product.id);

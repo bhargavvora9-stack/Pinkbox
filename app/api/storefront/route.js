@@ -61,7 +61,7 @@ export async function GET(request){
   const publicProducts=saleableProducts.map(product=>({...product,seo_description:buildProductMetaDescription({...product,variants:(variants.data||[]).filter(variant=>variant.product_id===product.id)})}));
   const saleableProductIds=new Set(saleableProducts.map(product=>product.id));
   const visibleCategoryIds=new Set((mappings.data||[]).filter(mapping=>saleableProductIds.has(mapping.product_id)).map(mapping=>mapping.category_id));
-  const visibleCategories=(categories.data||[]).filter(category=>visibleCategoryIds.has(category.id));
+  const visibleCategories=(categories.data||[]).filter(category=>visibleCategoryIds.has(category.id)||category.slug==='bags');
   const contentContext={categories:categories.data||[],products:saleableProducts,mappings:mappings.data||[]};
   const publicPages=(pages.data||[]).filter(page=>isContentLiveForAvailableCategory(page,contentContext,{keepUncategorized:true}));
   const publicBlog=(blog.data||[]).filter(post=>isContentLiveForAvailableCategory(post,contentContext,{keepUncategorized:false}));
