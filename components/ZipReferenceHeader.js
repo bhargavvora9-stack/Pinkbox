@@ -73,7 +73,8 @@ function withShopDropdown(items) {
 }
 
 const TICKER = [
-  'Free shipping on orders above ₹499',
+  'Free standard shipping on every order',
+  '₹99 COD fee applies to Cash on Delivery orders only',
   'Everyday hygiene essentials',
   'Clear product sizes & pack details',
   'Dealer & bulk enquiries welcome',
