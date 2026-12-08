@@ -18,9 +18,31 @@ export async function GET(request){
  }
  if(r==='reports'){
   const summary=await getAnalytics(supabase,companyId).catch(e=>null);
-  const[o,i,p]=await Promise.all([supabase.from('website_orders').select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(5000),supabase.from('website_order_items').select('*').eq('company_id',companyId).order('id').limit(20000),supabase.from('website_products').select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(2000)]);
+  const testFlagProbe=await supabase.from('website_orders').select('is_test').eq('company_id',companyId).limit(1);
+  const testFlagAvailable=!testFlagProbe.error;
+  const missingTestFlag=testFlagProbe.error&&(
+   testFlagProbe.error.code==='42703'
+   ||testFlagProbe.error.code==='PGRST204'
+   ||/is_test.*(does not exist|schema cache)|column .*is_test/i.test(testFlagProbe.error.message||'')
+  );
+  if(testFlagProbe.error&&!missingTestFlag)return jsonError(testFlagProbe.error.message,500);
+
+  let testOrderRows=[];
+  if(testFlagAvailable){
+   const{data,error}=await supabase.from('website_orders').select('id').eq('company_id',companyId).eq('is_test',true).limit(10000);
+   if(error)return jsonError(error.message,500);
+   testOrderRows=data||[];
+  }
+
+  let ordersQuery=supabase.from('website_orders').select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(5000);
+  let itemsQuery=supabase.from('website_order_items').select('*').eq('company_id',companyId).order('id').limit(20000);
+  if(testFlagAvailable){
+   ordersQuery=ordersQuery.eq('is_test',false);
+   if(testOrderRows.length)itemsQuery=itemsQuery.not('order_id','in',`(${testOrderRows.map(row=>row.id).join(',')})`);
+  }
+  const[o,i,p]=await Promise.all([ordersQuery,itemsQuery,supabase.from('website_products').select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(2000)]);
   if(o.error||i.error||p.error)return jsonError((o.error||i.error||p.error).message,500);
-  return Response.json({data:{summary,orders:o.data||[],items:i.data||[],products:p.data||[]}});
+  return Response.json({data:{summary,orders:o.data||[],items:i.data||[],products:p.data||[],testOrders:testOrderRows.length}});
  }
  if(r==='health'){
   const tables=['website_settings','website_products','website_categories','website_orders','website_order_items','customers','website_product_reviews','website_discounts'];
