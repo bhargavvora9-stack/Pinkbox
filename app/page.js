@@ -245,7 +245,7 @@ export default async function HomePage(){
       '@type': 'ShippingService',
       '@id': absoluteUrl('/#standard-shipping'),
       name: 'Standard shipping across India',
-      description: 'Standard shipping is ₹49 on orders below ₹499. Orders of ₹499 or more qualify for free standard shipping. Orders are typically processed within 1–2 business days and standard delivery usually takes 3–7 business days after dispatch.',
+      description: 'Standard shipping is free on every order across India, with no minimum order value. Orders are typically processed within 1–2 business days and standard delivery usually takes 3–7 business days after dispatch.',
       fulfillmentType: 'https://schema.org/FulfillmentTypeDelivery',
       handlingTime: {
         '@type': 'ServicePeriod',
@@ -255,17 +255,6 @@ export default async function HomePage(){
         {
           '@type': 'ShippingConditions',
           shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
-          orderValue: { '@type': 'MonetaryAmount', minValue: 0, maxValue: 498.99, currency: 'INR' },
-          shippingRate: { '@type': 'MonetaryAmount', value: 49, currency: 'INR' },
-          transitTime: {
-            '@type': 'ServicePeriod',
-            duration: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 7, unitCode: 'DAY' }
-          }
-        },
-        {
-          '@type': 'ShippingConditions',
-          shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
-          orderValue: { '@type': 'MonetaryAmount', minValue: 499, currency: 'INR' },
           shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'INR' },
           transitTime: {
             '@type': 'ServicePeriod',

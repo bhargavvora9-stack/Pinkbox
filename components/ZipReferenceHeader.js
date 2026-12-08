@@ -73,7 +73,8 @@ function withShopDropdown(items) {
 }
 
 const TICKER = [
-  'Free shipping on orders above ₹499',
+  'Free standard shipping on every order',
+  '₹99 COD fee applies to Cash on Delivery orders only',
   'Everyday hygiene essentials',
   'Clear product sizes & pack details',
   'Dealer & bulk enquiries welcome',
@@ -115,9 +116,13 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
   return (
     <header className="sticky top-0 z-50 w-full">
       <div className="overflow-hidden bg-gradient-brand text-primary-foreground">
-        <div className="flex w-max animate-marquee gap-12 py-2 text-xs font-medium tracking-wide whitespace-nowrap">
-          {[...ticker, ...ticker, ...ticker, ...ticker].map((t, i) => (
-            <span key={i} className="flex items-center gap-2"><Flower2 className="h-3.5 w-3.5" aria-hidden />{t}</span>
+        <div className="pinkbox-announcement-track flex py-2 text-xs font-medium tracking-wide whitespace-nowrap">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 gap-12 pr-12" aria-hidden={copy === 1}>
+              {ticker.map((t, i) => (
+                <span key={i} className="flex items-center gap-2"><Flower2 className="h-3.5 w-3.5" aria-hidden />{t}</span>
+              ))}
+            </div>
           ))}
         </div>
       </div>
