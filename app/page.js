@@ -136,6 +136,9 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
     categoryProductCounts[mapping.category_id] = (categoryProductCounts[mapping.category_id] || 0) + 1;
   }
 
+  const availableCategories = (categories.data || []).filter(
+    (category) => Number(categoryProductCounts[category.id] || 0) > 0
+  );
   const visibleCategories = (categories.data || []).filter(
     (category) => Number(categoryProductCounts[category.id] || 0) > 0 || category.slug === 'bags'
   );
@@ -178,6 +181,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
   return {
     settings,
     categories: visibleCategories,
+    availableCategories,
     featuredProducts: homepageFeaturedProducts,
     hasBestSellers,
     reviews: homepageReviews.data || [],
@@ -203,7 +207,7 @@ export async function generateMetadata() {
   const data = await getStoreData();
   const s = data?.settings || null;
   const name = s?.website_name || 'PinkBox';
-  const categoryNames = (data?.categories || []).map((category) => {
+  const categoryNames = (data?.availableCategories || []).map((category) => {
     if (category.slug === 'sanitary-pads') return 'Sanitary Pads';
     if (category.slug === 'baby-diapers') return 'Baby Diapers';
     return category.name;
@@ -232,7 +236,7 @@ export default async function HomePage(){
     '@type': 'Organization',
     '@id': absoluteUrl('/#organization'),
     name,
-    description: data?.categories?.length ? `Explore ${data.categories.map((category) => category.name).join(', ')} currently available at ${name}.` : undefined,
+    description: data?.availableCategories?.length ? `Explore ${data.availableCategories.map((category) => category.name).join(', ')} currently available at ${name}.` : undefined,
     logo: s?.logo_url || undefined,
     url: siteUrl,
     hasMerchantReturnPolicy: {
@@ -269,7 +273,7 @@ export default async function HomePage(){
     '@type': 'WebSite',
     name,
     url: process.env.NEXT_PUBLIC_SITE_URL || 'https://mypinkbox.vercel.app',
-    description: data?.categories?.length ? `Explore ${data.categories.map((category) => category.name).join(', ')} currently available at ${name}.` : undefined,
+    description: data?.availableCategories?.length ? `Explore ${data.availableCategories.map((category) => category.name).join(', ')} currently available at ${name}.` : undefined,
   };
   return (
     <>
