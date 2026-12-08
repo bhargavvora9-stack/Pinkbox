@@ -153,6 +153,3 @@
   will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pinkbox-announcement-track { animation: none; }
-}
