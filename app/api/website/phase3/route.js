@@ -40,7 +40,12 @@ export async function GET(request) {
     if (!['real', 'test', 'all'].includes(kind)) return jsonError('Invalid order type filter.');
     const testFlagProbe = await db.from(table).select('is_test').eq('company_id', companyId).limit(1);
     const testFlagAvailable = !testFlagProbe.error;
-    if (testFlagProbe.error && testFlagProbe.error.code !== '42703') return jsonError(testFlagProbe.error.message, 500);
+    const missingTestFlag = testFlagProbe.error && (
+      testFlagProbe.error.code === '42703'
+      || testFlagProbe.error.code === 'PGRST204'
+      || /is_test.*(does not exist|schema cache)|column .*is_test/i.test(testFlagProbe.error.message || '')
+    );
+    if (testFlagProbe.error && !missingTestFlag) return jsonError(testFlagProbe.error.message, 500);
     if (!testFlagAvailable && kind !== 'real') return jsonError('Test-order separation is not active until the database migration is applied.', 503);
     let q = db.from(table).select('*', { count: 'exact' }).eq('company_id', companyId);
     if (status !== 'all') q = q.eq('order_status', status);
