@@ -214,9 +214,16 @@ export async function generateMetadata() {
   }).filter(Boolean);
   const categoryLabel = categoryNames.join(' & ');
   const title = s?.meta_title || (categoryLabel ? `${categoryLabel} | ${name}` : `${name} | Online Store`);
-  const description = limitMetaText(s?.meta_description || (categoryLabel
+  const configuredDescription = s?.meta_description || (categoryLabel
     ? `Explore ${categoryLabel.toLowerCase()} currently available at ${name}. Review the details on each product page before ordering.`
-    : `Explore current products and collections at ${name}.`), 160);
+    : `Explore current products and collections at ${name}.`);
+  const bagsAvailable = (data?.availableCategories || []).some((category) => category.slug === 'bags');
+  const description = limitMetaText(
+    !bagsAvailable && /\\b(bags?|tote|handbags?|office bags?)\\b/i.test(configuredDescription)
+      ? 'Explore PinkBox sanitary pads and baby diapers with clear size and pack details. The Bags collection remains listed; availability is not confirmed.'
+      : configuredDescription,
+    160,
+  );
   return {
     title,
     description,
