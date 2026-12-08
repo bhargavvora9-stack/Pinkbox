@@ -2,9 +2,9 @@ name: Pinkbox build verification
 
 on:
   push:
-    branches: [main, pinkbox-zip-design-rebuild]
+    branches: [main, pinkbox-zip-design-rebuild, human-crafted-storefront, fix/ist-time-display-prod-baseline]
   pull_request:
-    branches: [main, pinkbox-zip-design-rebuild]
+    branches: [main, pinkbox-zip-design-rebuild, human-crafted-storefront, fix/ist-time-display-prod-baseline]
 
 jobs:
   build:
