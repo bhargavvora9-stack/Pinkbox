@@ -7,7 +7,7 @@ import { buildProductMetaDescription } from '@/lib/seo';
 async function getStore(){
  const db=createAdminClient();
  const {data:settings}=await db.from('website_settings').select('*').eq('slug','pinkbox').eq('status','active').maybeSingle();
- if(!settings)return {db,settings:null,onlinePaymentReady:false};
+ if(!settings)return {db,settings:null,onlinePaymentReady:false,checkoutEnabled:process.env.VERCEL_ENV==='production'};
 
  const {data:razorpay}=await db
   .from('website_payment_methods')
@@ -22,13 +22,17 @@ async function getStore(){
  const cfg=razorpay?.config||{};
  const dbReady=Boolean(cfg.key_id && cfg.key_secret) || Boolean(cfg.razorpay_key_id && cfg.razorpay_key_secret);
  const envReady=Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
- const onlinePaymentReady=Boolean(settings.online_payment_enabled && (dbReady || envReady));
- return {db,settings,onlinePaymentReady};
+ const isProductionDeployment=process.env.VERCEL_ENV==='production';
+ // Preview/local deployments share the production database, so they must never
+ // offer online payment or write checkout data to the live store.
+ const onlinePaymentReady=Boolean(settings.online_payment_enabled&&isProductionDeployment&&(dbReady||envReady));
+ const checkoutEnabled=isProductionDeployment;
+ return {db,settings,onlinePaymentReady,checkoutEnabled};
 }
 
 export async function GET(request){
  try{
-  const {db,settings,onlinePaymentReady}=await getStore();
+  const {db,settings,onlinePaymentReady,checkoutEnabled}=await getStore();
   if(!settings)return Response.json({error:'PinkBox store is not configured.'},{status:404});
   const c=settings.company_id,now=new Date().toISOString();
   const [products,categories,banners,sections,pages,menu,theme,footer,blog,images,mappings,reviews,variants]=await Promise.all([
@@ -65,7 +69,7 @@ export async function GET(request){
   const url=new URL(request.url),slug=url.searchParams.get('product');
   const selectedProduct=slug?publicProducts.find(p=>p.slug===slug)||null:null;
   const productReviews=slug&&selectedProduct?(reviews.data||[]).filter(r=>r.product_id===selectedProduct.id):null;
-  return Response.json({settings:{website_name:settings.website_name,slug:settings.slug,logo_url:settings.logo_url,favicon_url:settings.favicon_url,whatsapp_number:settings.whatsapp_number,phone:settings.phone,email:settings.email,address:settings.address,gstin:settings.gstin,currency:settings.currency,timezone:settings.timezone,cod_enabled:settings.cod_enabled,online_payment_enabled:onlinePaymentReady,shipping_enabled:settings.shipping_enabled,free_shipping_threshold:settings.free_shipping_threshold,default_shipping_charge:settings.default_shipping_charge,cod_fee:settings.cod_fee,meta_title:settings.meta_title,meta_description:settings.meta_description,ga4_measurement_id:settings.ga4_measurement_id,meta_pixel_id:settings.meta_pixel_id},products:publicProducts,categories:visibleCategories,banners:activeBanners,sections:sections.data||[],pages:publicPages,menu:menu.data||null,theme:theme.data||null,footer:footer.data||null,blog:publicBlog,reviews:publicReviews,selectedProduct,productReviews});
+  return Response.json({settings:{website_name:settings.website_name,slug:settings.slug,logo_url:settings.logo_url,favicon_url:settings.favicon_url,whatsapp_number:settings.whatsapp_number,phone:settings.phone,email:settings.email,address:settings.address,gstin:settings.gstin,currency:settings.currency,timezone:settings.timezone,cod_enabled:settings.cod_enabled,online_payment_enabled:onlinePaymentReady,checkout_enabled:checkoutEnabled,shipping_enabled:settings.shipping_enabled,free_shipping_threshold:settings.free_shipping_threshold,default_shipping_charge:settings.default_shipping_charge,cod_fee:settings.cod_fee,meta_title:settings.meta_title,meta_description:settings.meta_description,ga4_measurement_id:settings.ga4_measurement_id,meta_pixel_id:settings.meta_pixel_id},products:publicProducts,categories:visibleCategories,banners:activeBanners,sections:sections.data||[],pages:publicPages,menu:menu.data||null,theme:theme.data||null,footer:footer.data||null,blog:publicBlog,reviews:publicReviews,selectedProduct,productReviews});
  }catch(error){console.error('Storefront GET failed:',error);return Response.json({error:error instanceof Error?error.message:'Storefront is temporarily unavailable.'},{status:500})}
 }
 
@@ -74,6 +78,11 @@ export async function POST(request){
   const {db,settings,onlinePaymentReady}=await getStore();
   if(!settings)return Response.json({error:'PinkBox store is not configured.'},{status:404});
   const b=await request.json().catch(()=>null);if(!b)return Response.json({error:'Invalid JSON.'},{status:400});
+  // Preview deployments share the live Supabase database. Keep all storefront
+  // POST operations read-only outside production (including abandoned-cart writes).
+  if(process.env.VERCEL_ENV!=='production'){
+   return Response.json({error:'Checkout submissions are disabled on preview deployments. Use the live PinkBox website to place an order.'},{status:403});
+  }
   const c=settings.company_id;
   const requestedPayment=String(b.payment_method||'COD').trim().toUpperCase();
   if(!['COD','ONLINE'].includes(requestedPayment))return Response.json({error:'Invalid payment method.'},{status:400});

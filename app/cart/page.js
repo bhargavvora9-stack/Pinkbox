@@ -43,6 +43,7 @@ export default function CartPage() {
 
   const [form, setForm] = useState(blankForm);
   const checkoutStartedRef = useRef(false);
+  const checkoutSubmitLockRef = useRef(false);
 
   useEffect(() => {
     setItems(readCart());
@@ -83,14 +84,18 @@ export default function CartPage() {
     [items]
   );
 
+  const checkoutEnabled = Boolean(store?.checkout_enabled);
+
   const codAllowed = useMemo(() => {
     const base = Boolean(store?.cod_enabled);
     return items.every((x) => x.cod_override === true || x.cod_override === false ? x.cod_override : base);
   }, [items, store]);
 
   const onlineEnabled = useMemo(() => {
+    // Store-level readiness is the master switch; a product can disable online
+    // payment, but it cannot bypass missing production/preview Razorpay setup.
     const base = Boolean(store?.online_payment_enabled);
-    return items.every((x) => x.online_payment_override === true || x.online_payment_override === false ? x.online_payment_override : base);
+    return base && items.every((x) => x.online_payment_override !== false);
   }, [items, store]);
 
   useEffect(() => {
@@ -102,10 +107,12 @@ export default function CartPage() {
     let cancelled = false;
     if (!items.length) {
       setQuote({ subtotal: 0, discount: 0, shipping: 0, cod_fee: 0, total: 0, coupon: null });
+      setQuoteLoading(false);
       return undefined;
     }
+    // Disable checkout during the debounce window as well as while the quote API runs.
+    setQuoteLoading(true);
     const timer = setTimeout(async () => {
-      setQuoteLoading(true);
       try {
         const r = await fetch('/api/storefront/shipping', {
           method: 'POST',
@@ -161,7 +168,7 @@ export default function CartPage() {
     return () => clearTimeout(timer);
   }, [items, form.name, form.phone, form.email, quote.total, localSubtotal]);
 
-  const total = Number(quote.total || localSubtotal);
+  const total = Number(quote.subtotal > 0 || quote.discount > 0 ? quote.total : localSubtotal);
   const freeShippingThreshold = Number(store?.free_shipping_threshold || 0);
   const cartSubtotal = Number(quote.subtotal || localSubtotal);
   const shippingProgress = freeShippingThreshold > 0 ? Math.min(100, (cartSubtotal / freeShippingThreshold) * 100) : 100;
@@ -225,6 +232,8 @@ export default function CartPage() {
 
   async function submit(e) {
     e.preventDefault();
+    if (checkoutSubmitLockRef.current) return;
+    checkoutSubmitLockRef.current = true;
     setBusy(true);
     setError('');
     try {
@@ -245,6 +254,16 @@ export default function CartPage() {
       const order = await orderRes.json();
       if (!orderRes.ok || !order?.order_id) throw Error(order?.error || 'Unable to place the order.');
 
+      // Use the database-calculated values for purchase analytics, not a possibly
+      // stale browser quote. The checkout RPC is the source of truth for totals.
+      const orderMerchandiseValue = Math.max(
+        0,
+        Number(order.subtotal ?? quote.subtotal ?? localSubtotal) -
+          Number(order.discount_amount ?? quote.discount ?? 0)
+      );
+      const orderShippingValue = Number(order.shipping_amount ?? quote.shipping ?? 0);
+      const orderCodFeeValue = Number(order.cod_fee ?? quote.cod_fee ?? 0);
+
       const trackingUrl = order.tracking_token
         ? `/order-confirmed?id=${encodeURIComponent(order.order_id)}&token=${encodeURIComponent(order.tracking_token)}`
         : `/orders/${order.order_id}`;
@@ -253,10 +272,10 @@ export default function CartPage() {
         trackGa4Event('purchase', {
           transaction_id: String(order.order_number || order.order_id),
           currency: 'INR',
-          value: analyticsMerchandiseValue,
+          value: orderMerchandiseValue,
           ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-          shipping: Number(quote.shipping || 0),
-          cod_fee: Number(quote.cod_fee || 0),
+          shipping: orderShippingValue,
+          cod_fee: orderCodFeeValue,
           items: toAnalyticsItems(items),
         });
         localStorage.removeItem('pinkbox_cart');
@@ -341,9 +360,9 @@ export default function CartPage() {
       trackGa4Event('purchase', {
         transaction_id: String(order.order_number || order.order_id),
         currency: 'INR',
-        value: analyticsMerchandiseValue,
+        value: orderMerchandiseValue,
         ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-        shipping: Number(quote.shipping || 0),
+        shipping: orderShippingValue,
         items: toAnalyticsItems(items),
       });
       localStorage.removeItem('pinkbox_cart');
@@ -354,6 +373,7 @@ export default function CartPage() {
     } catch (err) {
       setError(err.message || 'Something went wrong.');
     } finally {
+      checkoutSubmitLockRef.current = false;
       setBusy(false);
     }
   }
@@ -441,10 +461,14 @@ export default function CartPage() {
                 <div className="flex justify-between border-t border-border pt-3 text-lg"><span>Total</span><b>{money(total)}</b></div>
               </div>
 
-              <button disabled={busy || quoteLoading || (!codAllowed && !onlineEnabled)} className="mt-6 w-full rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground disabled:opacity-60">
-                {busy ? 'Processing…' : quoteLoading ? 'Updating total…' : payment === 'ONLINE' ? 'Place order & pay' : 'Place order'}
+              <button disabled={!checkoutEnabled || busy || quoteLoading || (!codAllowed && !onlineEnabled)} className="mt-6 w-full rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground disabled:opacity-60">
+                {!checkoutEnabled ? 'Preview only — checkout disabled' : busy ? 'Processing…' : quoteLoading ? 'Updating total…' : payment === 'ONLINE' ? 'Place order & pay' : 'Place order'}
               </button>
-              <p className="mt-3 text-center text-xs text-muted-foreground">Your checkout details are saved on this device until the order is completed.</p>
+              <p className="mt-3 text-center text-xs text-muted-foreground">
+                {checkoutEnabled
+                  ? 'Your checkout details are saved on this device until the order is completed.'
+                  : 'Preview mode: checkout is read-only. Place real orders only on the live PinkBox website.'}
+              </p>
             </form>
           </div>
         )}
