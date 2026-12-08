@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const digitsOnly = (value) => String(value || '').replace(/\D/g, '');
+const digitsOnly = (value) => String(value || '').replace(/\\D/g, '');
 const canonicalPhone = (value) => {
   const digits = digitsOnly(value);
   return digits.length >= 10 ? digits.slice(-10) : '';
@@ -18,7 +18,8 @@ export async function POST(request) {
 
     const orderNumber = String(body.order_number || '').trim().toUpperCase();
     const phone = canonicalPhone(body.phone);
-    if (!/^[A-Z0-9-]{3,50}$/.test(orderNumber) || !phone) {
+    // Order numbers may contain slashes, for example PB-01/12/26.
+    if (!/^[A-Z0-9][A-Z0-9/-]{1,48}[A-Z0-9]$/.test(orderNumber) || !phone) {
       return Response.json({ error: 'Enter a valid order number and the 10-digit mobile number used at checkout.' }, { status: 400 });
     }
 
