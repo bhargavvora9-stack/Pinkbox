@@ -103,7 +103,7 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
     return () => { active = false; };
   }, [settings]);
   const currentSettings = siteSettings || settings || {};
-  const phone = currentSettings.phone || '6358218366';
+  const phone = String(currentSettings.phone || '').trim();
   const phoneHref = phone.replace(/[^\d+]/g, '');
   const announcementSetting = themeSettings.announcement_bar;
   const themeAnnouncement = typeof announcementSetting === 'string'
@@ -155,7 +155,7 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
             ))}
           </nav>
           <div className="flex items-center gap-1">
-            <a href={'tel:' + phoneHref} className="hidden items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary lg:inline-flex"><Phone className="h-4 w-4" />{phone}</a>
+            {phone && <a href={'tel:' + phoneHref} className="hidden items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary lg:inline-flex"><Phone className="h-4 w-4" />{phone}</a>}
             <Link href="/shop" className="hidden h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 lg:inline-flex">Shop Now</Link>
             <ZipReferenceCartDrawer settings={currentSettings} />
             <button type="button" aria-label="Toggle menu" onClick={() => setOpen((v) => !v)} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground lg:hidden">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
