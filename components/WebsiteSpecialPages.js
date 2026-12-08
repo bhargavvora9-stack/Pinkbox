@@ -76,7 +76,7 @@ export function WebsiteDashboard() {
           {[
             ['Real sales', money(data?.stats?.sales)],
             ['Real orders', Number(data?.stats?.orders || 0).toLocaleString('en-IN')],
-            ['Test orders', Number(data?.stats?.testOrders || 0).toLocaleString('en-IN')],
+            ['Test orders', data?.testOrderSeparationAvailable ? Number(data?.stats?.testOrders || 0).toLocaleString('en-IN') : 'Pending setup'],
             ["Today's sales", money(data?.today?.sales)],
             ["Today's orders", Number(data?.today?.orders || 0).toLocaleString('en-IN')],
           ].map(([label, value]) => (
@@ -86,7 +86,7 @@ export function WebsiteDashboard() {
             </div>
           ))}
         </div>
-        <p className="mt-2 text-xs text-gray-500">Real sales exclude test, cancelled, returned and refunded orders. Test orders are counted separately.</p>
+        <p className="mt-2 text-xs text-gray-500">{data?.testOrderSeparationAvailable ? 'Real sales exclude test, cancelled, returned and refunded orders. Test orders are counted separately.' : 'Test-order separation becomes active after the reviewed database migration is applied. Until then, this preview cannot separate test sales.'}</p>
       </section>
 
       <section>
