@@ -5,6 +5,16 @@ import { sanitizePaymentAuditSnapshot } from '@/lib/sanitize-payment-audit';
 
 const tables = { orders:'website_orders', 'shipping-methods':'website_shipping_methods', 'shipping-zones':'website_shipping_zones', 'shipping-rules':'website_shipping_rules', payments:'website_payment_methods', 'abandoned-carts':'website_abandoned_carts' };
 const ORDER_STATUSES = ['pending','confirmed','processing','packed','shipped','delivered','cancelled','returned'];
+const ORDER_ADMIN_SELECT = 'id,company_id,order_number,customer_id,customer_name,customer_phone,customer_email,shipping_address,billing_address,subtotal,discount_amount,shipping_amount,tax_amount,total_amount,payment_method,payment_status,order_status,notes,created_at,updated_at,coupon_code,is_test';
+const sanitizeOrder = (row) => {
+  if (!row) return row;
+  const safe = { ...row };
+  delete safe.tracking_token;
+  delete safe.razorpay_signature;
+  delete safe.razorpay_order_id;
+  delete safe.razorpay_payment_id;
+  return safe;
+};
 const ctxOrError = async (request, override) => { const c = await getWebsiteAdminContext(request, override); return c; };
 
 const sanitizePayment = (row) => {
@@ -25,7 +35,7 @@ export async function GET(request) {
   if (resource === 'order') {
     const id = u.searchParams.get('id'); if (!id) return jsonError('Order id is required.');
     const [order, items, history] = await Promise.all([
-      supabase.from('website_orders').select('*').eq('company_id',companyId).eq('id',id).maybeSingle(),
+      supabase.from('website_orders').select(ORDER_ADMIN_SELECT).eq('company_id',companyId).eq('id',id).maybeSingle(),
       supabase.from('website_order_items').select('*').eq('company_id',companyId).eq('order_id',id).order('id'),
       supabase.from('website_order_status_history').select('*').eq('company_id',companyId).eq('order_id',id).order('created_at')
     ]);
@@ -47,7 +57,7 @@ export async function GET(request) {
     );
     if (testFlagProbe.error && !missingTestFlag) return jsonError(testFlagProbe.error.message, 500);
     if (!testFlagAvailable && kind !== 'real') return jsonError('Test-order separation is not active until the database migration is applied.', 503);
-    let q = db.from(table).select('*', { count: 'exact' }).eq('company_id', companyId);
+    let q = db.from(table).select(ORDER_ADMIN_SELECT, { count: 'exact' }).eq('company_id', companyId);
     if (status !== 'all') q = q.eq('order_status', status);
     if (testFlagAvailable && kind === 'real') q = q.eq('is_test', false);
     if (testFlagAvailable && kind === 'test') q = q.eq('is_test', true);
@@ -86,6 +96,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   const b=await request.json().catch(()=>({}));
+  if (b.resource === 'orders') return jsonError('Orders can only be created through the validated checkout flow.', 405);
   const resourceModule = b.resource === 'order-status' ? 'orders' : b.resource === 'payments' ? 'payments' : ['shipping-methods','shipping-zones','shipping-rules'].includes(b.resource) ? 'shipping' : b.resource === 'orders' ? 'orders' : '__invalid__';
   const permissionAction = b.resource === 'order-status' ? 'update' : 'create';
   const ctx = await ctxOrError(request,{resource:resourceModule,action:permissionAction}); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
@@ -101,12 +112,15 @@ export async function POST(request) {
       p_note:cleanString(b.note,1000)||null,
     });
     if(statusError)return jsonError(statusError.message,statusError.code==='42501'?403:statusError.code==='P0002'?404:400);
-    const before=result?.before;
-    const data=result?.data;
+    const before=sanitizeOrder(result?.before);
+    const data=sanitizeOrder(result?.data);
     if(!data)return jsonError('Order status update returned no order.',500);
-    await audit(supabase,{companyId,userId:user.id,action:'order.status',entityType:'website_order',entityId:b.id,oldData:before,newData:data});
-    try{await runWebsiteAutomations({companyId,trigger:data.order_status,order:data});}catch(e){console.error('Order automation failed:',e)}
-    return Response.json({data});
+    const changed=result?.changed===true || before?.order_status!==data.order_status;
+    if(changed){
+      await audit(supabase,{companyId,userId:user.id,action:'order.status',entityType:'website_order',entityId:b.id,oldData:before,newData:data});
+      try{await runWebsiteAutomations({companyId,trigger:data.order_status,order:data});}catch(e){console.error('Order automation failed:',e)}
+    }
+    return Response.json({data,changed});
   }
   const resource=b.resource,table=tables[resource]; if(!table)return jsonError('Unknown Phase 3 resource.',404); delete b.resource; delete b.id;
   const payload={...b,company_id:companyId};
@@ -122,14 +136,18 @@ export async function PATCH(request) {
   const b=await request.json().catch(()=>null);
   if(!b?.id||!b.resource)return jsonError('Resource and record id are required.');
   const table=tables[b.resource];if(!table)return jsonError('Unknown Phase 3 resource.',404);
-  if(b.resource==='orders'&&b.is_test!==undefined&&typeof b.is_test!=='boolean')return jsonError('is_test must be true or false.');
+  if (b.resource === 'orders' && (
+    typeof b.is_test !== 'boolean' ||
+    Object.keys(b).some((key) => !['resource', 'id', 'is_test'].includes(key))
+  )) return jsonError('Order records can only be changed through order-status or test-order controls.', 405);
   const permissionModule=b.resource==='orders'?'orders':b.resource==='payments'?'payments':'shipping';
   const ctx=await ctxOrError(request,{resource:permissionModule,action:'update'});
   if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
   const{supabase,companyId,user}=ctx;
   const db=b.resource==='payments'?createAdminClient():supabase;
   if(b.resource==='orders'&&b.order_status&&!ORDER_STATUSES.includes(cleanString(b.order_status,40).toLowerCase()))return jsonError('Invalid order status.');
-  const{data:oldData}=await db.from(table).select('*').eq('company_id',companyId).eq('id',b.id).maybeSingle();
+  const oldSelect = b.resource === 'orders' ? 'id,company_id,order_number,is_test' : '*';
+  const{data:oldData}=await db.from(table).select(oldSelect).eq('company_id',companyId).eq('id',b.id).maybeSingle();
   if(!oldData)return jsonError('Record not found.',404);
   const p={...b,company_id:companyId};delete p.id;delete p.resource;delete p.created_at;p.updated_at=new Date().toISOString();
   if(p.config&&typeof p.config==='string')try{p.config=JSON.parse(p.config)}catch{return jsonError('Configuration must be valid JSON.')};
@@ -150,7 +168,8 @@ export async function PATCH(request) {
     delete p.status_note;
   }
   if(b.resource==='orders')delete p.status_note;
-  const{data,error}=await db.from(table).update(p).eq('company_id',companyId).eq('id',b.id).select().single();
+  const updateSelect = b.resource === 'orders' ? 'id,company_id,order_number,is_test' : '*';
+  const{data,error}=await db.from(table).update(p).eq('company_id',companyId).eq('id',b.id).select(updateSelect).single();
   if(error)return jsonError(error.message,500);
   const finalData=data||statusUpdate;
   await audit(supabase,{companyId,userId:user.id,action:b.resource==='orders'&&b.is_test!==undefined?'order.test_flag':`phase3.${b.resource}.update`,entityType:table,entityId:b.id,oldData:b.resource==='payments'?sanitizePaymentAuditSnapshot(oldData):oldData,newData:b.resource==='payments'?sanitizePaymentAuditSnapshot(finalData):finalData});
@@ -158,4 +177,4 @@ export async function PATCH(request) {
   return Response.json({data:b.resource==='payments'?sanitizePayment(finalData):finalData});
 }
 
-export async function DELETE(request) { const u=new URL(request.url);const resource=u.searchParams.get('resource');const id=u.searchParams.get('id');const ctx=await ctxOrError(request);if(ctx.error)return jsonError('Access denied.',403);const{supabase,companyId,user}=ctx;const table=tables[resource];if(!table||!id)return jsonError('Resource and id are required.');const db=resource==='payments'?createAdminClient():supabase;const{data:oldData}=await db.from(table).select('*').eq('company_id',companyId).eq('id',id).maybeSingle();if(!oldData)return jsonError('Record not found.',404);const{error}=await db.from(table).delete().eq('company_id',companyId).eq('id',id);if(error)return jsonError(error.message,500);await audit(supabase,{companyId,userId:user.id,action:`phase3.${resource}.delete`,entityType:table,entityId:id,oldData:resource==='payments'?sanitizePaymentAuditSnapshot(oldData):oldData});return Response.json({ok:true}); }
+export async function DELETE(request) { const u=new URL(request.url);const resource=u.searchParams.get('resource');const id=u.searchParams.get('id');if(resource==='orders')return jsonError('Orders cannot be deleted. Use Cancelled or Returned status.',405);const ctx=await ctxOrError(request);if(ctx.error)return jsonError('Access denied.',403);const{supabase,companyId,user}=ctx;const table=tables[resource];if(!table||!id)return jsonError('Resource and id are required.');const db=resource==='payments'?createAdminClient():supabase;const{data:oldData}=await db.from(table).select('*').eq('company_id',companyId).eq('id',id).maybeSingle();if(!oldData)return jsonError('Record not found.',404);const{error}=await db.from(table).delete().eq('company_id',companyId).eq('id',id);if(error)return jsonError(error.message,500);await audit(supabase,{companyId,userId:user.id,action:`phase3.${resource}.delete`,entityType:table,entityId:id,oldData:resource==='payments'?sanitizePaymentAuditSnapshot(oldData):oldData});return Response.json({ok:true}); }
