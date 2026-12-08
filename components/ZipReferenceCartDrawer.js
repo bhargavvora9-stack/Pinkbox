@@ -25,7 +25,7 @@ export default function ZipReferenceCartDrawer({ settings = {} }) {
   const [isMounted, setIsMounted] = useState(false);
   const [items, setItems] = useState([]);
 
-  const threshold = Math.max(0, Number(settings.free_shipping_threshold || 499));
+  const threshold = Math.max(0, Number(settings.free_shipping_threshold ?? 0));
   const totalItems = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
   const totalPrice = useMemo(
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
