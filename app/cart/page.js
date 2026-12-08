@@ -38,7 +38,7 @@ export default function CartPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [payment, setPayment] = useState('COD');
-  const [quote, setQuote] = useState({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
+  const [quote, setQuote] = useState({ subtotal: 0, discount: 0, shipping: 0, cod_fee: 0, total: 0, coupon: null });
   const [quoteLoading, setQuoteLoading] = useState(false);
 
   const [form, setForm] = useState(blankForm);
@@ -101,7 +101,7 @@ export default function CartPage() {
   useEffect(() => {
     let cancelled = false;
     if (!items.length) {
-      setQuote({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
+      setQuote({ subtotal: 0, discount: 0, shipping: 0, cod_fee: 0, total: 0, coupon: null });
       return undefined;
     }
     const timer = setTimeout(async () => {
@@ -115,6 +115,7 @@ export default function CartPage() {
             state: form.state,
             pincode: form.pincode,
             coupon_code: form.coupon_code,
+            payment_method: payment,
             items,
           }),
         });
@@ -125,6 +126,7 @@ export default function CartPage() {
             subtotal: Number(j.subtotal || 0),
             discount: Number(j.discount || 0),
             shipping: Number(j.shipping || 0),
+            cod_fee: Number(j.cod_fee || 0),
             total: Number(j.total || 0),
             coupon: j.coupon || null,
           });
@@ -137,7 +139,7 @@ export default function CartPage() {
       }
     }, 350);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [items, localSubtotal, form.state, form.pincode, form.coupon_code]);
+  }, [items, localSubtotal, form.state, form.pincode, form.coupon_code, payment]);
 
   useEffect(() => {
     if (!items.length || (!form.phone.trim() && !form.email.trim())) return undefined;
@@ -254,6 +256,7 @@ export default function CartPage() {
           value: analyticsMerchandiseValue,
           ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
           shipping: Number(quote.shipping || 0),
+          cod_fee: Number(quote.cod_fee || 0),
           items: toAnalyticsItems(items),
         });
         localStorage.removeItem('pinkbox_cart');
@@ -425,7 +428,7 @@ export default function CartPage() {
               </div>
 
               <div className="mt-5 space-y-3">
-                {codAllowed && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => setPayment('COD')} /><span><b>Cash on Delivery</b><small className="block text-muted-foreground">Pay when your order arrives.</small></span></label>}
+                {codAllowed && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => setPayment('COD')} /><span><b>Cash on Delivery</b><small className="block text-muted-foreground">Pay when your order arrives. COD fee: {money(store?.cod_fee ?? 99)}. Shipping is free.</small></span></label>}
                 {onlineEnabled && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /><span><b>Online payment</b><small className="block text-muted-foreground">Secure checkout with Razorpay.</small></span></label>}
                 {!codAllowed && !onlineEnabled && <p className="text-sm text-red-600">No payment method is available for the items in your cart. Please contact us.</p>}
               </div>
@@ -434,6 +437,7 @@ export default function CartPage() {
                 <div className="flex justify-between"><span>Subtotal</span><b>{money(quote.subtotal || localSubtotal)}</b></div>
                 <div className="flex justify-between"><span>Discount</span><b>{quote.discount ? `- ${money(quote.discount)}` : '—'}</b></div>
                 <div className="flex justify-between"><span>Shipping</span><b>{quoteLoading ? '…' : quote.shipping ? money(quote.shipping) : 'FREE'}</b></div>
+                {quote.cod_fee > 0 && <div className="flex justify-between"><span>COD Fee</span><b>{money(quote.cod_fee)}</b></div>}
                 <div className="flex justify-between border-t border-border pt-3 text-lg"><span>Total</span><b>{money(total)}</b></div>
               </div>
 

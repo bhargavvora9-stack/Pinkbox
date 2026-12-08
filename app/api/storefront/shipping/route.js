@@ -7,7 +7,7 @@ export async function POST(request) {
     const db = createAdminClient();
     const { data: settings, error: settingsError } = await db
       .from('website_settings')
-      .select('company_id')
+      .select('company_id,cod_enabled,cod_fee')
       .eq('slug', 'pinkbox')
       .eq('status', 'active')
       .maybeSingle();
@@ -16,13 +16,16 @@ export async function POST(request) {
 
     const body = await request.json().catch(() => null);
     if (!body) return Response.json({ error: 'Invalid JSON.' }, { status: 400 });
+    const paymentMethod = String(body.payment_method || 'COD').trim().toUpperCase();
+    if (!['COD', 'ONLINE'].includes(paymentMethod)) return Response.json({ error: 'Invalid payment method.' }, { status: 400 });
+    if (paymentMethod === 'COD' && settings.cod_enabled !== true) return Response.json({ error: 'Cash on Delivery is not available.' }, { status: 409 });
     const clientSubtotal = Number(body.subtotal || 0);
     if (!Number.isFinite(clientSubtotal) || clientSubtotal < 0) return Response.json({ error: 'Invalid cart totals.' }, { status: 400 });
 
     const items = Array.isArray(body.items)
       ? body.items.map((x) => ({ product_id: x.product_id || x.id, variant_id: x.variant_id || null, quantity: Number(x.quantity || 1) }))
       : [];
-    if (!items.length) return Response.json({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
+    if (!items.length) return Response.json({ subtotal: 0, discount: 0, shipping: 0, cod_fee: 0, total: 0, coupon: null });
     if (items.length > 100) return Response.json({ error: 'Too many cart items.' }, { status: 400 });
 
     const ids = items.map(x => x.product_id);
@@ -97,7 +100,8 @@ export async function POST(request) {
     });
     if (error) return Response.json({ error: error.message }, { status: 500 });
     const shippingAmount = Number(shipping || 0);
-    return Response.json({ subtotal, discount, shipping: shippingAmount, total: Number((subtotal - discount + shippingAmount).toFixed(2)), coupon, client_subtotal: clientSubtotal });
+    const codFee = paymentMethod === 'COD' ? Number(settings.cod_fee || 0) : 0;
+    return Response.json({ subtotal, discount, shipping: shippingAmount, cod_fee: codFee, total: Number((subtotal - discount + shippingAmount + codFee).toFixed(2)), coupon, client_subtotal: clientSubtotal });
   } catch (error) {
     console.error('Shipping quote failed:', error);
     return Response.json({ error: error instanceof Error ? error.message : 'Unable to calculate shipping.' }, { status: 500 });
