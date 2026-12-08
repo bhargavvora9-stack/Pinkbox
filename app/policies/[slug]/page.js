@@ -9,7 +9,8 @@ const INFO_PAGES = {
     sections: [
       { heading: 'Delivery areas', body: 'We currently ship across India.' },
       { heading: 'Delivery time', body: 'Orders are dispatched within 1–2 working days and usually arrive in 3–7 working days.' },
-      { heading: 'Shipping charges', body: 'Free delivery on orders above ₹499. A small delivery fee is shown at checkout for smaller orders.' },
+      { heading: 'Shipping charges', body: 'Standard shipping is free on every order across India. No minimum order value applies, and no shipping charge is added at checkout.' },
+      { heading: 'Cash on Delivery (COD)', body: 'A COD fee of ₹99 applies to Cash on Delivery orders and is shown separately at checkout. No COD fee applies to prepaid online payments.' },
       { heading: 'Discreet packaging', body: 'Every order ships in plain, discreet packaging.' },
     ],
   },
