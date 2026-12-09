@@ -202,17 +202,18 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
 export async function generateMetadata() {
   const data = await getStoreData();
   const s = data?.settings || null;
-  const name = s?.website_name || 'PinkBox';
-  const categoryNames = (data?.categories || []).map((category) => {
-    if (category.slug === 'sanitary-pads') return 'Sanitary Pads';
-    if (category.slug === 'baby-diapers') return 'Baby Diapers';
-    return category.name;
-  }).filter(Boolean);
-  const categoryLabel = categoryNames.join(' & ');
-  const title = s?.meta_title || (categoryLabel ? `${categoryLabel} | ${name}` : `${name} | Online Store`);
-  const description = limitMetaText(s?.meta_description || (categoryLabel
-    ? `Explore ${categoryLabel.toLowerCase()} currently available at ${name}. Review the details on each product page before ordering.`
-    : `Explore current products and collections at ${name}.`), 160);
+  const legacyTitle = 'Sanitary Pads, Baby Diapers & Bags | PinkBox';
+  const legacyDescription = 'Shop sanitary pads, baby diapers and bags at PinkBox. Explore tote bags, handbags and office bag designs together in one collection.';
+  const improvedTitle = 'Sanitary Pads & Baby Diapers Online in India | PinkBox';
+  const improvedDescription = 'Shop sanitary pads, 7 Soft baby diapers and tote bags online at PinkBox. Compare pack sizes, current prices and availability, with delivery across India.';
+  const storedTitle = String(s?.meta_title || '').trim();
+  const storedDescription = String(s?.meta_description || '').trim();
+  // Replace the audited legacy copy while continuing to respect later custom SEO settings.
+  const title = !storedTitle || storedTitle === legacyTitle ? improvedTitle : storedTitle;
+  const description = limitMetaText(
+    !storedDescription || storedDescription === legacyDescription ? improvedDescription : storedDescription,
+    160,
+  );
   return {
     title,
     description,
