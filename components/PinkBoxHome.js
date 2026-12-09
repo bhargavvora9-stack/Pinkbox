@@ -70,7 +70,9 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   const buttonText = /^(shop|explore|discover|view|buy|browse)\b/i.test(configuredButton)
     ? configuredButton
     : 'Shop Products';
-  const buttonHref = active?.button_url || '/shop';
+  const configuredButtonHref = active?.button_url || '/shop';
+  // Route legacy banner links to the current stock-aware shop listing.
+  const buttonHref = configuredButtonHref === '/products' ? '/shop' : configuredButtonHref;
 
   return (
     <section id="top" className="relative overflow-hidden bg-gradient-soft">
