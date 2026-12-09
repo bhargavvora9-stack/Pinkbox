@@ -77,6 +77,7 @@ export async function POST(request) {
     }
 
     const payment = event?.payload?.payment?.entity;
+    const orderEntity = event?.payload?.order?.entity;
     const razorpayOrderId = String(payment?.order_id || '').trim();
     const razorpayPaymentId = String(payment?.id || '').trim();
     if (!razorpayOrderId || !razorpayPaymentId) {
@@ -111,6 +112,20 @@ export async function POST(request) {
     ) {
       console.error('Razorpay webhook amount mismatch for order:', order.id);
       return Response.json({ error: 'Captured payment does not match the order amount.' }, { status: 400 });
+    }
+
+    if (String(event?.event || '') === 'order.paid') {
+      const orderEntityMatches =
+        orderEntity?.id === order.razorpay_order_id &&
+        orderEntity?.status === 'paid' &&
+        orderEntity?.currency === 'INR' &&
+        Number(orderEntity?.amount) === expectedAmountPaise &&
+        Number(orderEntity?.amount_paid) === expectedAmountPaise &&
+        Number(orderEntity?.amount_due) === 0;
+      if (!orderEntityMatches) {
+        console.error('Razorpay paid-order webhook does not match the PinkBox order:', order.id);
+        return Response.json({ error: 'Paid order details do not match the PinkBox order.' }, { status: 400 });
+      }
     }
 
     if (isFailedEvent) {
