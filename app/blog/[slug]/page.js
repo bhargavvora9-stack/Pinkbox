@@ -11,6 +11,13 @@ import { isContentLiveForAvailableCategory } from '@/lib/available-content';
 export const dynamic='force-dynamic';
 export const revalidate=0;
 
+const BLOG_SEO_OVERRIDES = {
+ '320mm-sanitary-pads-length-guide': {
+  title: '320mm Sanitary Pads: 32cm Length & Fit | PinkBox',
+  description: 'Learn what 320mm (32 cm) means on a sanitary pad. Compare length, coverage, wings and absorbency, then explore PinkBox pad options.',
+ },
+};
+
 async function getStore(){
  const db=createAdminClient();
  const {data:settings}=await db.from('website_settings').select('company_id,website_name,meta_title,meta_description,logo_url,phone,email,address,instagram_url,facebook_url,youtube_url,announcement_text').eq('slug','pinkbox').eq('status','active').maybeSingle();
@@ -230,7 +237,7 @@ export default async function BlogPage({params}){
   '@context':'https://schema.org',
   '@type':'Article',
   headline:post.title,
-  description:post.excerpt||undefined,
+  description:BLOG_SEO_OVERRIDES[slug]?.description||post.excerpt||undefined,
   image:image?[image]:undefined,
   datePublished:post.published_at||undefined,
   dateModified:post.updated_at||post.published_at||undefined,
@@ -246,8 +253,9 @@ export async function generateMetadata({params}){
  const {data:post}=await db.from('website_blog_posts').select('title,excerpt,published_at,updated_at,slug,cover_image_url,seo_title,seo_description,seo_keywords,content').eq('company_id',settings.company_id).eq('slug',slug).eq('is_published',true).maybeSingle();
  const live=post ? await isPostLive(db,settings.company_id,post) : false;
  const image=post?.cover_image_url||post?.featured_image_url;
- const title=limitMetaText(post?.seo_title||post?.title, 60);
- const description=limitMetaText(post?.seo_description||post?.excerpt||'', 160) || undefined;
+ const seoOverride=BLOG_SEO_OVERRIDES[slug]||{};
+ const title=limitMetaText(seoOverride.title||post?.seo_title||post?.title, 60);
+ const description=limitMetaText(seoOverride.description||post?.seo_description||post?.excerpt||'', 160) || undefined;
  return post&&live?{
   title,
   description,
