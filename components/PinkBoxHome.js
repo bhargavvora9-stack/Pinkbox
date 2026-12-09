@@ -55,7 +55,9 @@ function Hero({ banner }) {
   const description = active?.subtitle || 'Ultra-soft cotton sanitary napkins with 12-hour leak protection, anti-bacterial core and a breathable back sheet — designed for Indian skin and Indian weather.';
   const image = active?.image_url || zipHeroImage;
   const buttonText = active?.button_text || 'Shop Now';
-  const buttonHref = active?.button_url || '/shop';
+  const configuredButtonHref = active?.button_url || '/shop';
+  // Route the legacy /products banner CTA to the richer, stock-aware shop listing.
+  const buttonHref = configuredButtonHref === '/products' ? '/shop' : configuredButtonHref;
 
   return (
     <section id="top" className="relative overflow-hidden bg-gradient-soft">
