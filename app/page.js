@@ -222,7 +222,7 @@ export async function generateMetadata() {
     ? improvedDescription
     : storedDescription;
   const description = limitMetaText(
-    !bagsAvailable && /\\b(bags?|tote|handbags?|office bags?)\\b/i.test(configuredDescription)
+    !bagsAvailable && /\b(bags?|tote|handbags?|office bags?)\\b/i.test(configuredDescription)
       ? 'Explore PinkBox sanitary pads and baby diapers with clear size and pack details. The Bags collection remains listed; availability is not confirmed.'
       : configuredDescription,
     160,
