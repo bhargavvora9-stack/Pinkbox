@@ -4,7 +4,7 @@ import { revalidateTag } from 'next/cache';
 
 const TABLES = { settings:'website_settings', categories:'website_categories', products:'website_products', images:'website_product_images', orders:'website_orders', pages:'website_pages', banners:'website_banners', 'homepage-sections':'website_homepage_sections', navigation:'website_menus', discounts:'website_discounts', subscribers:'website_newsletter_subscribers', 'bulk-enquiries':'website_bulk_enquiries' };
 const SAFE_LIMIT = 200;
-const ORDER_ADMIN_SELECT = 'id,company_id,order_number,customer_id,customer_name,customer_phone,customer_email,shipping_address,billing_address,subtotal,discount_amount,shipping_amount,tax_amount,total_amount,payment_method,payment_status,order_status,notes,created_at,updated_at,coupon_code';
+const ORDER_ADMIN_SELECT = 'id,company_id,order_number,customer_id,customer_name,customer_phone,customer_email,shipping_address,billing_address,subtotal,discount_amount,shipping_amount,cod_fee,tax_amount,total_amount,payment_method,payment_status,order_status,notes,created_at,updated_at,coupon_code';
 const DEFAULT_STORE_NAME = 'PinkBox';
 const DEFAULT_STORE_SLUG = 'pinkbox';
 const tableFor = resource => TABLES[resource];
