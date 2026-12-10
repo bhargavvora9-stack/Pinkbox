@@ -270,15 +270,18 @@ export default function CartPage() {
         : `/orders/${order.order_id}`;
 
       if (payment !== 'ONLINE') {
-        trackGa4Event('purchase', {
-          transaction_id: String(order.order_number || order.order_id),
-          currency: 'INR',
-          value: orderMerchandiseValue,
-          ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-          shipping: orderShippingValue,
-          cod_fee: orderCodFeeValue,
-          items: toAnalyticsItems(items),
-        });
+        // Only count a purchase when the database explicitly confirms this is not a test order.
+        if (order.is_test === false) {
+          trackGa4Event('purchase', {
+            transaction_id: String(order.order_number || order.order_id),
+            currency: 'INR',
+            value: orderMerchandiseValue,
+            ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
+            shipping: orderShippingValue,
+            cod_fee: orderCodFeeValue,
+            items: toAnalyticsItems(items),
+          });
+        }
         localStorage.removeItem('pinkbox_cart');
         sessionStorage.removeItem('pinkbox_checkout_form');
         sessionStorage.removeItem('pinkbox_payment_method');
@@ -368,14 +371,17 @@ export default function CartPage() {
         checkout.open();
       });
 
-      trackGa4Event('purchase', {
-        transaction_id: String(order.order_number || order.order_id),
-        currency: 'INR',
-        value: orderMerchandiseValue,
-        ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-        shipping: orderShippingValue,
-        items: toAnalyticsItems(items),
-      });
+      // Only count a purchase when the database explicitly confirms this is not a test order.
+      if (order.is_test === false) {
+        trackGa4Event('purchase', {
+          transaction_id: String(order.order_number || order.order_id),
+          currency: 'INR',
+          value: orderMerchandiseValue,
+          ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
+          shipping: orderShippingValue,
+          items: toAnalyticsItems(items),
+        });
+      }
       localStorage.removeItem('pinkbox_cart');
       sessionStorage.removeItem('pinkbox_checkout_form');
       sessionStorage.removeItem('pinkbox_payment_method');
