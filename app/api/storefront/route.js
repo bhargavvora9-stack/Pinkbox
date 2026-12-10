@@ -4,6 +4,28 @@ import { filterAvailableProducts } from '@/lib/product-availability';
 import { isContentLiveForAvailableCategory } from '@/lib/available-content';
 import { buildProductMetaDescription } from '@/lib/seo';
 
+function cleanAttributionText(value, maxLength = 160) {
+ const text=typeof value==='string'?value.trim().slice(0,maxLength):'';
+ return text||null;
+}
+
+function normalizeAttribution(input) {
+ if(!input||typeof input!=='object'||Array.isArray(input))return {};
+ const normalizeTouch=(touch)=>{
+  if(!touch||typeof touch!=='object'||Array.isArray(touch))return null;
+  const result={};
+  for(const key of ['source','medium','campaign','content','term','referrer','landing_page','captured_at']){
+   const value=cleanAttributionText(touch[key],key==='landing_page'?300:160);
+   if(value)result[key]=key==='landing_page'?value.split(/[?#]/)[0]:value;
+  }
+  if(result.landing_page&&!result.landing_page.startsWith('/'))delete result.landing_page;
+  return Object.keys(result).length?result:null;
+ };
+ const first_touch=normalizeTouch(input.first_touch);
+ const last_touch=normalizeTouch(input.last_touch);
+ return first_touch||last_touch?{first_touch,last_touch}:{};
+}
+
 async function getStore(){
  const db=createAdminClient();
  const {data:settings}=await db.from('website_settings').select('*').eq('slug','pinkbox').eq('status','active').maybeSingle();
@@ -89,7 +111,7 @@ export async function POST(request){
   if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is currently unavailable. Please choose Cash on Delivery.'},{status:400});
   if(b.action==='abandoned_cart'){
    if(!b.session_id)return Response.json({error:'session_id is required.'},{status:400});
-   const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),status:'abandoned',recovered:false,recovered_order_id:null,last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+   const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),attribution:normalizeAttribution(b.attribution),status:'abandoned',recovered:false,recovered_order_id:null,last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
    const {data,error}=await db.from('website_abandoned_carts').upsert(payload,{onConflict:'company_id,session_id'}).select('id,status').single();
    if(error)return Response.json({error:error.message},{status:500});
    return Response.json({data});
@@ -106,14 +128,22 @@ export async function POST(request){
   if(error)return Response.json({error:error.message.replace(/^.*ERROR:\s*/,'')},{status:400});
   if(data?.order_id&&b.session_id)await db.from('website_abandoned_carts').update({status:'recovered',recovered:true,recovered_order_id:data.order_id,updated_at:new Date().toISOString()}).eq('company_id',c).eq('session_id',String(b.session_id));
   if(data?.order_id){
+   const orderAttribution=normalizeAttribution(b.attribution);
+   if(Object.keys(orderAttribution).length){
+    const {error:attributionError}=await db.from('website_orders').update({attribution:orderAttribution}).eq('company_id',c).eq('id',data.order_id);
+    if(attributionError)console.error('Order attribution save failed:',attributionError.message);
+   }
    const {data:createdOrder,error:createdOrderError}=await db.from('website_orders')
-    .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status')
+    .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status,is_test')
     .eq('company_id',c).eq('id',data.order_id).maybeSingle();
    if(createdOrderError){
     console.error('Created order lookup failed:',createdOrderError.message);
    }else{
     data.tracking_token=createdOrder?.tracking_token||null;
+    // Treat an unreadable/missing order as test so it cannot inflate conversion reports.
+    data.is_test=createdOrder?createdOrder.is_test===true:true;
    }
+   if(createdOrderError)data.is_test=true;
    try{
     await runWebsiteAutomations({companyId:c,trigger:'order_created',order:createdOrder||{id:data.order_id,order_status:'pending',customer_email:address.email,customer_phone:address.phone,order_number:data.order_number}});
    }catch(e){console.error('Order-created automation failed:',e)}
