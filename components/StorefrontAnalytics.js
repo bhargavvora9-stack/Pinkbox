@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
+import { captureStorefrontAttribution } from '@/lib/analytics';
 
 const PRODUCTION_HOST = (() => {
   try {
@@ -23,6 +24,10 @@ export default function StorefrontAnalytics() {
     || pathname?.startsWith('/login');
   const isProductionHost = typeof window !== 'undefined'
     && window.location.hostname.toLowerCase() === PRODUCTION_HOST;
+
+  useEffect(() => {
+    if (!isAdmin && isProductionHost) captureStorefrontAttribution();
+  }, [isAdmin, isProductionHost]);
 
   useEffect(() => {
     // Never send local development or Vercel preview activity to production
@@ -74,7 +79,7 @@ export default function StorefrontAnalytics() {
       )}
       {ids.pixel && (
         <Script id="meta-pixel-init" strategy="afterInteractive">
-          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${ids.pixel}');fbq('track','PageView');`}
+          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${ids.pixel}');fbq('track','PageView');const pending=window.__pinkboxMetaEventQueue||[];pending.forEach(([eventName,eventParams])=>fbq('track',eventName,eventParams));window.__pinkboxMetaEventQueue=[];`}
         </Script>
       )}
     </>
