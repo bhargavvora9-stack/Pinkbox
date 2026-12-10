@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Star } from 'lucide-react';
 import Image from 'next/image';
+import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const getCardDescription = (product) => {
  const clean = (value) => String(value || '')
@@ -91,6 +92,11 @@ export default function ZipReferenceProductCard({product, priority = false}){
    const next=existing?current.map((entry)=>entry.id===cartId?{...entry,...item,quantity}:entry):[...current,item];
    localStorage.setItem('pinkbox_cart',JSON.stringify(next));
    window.dispatchEvent(new Event('pinkbox-cart-updated'));
+   trackGa4Event('add_to_cart',{
+    currency:'INR',
+    value:Number(item.price||0),
+    items:toAnalyticsItems([item]),
+   });
    if(buyNow){
     router.push('/checkout');
     return;
