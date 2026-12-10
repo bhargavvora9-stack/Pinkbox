@@ -25,7 +25,7 @@ function OrderDetailModal({id,onClose}){
  };
  const historyFields=[['Customer name',s=>s.customer_name],['Mobile number',s=>s.customer_phone],['Email address',s=>s.customer_email],['Delivery address',s=>s.shipping_address?.address],['Landmark',s=>s.shipping_address?.landmark],['City',s=>s.shipping_address?.city],['State',s=>s.shipping_address?.state],['PIN code',s=>s.shipping_address?.pincode]];
  const getContactChanges=entry=>historyFields.flatMap(([label,get])=>{const before=get(entry.old_data||{});const after=get(entry.new_data||{});return String(before??'')===String(after??'')?[]:[{label,before:before||'—',after:after||'—'}]});
- const addressText=`${o.customer_name||''}\n${o.customer_phone||''}\n${a.address||''}\n${a.city||''}, ${a.state||''} - ${a.pincode||''}`;
+ const addressText=`${o.customer_name||''}\n${o.customer_phone||''}\n${a.address||''}\n${a.landmark||''}\n${a.city||''}, ${a.state||''} - ${a.pincode||''}`;
  const copyAddress=async()=>{try{await navigator.clipboard.writeText(addressText);setCopied(true);setTimeout(()=>setCopied(false),1500)}catch{}};
  return <><div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 overflow-y-auto"><div className="my-6 w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl">
   <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-semibold">{o.order_number}{o.is_test&&<span className="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-amber-800">Test order</span>}</h2><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} · {o.payment_method} · {o.order_status}</p></div><button onClick={onClose}><X/></button></div>
@@ -34,6 +34,7 @@ function OrderDetailModal({id,onClose}){
     <p className="text-sm font-semibold">{o.customer_name||'—'}</p>
     <p className="text-sm text-gray-700">{o.customer_phone||'—'}{o.customer_email?` · ${o.customer_email}`:''}</p>
     <p className="mt-2 text-sm text-gray-700">{a.address||'—'}</p>
+    {a.landmark&&<p className="text-sm text-gray-600">Near: {a.landmark}</p>}
     <p className="text-sm text-gray-700">{[a.city,a.state].filter(Boolean).join(', ')} {a.pincode?`- ${a.pincode}`:''}</p><p className="mt-2 text-[11px] text-gray-400">Only this order's delivery details are changed. Billing details and payment are unchanged.</p>
    </div>
    <div className="rounded-xl border bg-gray-50 p-4"><b className="text-xs font-semibold uppercase text-gray-500">Payment & total</b>
