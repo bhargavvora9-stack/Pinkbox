@@ -152,7 +152,7 @@ li{margin:11px 0;line-height:1.5}
    else await new Promise(r=>timer=setTimeout(r,3500));
    if(active && i<scenes.length-1) await new Promise(r=>timer=setTimeout(r,500));
   }
-  active=false;if(speechSynthesis?.speaking)speechSynthesis.cancel();
+  active=false;if('speechSynthesis' in window && window.speechSynthesis.speaking)window.speechSynthesis.cancel();
   if(index===scenes.length-1)msg.textContent='Preview complete. No social post has been published.';
  }
  document.getElementById('play').addEventListener('click',run);
