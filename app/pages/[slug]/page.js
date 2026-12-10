@@ -131,8 +131,8 @@ const articleHtml=slug==='baby-diaper-size-guide'
  ? linkFirstUnlinkedPhrase(html,'7 Soft disposable pant-style diapers','/collections/baby-diapers')
  : html;const guideHeadings=['How to choose the right baby diaper size','7 Soft baby diaper sizes and pack counts','How to check diaper fit at home','Should you choose diaper size by age or weight?','Frequently asked questions','Shop 7 Soft baby diapers at PinkBox'];const articleSections=slug==='baby-diaper-size-guide' ? guideHeadings.map(title=>({title,start:articleHtml.indexOf(title)})).filter(section=>section.start>=0).map((section,index,all)=>{const nextStart=all[index+1]?.start??articleHtml.length;const headingEnd=articleHtml.indexOf('</h2>',section.start);const bodyStart=headingEnd>=0&&headingEnd<nextStart?headingEnd+5:section.start+section.title.length;return {title:section.title,body:articleHtml.slice(bodyStart,nextStart).trim()};}) : [];const url=absoluteUrl(`/pages/${encodeURIComponent(p.slug)}`);const crumbs={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:absoluteUrl('/')},{'@type':'ListItem',position:2,name:p.title,item:url}]};const seoOverrides={
  'baby-diaper-size-guide':{
-  title:'Baby Diaper Size Chart: S, M, L & XL | PinkBox',
-  description:'Compare 7 Soft baby diaper sizes S, M, L and XL, pack counts and fit checks. Choose a size using the weight range on the exact pack.'
+  title:'Baby Diaper Size Chart: S–XL & Newborn Q&A | PinkBox',
+  description:'Newborn or 1-month-old? Compare 7 Soft S, M, L and XL pack counts. Choose by your baby\'s weight and the range printed on each pack.'
  },
  '320mm-sanitary-pads':{
   title:'320mm Sanitary Pads Online in India | PinkBox',
@@ -147,8 +147,8 @@ const webpage={'@context':'https://schema.org','@type':'WebPage',name:metaTitle,
 {section.title==='7 Soft baby diaper sizes and pack counts' && <aside className="mt-5 rounded-2xl border border-[#d9295f]/15 bg-[#d9295f]/[0.045] p-5"><div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d9295f]">Smart pack comparison</div><h3 className="mt-2 text-base font-bold text-slate-900 dark:text-white">Which diaper pack gives better value?</h3><p className="mt-2 text-sm leading-7 text-muted-foreground">Compare the cost per diaper, not just the total pack price. Use this simple check: current product price ÷ number of pieces in the pack = price per diaper. Open each product link for its current price and availability; a larger pack does not automatically cost less per piece.</p></aside>}</section>)}</div> : <div className="prose prose-lg mt-8 max-w-none" dangerouslySetInnerHTML={{__html:articleHtml}}/>}</article></main><ZipReferenceFooter settings={s}/></div>}
 export async function generateMetadata({params}){const {slug}=await params;const db=createAdminClient();const {data:s}=await db.from('website_settings').select('company_id,website_name').eq('slug','pinkbox').eq('status','active').maybeSingle();if(!s)return {};const {data:p}=await db.from('website_pages').select('title,slug,content,seo_title,seo_description,seo_keywords,image_url').eq('company_id',s.company_id).eq('slug',slug).eq('is_published',true).maybeSingle();if(!p || !(await isPageLive(db,s.company_id,p)))return {title:s.website_name||'PinkBox',robots:{index:false,follow:false}};const canonical=`/pages/${encodeURIComponent(slug)}`;const seoOverrides={
  'baby-diaper-size-guide':{
-  title:'Baby Diaper Size Chart: S, M, L & XL | PinkBox',
-  description:'Compare 7 Soft baby diaper sizes S, M, L and XL, pack counts and fit checks. Choose a size using the weight range on the exact pack.'
+  title:'Baby Diaper Size Chart: S–XL & Newborn Q&A | PinkBox',
+  description:'Newborn or 1-month-old? Compare 7 Soft S, M, L and XL pack counts. Choose by your baby\'s weight and the range printed on each pack.'
  },
  '320mm-sanitary-pads':{
   title:'320mm Sanitary Pads Online in India | PinkBox',
