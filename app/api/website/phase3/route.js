@@ -34,12 +34,17 @@ export async function GET(request) {
   const db = resource === 'payments' ? createAdminClient() : supabase;
   if (resource === 'order') {
     const id = u.searchParams.get('id'); if (!id) return jsonError('Order id is required.');
-    const [order, items, history] = await Promise.all([
+    const admin = createAdminClient();
+    const [order, items, history, contactHistory] = await Promise.all([
       supabase.from('website_orders').select(ORDER_ADMIN_SELECT).eq('company_id',companyId).eq('id',id).maybeSingle(),
       supabase.from('website_order_items').select('*').eq('company_id',companyId).eq('order_id',id).order('id'),
-      supabase.from('website_order_status_history').select('*').eq('company_id',companyId).eq('order_id',id).order('created_at')
+      supabase.from('website_order_status_history').select('*').eq('company_id',companyId).eq('order_id',id).order('created_at'),
+      admin.from('website_audit_logs').select('id,old_data,new_data,created_at').eq('company_id',companyId).eq('entity_type','website_order').eq('entity_id',id).eq('action','order.customer_details').order('created_at',{ascending:false}).limit(20)
     ]);
-    if (order.error || items.error || history.error) return jsonError(order.error?.message || items.error?.message || history.error?.message || 'Unable to load order details.',500); return Response.json({order:order.data,items:items.data||[],history:history.data||[]});
+    if (order.error || items.error || history.error || contactHistory.error) {
+      return jsonError(order.error?.message || items.error?.message || history.error?.message || contactHistory.error?.message || 'Unable to load order details.',500);
+    }
+    return Response.json({order:order.data,items:items.data||[],history:history.data||[],contactHistory:contactHistory.data||[]});
   }
   const table = tables[resource]; if (!table) return jsonError('Unknown Phase 3 resource.',404);
   if (resource === 'orders') {
@@ -98,11 +103,47 @@ export async function GET(request) {
 export async function POST(request) {
   const b=await request.json().catch(()=>({}));
   if (b.resource === 'orders') return jsonError('Orders can only be created through the validated checkout flow.', 405);
-  const resourceModule = b.resource === 'order-status' ? 'orders' : b.resource === 'payments' ? 'payments' : ['shipping-methods','shipping-zones','shipping-rules'].includes(b.resource) ? 'shipping' : b.resource === 'orders' ? 'orders' : '__invalid__';
-  const permissionAction = b.resource === 'order-status' ? 'update' : 'create';
+  const resourceModule = ['order-status','order-contact'].includes(b.resource) ? 'orders' : b.resource === 'payments' ? 'payments' : ['shipping-methods','shipping-zones','shipping-rules'].includes(b.resource) ? 'shipping' : b.resource === 'orders' ? 'orders' : '__invalid__';
+  const permissionAction = ['order-status','order-contact'].includes(b.resource) ? 'update' : 'create';
   const ctx = await ctxOrError(request,{resource:resourceModule,action:permissionAction}); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
   const {supabase,companyId,user}=ctx;
   const db=b.resource==='payments'?createAdminClient():supabase;
+  if (b.resource === 'order-contact') {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(b.id || ''));
+    if (!isUuid) return jsonError('A valid order ID is required.');
+    const customerName = cleanString(b.customer_name, 180);
+    const customerPhone = cleanString(b.customer_phone, 30);
+    const customerEmail = cleanString(b.customer_email, 254);
+    const address = cleanString(b.address, 1000);
+    const landmark = cleanString(b.landmark, 240);
+    const city = cleanString(b.city, 120);
+    const state = cleanString(b.state, 120);
+    const pincode = cleanString(b.pincode, 20);
+    if (!customerName) return jsonError('Customer name is required.');
+    if (!address) return jsonError('Delivery address is required.');
+    const { data: result, error: editError } = await supabase.rpc('update_website_order_contact_details', {
+      p_company_id: companyId,
+      p_order_id: b.id,
+      p_payload: {
+        customer_name: customerName,
+        customer_phone: customerPhone || null,
+        customer_email: customerEmail || null,
+        shipping_address: {
+          name: customerName,
+          phone: customerPhone,
+          address,
+          landmark,
+          city,
+          state,
+          pincode,
+        },
+      },
+    });
+    if (editError) return jsonError(editError.message, editError.code === '42501' ? 403 : editError.code === 'P0002' ? 404 : 400);
+    const data = sanitizeOrder(result?.data);
+    if (!data) return jsonError('Order contact update returned no order.', 500);
+    return Response.json({ data, changed: result?.changed === true });
+  }
   if(b.resource==='order-status'){
     if(!b.id||!b.order_status)return jsonError('Order and status are required.');
     const nextStatus=cleanString(b.order_status,40).toLowerCase(); if(!ORDER_STATUSES.includes(nextStatus))return jsonError('Invalid order status.');
