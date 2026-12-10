@@ -107,12 +107,14 @@ export async function POST(request){
   if(data?.order_id&&b.session_id)await db.from('website_abandoned_carts').update({status:'recovered',recovered:true,recovered_order_id:data.order_id,updated_at:new Date().toISOString()}).eq('company_id',c).eq('session_id',String(b.session_id));
   if(data?.order_id){
    const {data:createdOrder,error:createdOrderError}=await db.from('website_orders')
-    .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status')
+    .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status,is_test')
     .eq('company_id',c).eq('id',data.order_id).maybeSingle();
+   data.is_test = null;
    if(createdOrderError){
     console.error('Created order lookup failed:',createdOrderError.message);
    }else{
     data.tracking_token=createdOrder?.tracking_token||null;
+    data.is_test = typeof createdOrder?.is_test === 'boolean' ? createdOrder.is_test : null;
    }
    try{
     await runWebsiteAutomations({companyId:c,trigger:'order_created',order:createdOrder||{id:data.order_id,order_status:'pending',customer_email:address.email,customer_phone:address.phone,order_number:data.order_number}});
