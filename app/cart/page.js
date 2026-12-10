@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
-import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
+import { getStorefrontAttribution, toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 import Image from 'next/image';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -162,6 +162,7 @@ export default function CartPage() {
           email: form.email,
           items,
           subtotal: quote.total || localSubtotal,
+          attribution: getStorefrontAttribution(),
         }),
       }).catch(() => {});
     }, 1200);
@@ -250,7 +251,7 @@ export default function CartPage() {
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId() }),
+        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId(), attribution: getStorefrontAttribution() }),
       });
       const order = await orderRes.json();
       if (!orderRes.ok || !order?.order_id) throw Error(order?.error || 'Unable to place the order.');
@@ -270,7 +271,7 @@ export default function CartPage() {
         : `/orders/${order.order_id}`;
 
       if (payment !== 'ONLINE') {
-        trackGa4Event('purchase', {
+        if (order.is_test === false) trackGa4Event('purchase', {
           transaction_id: String(order.order_number || order.order_id),
           currency: 'INR',
           value: orderMerchandiseValue,
@@ -368,7 +369,7 @@ export default function CartPage() {
         checkout.open();
       });
 
-      trackGa4Event('purchase', {
+      if (order.is_test === false) trackGa4Event('purchase', {
         transaction_id: String(order.order_number || order.order_id),
         currency: 'INR',
         value: orderMerchandiseValue,
