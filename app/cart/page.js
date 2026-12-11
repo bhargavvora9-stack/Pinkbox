@@ -40,6 +40,7 @@ export default function CartPage() {
   const [payment, setPayment] = useState('COD');
   const [quote, setQuote] = useState({ subtotal: 0, discount: 0, shipping: 0, cod_fee: 0, total: 0, coupon: null });
   const [quoteLoading, setQuoteLoading] = useState(false);
+  const [testOrderMode, setTestOrderMode] = useState(false);
 
   const [form, setForm] = useState(blankForm);
   const checkoutStartedRef = useRef(false);
@@ -48,6 +49,15 @@ export default function CartPage() {
   useEffect(() => {
     setItems(readCart());
     getSessionId();
+    try {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const incomingTestToken = hashParams.get('pb_test_order');
+      if (incomingTestToken) {
+        sessionStorage.setItem('pinkbox_test_order_token', incomingTestToken);
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
+      }
+      setTestOrderMode(Boolean(sessionStorage.getItem('pinkbox_test_order_token')));
+    } catch {}
     try {
       const savedForm = JSON.parse(sessionStorage.getItem('pinkbox_checkout_form') || 'null');
       if (savedForm && typeof savedForm === 'object') setForm({ ...blankForm, ...savedForm });
@@ -98,10 +108,16 @@ export default function CartPage() {
     return base && items.every((x) => x.online_payment_override !== false);
   }, [items, store]);
 
+  const checkoutOnlineEnabled = onlineEnabled && !testOrderMode;
+
   useEffect(() => {
+    if (testOrderMode) {
+      if (payment !== 'COD') setPayment('COD');
+      return;
+    }
     if (!codAllowed && payment === 'COD' && onlineEnabled) setPayment('ONLINE');
     if (!onlineEnabled && payment === 'ONLINE' && codAllowed) setPayment('COD');
-  }, [codAllowed, onlineEnabled, payment]);
+  }, [testOrderMode, codAllowed, onlineEnabled, payment]);
 
   useEffect(() => {
     let cancelled = false;
@@ -179,7 +195,7 @@ export default function CartPage() {
   const analyticsMerchandiseValue = Math.max(0, Number(quote.subtotal || localSubtotal) - Number(quote.discount || 0));
 
   useEffect(() => {
-    if (!hydrated || !items.length || (!codAllowed && !onlineEnabled) || checkoutStartedRef.current) return;
+    if (!hydrated || !items.length || testOrderMode || (!codAllowed && !checkoutOnlineEnabled) || checkoutStartedRef.current) return;
     checkoutStartedRef.current = true;
     trackGa4Event('begin_checkout', {
       currency: 'INR',
@@ -187,7 +203,7 @@ export default function CartPage() {
       ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
       items: toAnalyticsItems(items),
     });
-  }, [hydrated, items, codAllowed, onlineEnabled, analyticsMerchandiseValue, form.coupon_code]);
+  }, [hydrated, items, codAllowed, checkoutOnlineEnabled, analyticsMerchandiseValue, form.coupon_code, testOrderMode]);
 
   const updateQty = (id, q) =>
     setItems((a) => a.map((x) => {
@@ -251,10 +267,14 @@ export default function CartPage() {
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId(), attribution: getStorefrontAttribution() }),
+        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId(), attribution: getStorefrontAttribution(), test_order_token: sessionStorage.getItem('pinkbox_test_order_token') || undefined }),
       });
       const order = await orderRes.json();
       if (!orderRes.ok || !order?.order_id) throw Error(order?.error || 'Unable to place the order.');
+      if (order.is_test === true) {
+        sessionStorage.removeItem('pinkbox_test_order_token');
+        setTestOrderMode(false);
+      }
 
       // Use the database-calculated values for purchase analytics, not a possibly
       // stale browser quote. The checkout RPC is the source of truth for totals.
@@ -402,6 +422,7 @@ export default function CartPage() {
         </header>
 
         {error && <div role="alert" className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+        {testOrderMode && <div role="status" className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><b className="block font-semibold">TEST CHECKOUT MODE</b><span>This creates a test order excluded from real-sale totals and GA4/Meta Purchase events. Online payment and order notifications are disabled. A real order record is still created and stock may change. Use this link only for internal testing.</span></div>}
 
         {!items.length ? (
           <section className="mt-16 text-center">
@@ -461,8 +482,8 @@ export default function CartPage() {
 
               <div className="mt-5 space-y-3">
                 {codAllowed && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => setPayment('COD')} /><span><b>Cash on Delivery</b><small className="block text-muted-foreground">Pay when your order arrives. COD fee: {money(store?.cod_fee ?? 99)}. Shipping is free.</small></span></label>}
-                {onlineEnabled && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /><span><b>Online payment</b><small className="block text-muted-foreground">Secure checkout with Razorpay.</small></span></label>}
-                {!codAllowed && !onlineEnabled && <p className="text-sm text-red-600">No payment method is available for the items in your cart. Please contact us.</p>}
+                {checkoutOnlineEnabled && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /><span><b>Online payment</b><small className="block text-muted-foreground">Secure checkout with Razorpay.</small></span></label>}
+                {!codAllowed && !checkoutOnlineEnabled && <p className="text-sm text-red-600">No payment method is available for the items in your cart. Please contact us.</p>}
               </div>
 
               <div className="mt-6 space-y-3 border-t border-border pt-5 text-sm">
@@ -473,7 +494,7 @@ export default function CartPage() {
                 <div className="flex justify-between border-t border-border pt-3 text-lg"><span>Total</span><b>{money(total)}</b></div>
               </div>
 
-              <button disabled={!checkoutEnabled || busy || quoteLoading || (!codAllowed && !onlineEnabled)} className="mt-6 w-full rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground disabled:opacity-60">
+              <button disabled={!checkoutEnabled || busy || quoteLoading || (!codAllowed && !checkoutOnlineEnabled)} className="mt-6 w-full rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground disabled:opacity-60">
                 {!checkoutEnabled ? 'Preview only — checkout disabled' : busy ? 'Processing…' : quoteLoading ? 'Updating total…' : payment === 'ONLINE' ? 'Place order & pay' : 'Place order'}
               </button>
               <p className="mt-3 text-center text-xs text-muted-foreground">
