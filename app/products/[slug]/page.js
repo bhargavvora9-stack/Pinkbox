@@ -66,6 +66,7 @@ export default async function ProductPage({ params }) {
   const { slug } = await params;
   const p = await getProduct(slug);
   if (!p) notFound();
+  const is7SoftXxlFortyPack = /7-soft-(?:maxi-care-cottony|ultra-cottony)-xxl-40-pcs/i.test(String(p.slug || ''));
   if (slug !== p.slug) permanentRedirect(`/products/${encodeURIComponent(p.slug)}`);
   const waNumber = String(p.whatsapp_number || '').replace(/[^0-9]/g, '');
   const waHref = waNumber ? `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi, I have a question about ${p.title}.`)}` : null;
@@ -161,6 +162,15 @@ export default async function ProductPage({ params }) {
           <p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">{p.brand || p.sku || 'PinkBox'}</p>
           <h1 className="mt-4 text-4xl font-black tracking-[-.04em] md:text-5xl">{p.title}</h1>
           {p.short_description && <p className="mt-5 text-base leading-7 text-gray-600">{p.short_description}</p>}
+          {is7SoftXxlFortyPack && <div className="mt-5 rounded-2xl border border-[#f0dce1] bg-[#fff9fb] p-4">
+            <p className="text-xs font-black uppercase tracking-[.18em] text-[#c36f83]">At a glance</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-semibold text-[#6a4b4e]">
+              <span className="rounded-xl bg-white px-2 py-3">320 mm<br/>XXL length</span>
+              <span className="rounded-xl bg-white px-2 py-3">Winged<br/>design</span>
+              <span className="rounded-xl bg-white px-2 py-3">40 pads<br/>per pack</span>
+            </div>
+            <p className="mt-3 text-xs leading-5 text-gray-500">Compare the Cottony options and review the full product details before choosing.</p>
+          </div>}
           <div className="mt-6"><ProductPurchasePanel product={{ ...p, images: p.images, image_url: p.images[0]?.image_url || null, variants: p.variants }} /></div>
           <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold">
             {Number(p.free_shipping_threshold || 0) > 0 && <span className="rounded-full bg-[#fff3f6] px-3 py-2 text-[#c36f83]">Free shipping above ₹{Number(p.free_shipping_threshold).toLocaleString('en-IN')}</span>}
