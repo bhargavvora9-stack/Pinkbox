@@ -3,6 +3,7 @@ import { runWebsiteAutomations } from '@/lib/website-automation';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { isContentLiveForAvailableCategory } from '@/lib/available-content';
 import { buildProductMetaDescription } from '@/lib/seo';
+import { verifyWebsiteTestOrderToken } from '@/lib/test-order-token';
 
 function cleanAttributionText(value, maxLength = 160) {
  const text=typeof value==='string'?value.trim().slice(0,maxLength):'';
@@ -124,10 +125,22 @@ export async function POST(request){
   if(catalogError)return Response.json({error:'Unable to validate cart products.'},{status:500});
   const allowedIds=new Set((catalogProducts||[]).filter(product=>product.is_active===true&&/^(MDH-|BAG-)/i.test(String(product.sku||''))&&Number(product.price||0)>0).map(product=>product.id));
   if(!normalizedItems.length||normalizedItems.some(item=>!item.product_id||!allowedIds.has(item.product_id)||!Number.isFinite(item.quantity)||item.quantity<=0))return Response.json({error:'Your cart contains a product that is no longer listed. Please refresh your cart and try again.'},{status:400});
+  const rawTestOrderToken=typeof b.test_order_token==='string'?b.test_order_token.trim():'';
+  const isTestOrder=rawTestOrderToken?verifyWebsiteTestOrderToken(rawTestOrderToken,c):false;
+  if(rawTestOrderToken&&!isTestOrder)return Response.json({error:'This test checkout link has expired or is invalid. Please generate a fresh link from Admin → Orders.'},{status:400});
+  if(isTestOrder&&requestedPayment!=='COD')return Response.json({error:'Internal test checkouts only support Cash on Delivery. Online payments are disabled.'},{status:400});
   const {data,error}=await db.rpc('place_website_order',{p_company_id:c,p_name:address.name,p_phone:address.phone,p_email:address.email,p_address:address,p_items:normalizedItems,p_payment_method:requestedPayment,p_note:String(b.note||'').trim()||null,p_coupon_code:String(b.coupon_code||'').trim()||null});
   if(error)return Response.json({error:error.message.replace(/^.*ERROR:\s*/,'')},{status:400});
   if(data?.order_id&&b.session_id)await db.from('website_abandoned_carts').update({status:'recovered',recovered:true,recovered_order_id:data.order_id,updated_at:new Date().toISOString()}).eq('company_id',c).eq('session_id',String(b.session_id));
   if(data?.order_id){
+   if(isTestOrder){
+    const {error:testFlagError}=await db.from('website_orders')
+     .update({is_test:true,updated_at:new Date().toISOString()})
+     .eq('company_id',c).eq('id',data.order_id);
+    if(testFlagError)console.error('Test order flag update failed:',testFlagError.message);
+    // Keep conversion tracking suppressed even if a transient DB error prevents persistence.
+    data.is_test=true;
+   }
    const orderAttribution=normalizeAttribution(b.attribution);
    if(Object.keys(orderAttribution).length){
     const {error:attributionError}=await db.from('website_orders').update({attribution:orderAttribution}).eq('company_id',c).eq('id',data.order_id);
@@ -141,9 +154,10 @@ export async function POST(request){
    }else{
     data.tracking_token=createdOrder?.tracking_token||null;
     // Treat an unreadable/missing order as test so it cannot inflate conversion reports.
-    data.is_test=createdOrder?createdOrder.is_test===true:true;
+    data.is_test=isTestOrder||(createdOrder?createdOrder.is_test===true:true);
    }
    if(createdOrderError)data.is_test=true;
+   if(!isTestOrder){
    try{
     await runWebsiteAutomations({companyId:c,trigger:'order_created',order:createdOrder||{id:data.order_id,order_status:'pending',customer_email:address.email,customer_phone:address.phone,order_number:data.order_number}});
    }catch(e){console.error('Order-created automation failed:',e)}
@@ -185,6 +199,7 @@ export async function POST(request){
       }
     }
    }catch(e){console.error('Order low-stock automation failed:',e)}
+   }
   }
   return Response.json(data,{status:201});
  }catch(error){console.error('Storefront POST failed:',error);return Response.json({error:error instanceof Error?error.message:'Storefront request failed.'},{status:500})}
