@@ -161,6 +161,18 @@ export default async function ProductPage({ params }) {
     description: publicDescription || publicShortDescription,
     seo_description: buildProductMetaDescription(publicProduct),
   };
+  const point1ProductSlugs = {
+    '7-soft-maxi-care-cottony-xxl-40-pcs': {
+      compareSlug: '7-soft-ultra-cottony-xxl-40-pcs',
+      compareName: '7 Soft Ultra Cottony XXL',
+    },
+    '7-soft-ultra-cottony-xxl-40-pcs': {
+      compareSlug: '7-soft-maxi-care-cottony-xxl-40-pcs',
+      compareName: '7 Soft Maxi Care Cottony XXL',
+    },
+  };
+  const point1Product = point1ProductSlugs[p.slug];
+  const showPoint1Preview = process.env.VERCEL_ENV === 'preview' && Boolean(point1Product);
 
   const url = absoluteUrl('/products/' + encodeURIComponent(p.slug));
   const imageUrls = p.images.filter((image) => image.image_url).map((image) => image.image_url);
@@ -243,6 +255,29 @@ export default async function ProductPage({ params }) {
                 </span>
                 <span>{averageRating.toFixed(1)} / 5 · {p.reviews.length} {p.reviews.length === 1 ? 'customer review' : 'customer reviews'}</span>
               </div>
+            )}
+            {showPoint1Preview && (
+              <section aria-label="Product highlights" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
+                <p className="text-xs font-semibold tracking-widest text-primary uppercase">At a glance</p>
+                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-background px-2 py-3">
+                    <p className="font-display text-lg font-semibold text-foreground">320 mm</p>
+                    <p className="mt-1 text-xs text-muted-foreground">XXL length</p>
+                  </div>
+                  <div className="rounded-xl bg-background px-2 py-3">
+                    <p className="font-display text-lg font-semibold text-foreground">Wings</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Winged design</p>
+                  </div>
+                  <div className="rounded-xl bg-background px-2 py-3">
+                    <p className="font-display text-lg font-semibold text-foreground">40 pads</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Per pack</p>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">Compare the two 7 Soft XXL Cottony options and review the full product details before choosing.</p>
+                <a href={`/products/${point1Product.compareSlug}`} className="mt-3 inline-flex text-sm font-semibold text-primary underline underline-offset-4">
+                  Compare with {point1Product.compareName}
+                </a>
+              </section>
             )}
             <ProductPurchasePanel
               product={{
