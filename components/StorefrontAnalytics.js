@@ -4,6 +4,8 @@ import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import Script from 'next/script';
 
+const ANALYTICS_HOST = 'mypinkbox.vercel.app';
+
 export default function StorefrontAnalytics(){
   const pathname=usePathname();
   const previousPath=useRef(null);
@@ -11,7 +13,9 @@ export default function StorefrontAnalytics(){
   const isAdmin=pathname?.startsWith('/admin')||pathname?.startsWith('/website')||pathname?.startsWith('/login');
 
   useEffect(()=>{
-    if(isAdmin)return;
+    // The store API exposes the same settings on Vercel preview deployments.
+    // Only the canonical production hostname may send analytics to Meta and GA4.
+    if(isAdmin || window.location.hostname.toLowerCase() !== ANALYTICS_HOST)return;
     fetch('/api/storefront',{cache:'no-store'}).then(r=>r.json()).then(j=>{
       const s=j?.settings||{};
       setIds({ga4:s.ga4_measurement_id||'',pixel:s.meta_pixel_id||''});
