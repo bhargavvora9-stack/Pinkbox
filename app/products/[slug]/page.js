@@ -23,7 +23,7 @@ const getProduct = cache(async function getProduct(slug) {
   const db = createAdminClient();
   const { data: settings } = await db
     .from('website_settings')
-    .select('company_id,website_name,logo_url,phone,whatsapp_number,email,address,instagram_url,facebook_url,youtube_url,announcement_text,free_shipping_threshold,default_shipping_charge,cod_enabled,online_payment_enabled')
+    .select('company_id,website_name,logo_url,phone,whatsapp_number,email,address,instagram_url,facebook_url,youtube_url,announcement_text,free_shipping_threshold,default_shipping_charge,cod_enabled,cod_fee,online_payment_enabled')
     .eq('slug', 'pinkbox')
     .eq('status', 'active')
     .maybeSingle();
@@ -68,7 +68,7 @@ const getProduct = cache(async function getProduct(slug) {
       .eq('is_active', true)
       .order('created_at'),
     db.from('website_product_reviews')
-      .select('id,customer_name,rating,title,review_text,created_at')
+      .select('id,customer_name,rating,title,review_text,created_at,is_verified_purchase')
       .eq('company_id', settings.company_id)
       .eq('product_id', product.id)
       .eq('is_approved', true)
@@ -115,8 +115,9 @@ const getProduct = cache(async function getProduct(slug) {
     whatsapp_number: settings.whatsapp_number,
     free_shipping_threshold: settings.free_shipping_threshold,
     default_shipping_charge: settings.default_shipping_charge,
-    cod_enabled: settings.cod_enabled,
-    online_payment_enabled: settings.online_payment_enabled,
+    cod_enabled: product.cod_override === true || product.cod_override === false ? product.cod_override : settings.cod_enabled,
+    cod_fee: settings.cod_fee,
+    online_payment_enabled: product.online_payment_override === false ? false : settings.online_payment_enabled,
     images: resolvedImages,
     variants: variants || [],
     reviews: reviews || [],
@@ -338,6 +339,7 @@ export default async function ProductPage({ params }) {
                       ))}
                     </div>
                     {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
+                    {review.is_verified_purchase === true && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">Verified purchase</span>}
                   </div>
                   <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
                   <p className="mt-3 text-sm text-muted-foreground">
