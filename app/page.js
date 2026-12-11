@@ -203,6 +203,68 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
       })),
   };
 }, ['pinkbox-home-store-data'], { revalidate: 60, tags: ['pinkbox-home-store-data'] }));
+function applyQualityBrandCopy(data) {
+  if (!data) return data;
+
+  const firstBanner = (data.banners || []).find((banner) => banner?.is_active !== false);
+  const qualityBanner = firstBanner
+    ? [{
+        ...firstBanner,
+        title: 'Everyday Care. Quality You Can Trust.',
+        subtitle: 'Thoughtful everyday hygiene essentials, supported by quality-focused checks and clear product information—so you can choose with confidence.',
+        button_text: 'Explore PinkBox',
+        button_url: '/shop',
+      }]
+    : [];
+
+  const qualitySectionCopy = {
+    trust: {
+      title: 'Quality that stands behind every choice',
+      settings: {
+        eyebrow: 'The PinkBox quality promise',
+        items: [
+          'Quality systems backed by ISO certification',
+          'In-house laboratory testing',
+          'A focus on product quality and consistency',
+          'Clear product information',
+        ],
+      },
+    },
+    about: {
+      title: 'Thoughtful Care. Consistent Quality.',
+      settings: {
+        eyebrow: 'The PinkBox approach',
+        description: 'Everyday essentials deserve thoughtful attention. PinkBox puts product quality, consistency and everyday comfort at the heart of the experience, supported by ISO-certified quality systems and in-house laboratory testing.',
+        items: [
+          'Quality and consistency come first',
+          'Products are checked in our in-house laboratory',
+          'Product information is presented clearly',
+          'Care and comfort guide the PinkBox experience',
+        ],
+      },
+    },
+    features: {
+      title: 'The PinkBox Quality Promise',
+      settings: {
+        eyebrow: 'Quality you can trust',
+        description: 'We focus on the details that matter for everyday care: product quality, consistent performance and comfort.',
+        items: [
+          { title: 'Quality-first approach', text: 'Product quality and consistency are at the centre of the PinkBox experience.' },
+          { title: 'In-house laboratory testing', text: 'Our own laboratory supports quality checks and attention to product standards.' },
+          { title: 'Care in every detail', text: 'Clear product information helps you choose everyday essentials with confidence.' },
+        ],
+      },
+    },
+  };
+
+  const homepageSections = (data.homepageSections || []).map((section) => {
+    const replacement = qualitySectionCopy[section.section_type];
+    return replacement ? { ...section, ...replacement } : section;
+  });
+
+  return { ...data, banners: qualityBanner, homepageSections };
+}
+
 export async function generateMetadata() {
   const data = await getStoreData();
   const s = data?.settings || null;
@@ -237,7 +299,8 @@ export async function generateMetadata() {
 }
 
 export default async function HomePage(){
-  const data = await getStoreData();
+  const storeData = await getStoreData();
+  const data = applyQualityBrandCopy(storeData);
   const s = data?.settings || null;
   const name = s?.website_name || 'PinkBox';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mypinkbox.vercel.app';
