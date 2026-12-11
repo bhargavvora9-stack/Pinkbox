@@ -210,48 +210,48 @@ function applyPoint1PreviewCopy(data) {
   const previewBanner = firstBanner
     ? [{
         ...firstBanner,
-        title: 'Everyday Comfort, Made for You',
-        subtitle: 'Explore 7 Soft Maxi Care Cottony and Ultra Cottony XXL sanitary pads. Compare the 320 mm length, winged design and pack of 40 before choosing.',
-        button_text: 'Explore 7 Soft',
-        button_url: '/collections/sanitary-pads',
+        title: 'Everyday Care. Quality You Can Trust.',
+        subtitle: 'Thoughtful everyday hygiene essentials, supported by quality-focused checks and clear product information—so you can choose with confidence.',
+        button_text: 'Explore PinkBox',
+        button_url: '/shop',
       }]
     : [];
 
   const previewSectionCopy = {
     trust: {
-      title: 'Clear details. A more confident choice.',
+      title: 'Quality that stands behind every choice',
       settings: {
-        eyebrow: 'The PinkBox promise',
+        eyebrow: 'The PinkBox quality promise',
         items: [
-          'Clear product and pack details',
-          'Shipping information available before checkout',
-          'COD available on eligible orders',
-          'Retail and bulk enquiries welcome',
+          'Quality systems backed by ISO certification',
+          'In-house laboratory testing',
+          'A focus on product quality and consistency',
+          'Clear product information',
         ],
       },
     },
     about: {
-      title: 'Everyday Care, with Clear Product Information',
+      title: 'Thoughtful Care. Consistent Quality.',
       settings: {
-        eyebrow: 'Our approach',
-        description: 'PinkBox brings together everyday hygiene essentials. Compare product options, review the pack information and choose what suits your routine.',
+        eyebrow: 'The PinkBox approach',
+        description: 'Everyday essentials deserve thoughtful attention. PinkBox puts product quality, consistency and everyday comfort at the heart of the experience, supported by ISO-certified quality systems and in-house laboratory testing.',
         items: [
-          'Compare product options before ordering',
-          'Check the size and quantity listed for each pack',
-          'Review shipping and payment information',
-          'Contact PinkBox with product questions',
+          'Quality and consistency come first',
+          'Products are checked in our in-house laboratory',
+          'Product information is presented clearly',
+          'Care and comfort guide the PinkBox experience',
         ],
       },
     },
     features: {
-      title: 'Comfort Starts with the Right Choice',
+      title: 'The PinkBox Quality Promise',
       settings: {
-        eyebrow: 'Choose with confidence',
-        description: 'Explore the features listed for each product, such as surface style, length, wing design and pack quantity. Use the product details to compare options before ordering.',
+        eyebrow: 'Quality you can trust',
+        description: 'We focus on the details that matter for everyday care: product quality, consistent performance and comfort.',
         items: [
-          { title: 'Compare surface options', text: 'Review the surface style named on each product listing, including Cottony and Ultra Cottony.' },
-          { title: 'Check length and design', text: 'See the length and wing design stated in the product details before choosing.' },
-          { title: 'Know the pack quantity', text: 'Check how many pads or pieces are included before adding a pack to your cart.' },
+          { title: 'Quality-first approach', text: 'Product quality and consistency are at the centre of the PinkBox experience.' },
+          { title: 'In-house laboratory testing', text: 'Our own laboratory supports quality checks and attention to product standards.' },
+          { title: 'Care in every detail', text: 'Clear product information helps you choose everyday essentials with confidence.' },
         ],
       },
     },
