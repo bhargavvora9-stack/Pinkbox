@@ -203,11 +203,11 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
       })),
   };
 }, ['pinkbox-home-store-data'], { revalidate: 60, tags: ['pinkbox-home-store-data'] }));
-function applyPoint1PreviewCopy(data) {
-  if (!data || process.env.VERCEL_ENV !== 'preview') return data;
+function applyQualityBrandCopy(data) {
+  if (!data) return data;
 
   const firstBanner = (data.banners || []).find((banner) => banner?.is_active !== false);
-  const previewBanner = firstBanner
+  const qualityBanner = firstBanner
     ? [{
         ...firstBanner,
         title: 'Everyday Care. Quality You Can Trust.',
@@ -217,7 +217,7 @@ function applyPoint1PreviewCopy(data) {
       }]
     : [];
 
-  const previewSectionCopy = {
+  const qualitySectionCopy = {
     trust: {
       title: 'Quality that stands behind every choice',
       settings: {
@@ -258,11 +258,11 @@ function applyPoint1PreviewCopy(data) {
   };
 
   const homepageSections = (data.homepageSections || []).map((section) => {
-    const replacement = previewSectionCopy[section.section_type];
+    const replacement = qualitySectionCopy[section.section_type];
     return replacement ? { ...section, ...replacement } : section;
   });
 
-  return { ...data, banners: previewBanner, homepageSections };
+  return { ...data, banners: qualityBanner, homepageSections };
 }
 
 export async function generateMetadata() {
@@ -300,7 +300,7 @@ export async function generateMetadata() {
 
 export default async function HomePage(){
   const storeData = await getStoreData();
-  const data = applyPoint1PreviewCopy(storeData);
+  const data = applyQualityBrandCopy(storeData);
   const s = data?.settings || null;
   const name = s?.website_name || 'PinkBox';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mypinkbox.vercel.app';
