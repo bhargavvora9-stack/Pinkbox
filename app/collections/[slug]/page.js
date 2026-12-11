@@ -6,13 +6,14 @@ import { absoluteUrl, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
+import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 async function getCollection(slug) {
   const db = createAdminClient();
-  const { data: settings } = await db.from('website_settings').select('company_id,website_name').eq('slug','pinkbox').eq('status','active').maybeSingle();
+  const { data: settings } = await db.from('website_settings').select('company_id,website_name,logo_url,phone,whatsapp_number,email,address,instagram_url,facebook_url,youtube_url,announcement_text,free_shipping_threshold,default_shipping_charge,cod_enabled,online_payment_enabled').eq('slug','pinkbox').eq('status','active').maybeSingle();
   if (!settings) return null;
   const { data: category } = await db.from('website_categories').select('id,name,slug,description,seo_title,seo_description,seo_keywords,image_url').eq('company_id',settings.company_id).eq('slug',slug).eq('is_active',true).maybeSingle();
   if (!category) return null;
@@ -94,6 +95,7 @@ async function getCollection(slug) {
     };
   });
   return {
+    settings,
     category,
     products: collectionProducts,
     hasActiveListings: (products || []).length > 0,
@@ -201,12 +203,19 @@ export default async function CollectionPage({params}) {
     ]
   };
   return <>
+  <ZipReferenceHeader settings={c.settings} />
   <main className="min-h-screen bg-white text-[#171717]">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionSchema) }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(crumbs) }} />
-    <header className="border-b"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4"><Link href="/" className="font-black tracking-tight">PinkBox</Link><nav aria-label="Shop collections" className="flex max-w-[72%] flex-wrap items-center justify-end gap-x-3 gap-y-2 text-xs font-semibold sm:gap-4 sm:text-sm"><Link href="/collections/sanitary-pads">Sanitary Pads</Link><Link href="/collections/baby-diapers">Baby Diapers</Link><Link href="/collections/bags">Bags</Link><Link href="/shop">All products</Link><Link href="/account">Account</Link></nav></div></header>
-    <section className="mx-auto max-w-6xl px-5 py-12"><p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">{isSanitary ? 'Sanitary Care' : isBags ? 'Bags' : 'Collection'}</p><h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">{isSanitary ? 'Sanitary Pads & Sanitary Napkins' : isBabyDiapers ? '7 Soft Baby Diaper Pants' : isBags ? 'Tote Bags, Handbags & Office Bags' : c.category.name}</h1><p className="mt-3 max-w-2xl text-gray-600">{isSanitary ? 'Shop sanitary pads and sanitary napkins online from PinkBox. Compare 320mm sanitary pads, heavy-flow protection, cottony surfaces and anti-bacterial options for everyday menstrual care.' : isBabyDiapers ? 'Shop 7 Soft baby diaper pants online at PinkBox. Compare sizes S, M, L and XL and pack counts across Jumbo, Maha Jumbo and Premium packs, then check product details and current prices before choosing a pack.' : isBags ? (c.hasSellableProducts ? 'Explore PinkBox tote bags, floral and embroidered designs, mini handbags and office bags. Browse the available styles, compare product photographs and review current prices and availability on each product page.' : c.hasActiveListings ? 'PinkBox Bags are currently out of stock. Please check again soon for availability updates, or explore other currently available products.' : 'The PinkBox Bags collection is currently unavailable while listings are being refreshed. Please check again soon for updates.') : `Explore the PinkBox ${c.category.name} collection with product details, current prices and related guides.`}</p>
-<div className="mt-10">
+    
+    <section className="mx-auto max-w-6xl px-5 pt-8 pb-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">{isSanitary ? 'Sanitary Care' : isBabyDiapers ? 'Baby Care' : isBags ? 'Bags' : 'Collection'}</p>
+        <Link href="/shop" className="text-sm font-semibold text-[#c51f55] underline underline-offset-4">All products</Link>
+      </div>
+      <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{isSanitary ? 'Sanitary Pads & Sanitary Napkins' : isBabyDiapers ? '7 Soft Baby Diaper Pants' : isBags ? 'Tote Bags, Handbags & Office Bags' : c.category.name}</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">{isSanitary ? 'Compare available sanitary pads by product type, pack size and current price.' : isBabyDiapers ? 'Compare 7 Soft diaper pants by size, pack count and current price.' : isBags ? (c.hasSellableProducts ? 'Browse available tote bags, handbags and office bag styles, with current prices and product details.' : 'Check back for bag availability updates, or browse other PinkBox products.') : `Browse the PinkBox ${c.category.name} collection and compare current product details and prices.`}</p>
+<div className="mt-6">
   {isBags && !c.hasSellableProducts ? (
     <div className="rounded-3xl border border-dashed border-[#d9295f]/25 bg-[#fff8fa] px-6 py-12 text-center sm:px-10">
       <p className="inline-flex rounded-full border border-[#d9295f]/20 bg-white px-4 py-2 text-xs font-black uppercase tracking-[.22em] text-[#d9295f]">{c.hasActiveListings ? 'Out of stock' : 'Currently unavailable'}</p>
