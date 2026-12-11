@@ -1,0 +1,15 @@
+{
+  "brand": "PinkBox",
+  "purpose": "default_voice_for_all_reels",
+  "provider": "Runway voice library (Eleven v4 voice profile)",
+  "voice_name": "Akshara - Sweet & Natural UGC Creator",
+  "voice_id": "GLVjF2BUsNBSwWvqxBWE",
+  "language": "hi",
+  "gender": "female",
+  "accent_tag": "standard",
+  "accent_note": "The voice library labels this voice as Hindi and female, but does not verify an Indian accent.",
+  "use_case": "social_media",
+  "sample_url": "https://runway-static-assets.s3.amazonaws.com/public-model-resources/pier-pledge/voice/GLVjF2BUsNBSwWvqxBWE/2f2808f6763f77483a9f302d6cd4e37ac8246cf542fc7c71b45183da191fc9e1.mp3",
+  "policy": "Use this voice for all future PinkBox Hindi reels unless the user explicitly asks to change it.",
+  "saved_on": "2026-12-11"
+}
