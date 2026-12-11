@@ -173,7 +173,14 @@ export default async function ProductPage({ params }) {
     },
   };
   const qualityProductComparison = qualityProductComparisons[p.slug];
-  const showQualityHighlights = Boolean(qualityProductComparison);
+  const productCategorySlugs = Array.isArray(p.category_slugs) ? p.category_slugs : [];
+  // This Extra Soft sanitary variant is active in the catalogue but has no category mapping yet.
+  const isSanitaryProduct = productCategorySlugs.includes('sanitary-pads') || p.sku === 'MDH-028';
+  const isDiaperProduct = productCategorySlugs.includes('baby-diapers');
+  const showQualityHighlights = isSanitaryProduct || isDiaperProduct;
+  const educationCategorySlugs = isSanitaryProduct && !productCategorySlugs.includes('sanitary-pads')
+    ? [...productCategorySlugs, 'sanitary-pads']
+    : productCategorySlugs;
 
   const url = absoluteUrl('/products/' + encodeURIComponent(p.slug));
   const imageUrls = p.images.filter((image) => image.image_url).map((image) => image.image_url);
@@ -258,23 +265,47 @@ export default async function ProductPage({ params }) {
               </div>
             )}
             {showQualityHighlights && (
-              <section aria-label="7 Soft quality and product highlights" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
-                <p className="text-xs font-semibold tracking-widest text-primary uppercase">Quality you can trust</p>
-                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl bg-background px-2 py-3">
-                    <p className="font-display text-lg font-semibold text-foreground">Up to 12 hours</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Protection</p>
+              <section aria-label="PinkBox quality promise" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
+                <p className="text-xs font-semibold tracking-widest text-primary uppercase">The PinkBox quality promise</p>
+                <h2 className="mt-2 text-xl font-bold text-foreground">Everyday Care. Quality You Can Trust.</h2>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  {isDiaperProduct
+                    ? 'For baby diapers, we make each variant’s size, pack count and product information easy to review. Use the weight range and fit guidance printed on the exact pack.'
+                    : 'For sanitary pads, we make each variant’s size, length where specified, pack count and product information easy to review. Follow the usage directions printed on the exact pack.'}
+                </p>
+                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="rounded-xl bg-background px-3 py-3">
+                    <p className="text-sm font-semibold text-foreground">Quality systems</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Supported by ISO certification.</p>
                   </div>
-                  <div className="rounded-xl bg-background px-2 py-3">
+                  <div className="rounded-xl bg-background px-3 py-3">
+                    <p className="text-sm font-semibold text-foreground">In-house laboratory</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Laboratory testing supports quality checks.</p>
+                  </div>
+                  <div className="rounded-xl bg-background px-3 py-3">
+                    <p className="text-sm font-semibold text-foreground">Clear product details</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Variant-specific information helps you compare before choosing.</p>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                  Product features and specifications vary by variant. Always check the exact product details and pack before use.
+                </p>
+              </section>
+            )}
+            {qualityProductComparison && (
+              <section aria-label="7 Soft XXL Cottony comparison" className="mb-6 rounded-2xl border border-border bg-card p-5">
+                <p className="text-xs font-semibold tracking-widest text-primary uppercase">XXL Cottony options</p>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+                  <div className="rounded-xl bg-secondary/50 px-2 py-3">
                     <p className="font-display text-lg font-semibold text-foreground">320 mm</p>
                     <p className="mt-1 text-xs text-muted-foreground">XXL length</p>
                   </div>
-                  <div className="rounded-xl bg-background px-2 py-3">
+                  <div className="rounded-xl bg-secondary/50 px-2 py-3">
                     <p className="font-display text-lg font-semibold text-foreground">40 pads</p>
                     <p className="mt-1 text-xs text-muted-foreground">Per pack</p>
                   </div>
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground">Quality-focused product checks supported by our in-house laboratory. Review the full pack details and compare the two 7 Soft XXL Cottony options before choosing.</p>
+                <p className="mt-3 text-sm text-muted-foreground">Compare the two 7 Soft XXL Cottony options before choosing.</p>
                 <a href={`/products/${qualityProductComparison.compareSlug}`} className="mt-3 inline-flex text-sm font-semibold text-primary underline underline-offset-4">
                   Compare with {qualityProductComparison.compareName}
                 </a>
@@ -292,7 +323,7 @@ export default async function ProductPage({ params }) {
           </section>
         </div>
 
-        <ProductEducationCards categorySlugs={p.category_slugs} product={p} />
+        <ProductEducationCards categorySlugs={educationCategorySlugs} product={p} />
 
         <section className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
           <div className="flex flex-wrap items-center justify-between gap-4">
