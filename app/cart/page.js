@@ -233,6 +233,9 @@ export default function CartPage() {
     setError('');
     try {
       if (!items.length) throw Error('Your cart is empty.');
+      if (!/^\d{6}$/.test(String(form.pincode || '').trim()) || !form.state || !form.district) {
+        throw Error('Please enter a valid 6-digit PIN code so we can find your city, district and state.');
+      }
       if (!form.name.trim() || !form.phone.trim() || !form.address.trim()) {
         throw Error('Name, phone and address are required.');
       }
@@ -425,6 +428,7 @@ export default function CartPage() {
                 {['name', 'phone', 'email', 'pincode', 'city', 'district', 'state'].map((name) => (
                   <input key={name} name={name} required={['name', 'phone'].includes(name)} value={form[name]} onChange={onField} placeholder={name[0].toUpperCase() + name.slice(1)} type={name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text'} className="rounded-xl border border-[#eadfd9] bg-[#fffaf7] p-3" />
                 ))}
+                {pincodeStatus && <p className="sm:col-span-2 -mt-1 text-xs text-[#9a6875]" role="status">{pincodeStatus}</p>}
                 <textarea name="address" required value={form.address} onChange={onField} placeholder="Full delivery address" rows="3" className="sm:col-span-2 rounded-xl border border-[#eadfd9] bg-[#fffaf7] p-3" />
                 <textarea name="note" value={form.note} onChange={onField} placeholder="Order note (optional)" rows="2" className="sm:col-span-2 rounded-xl border border-[#eadfd9] bg-[#fffaf7] p-3" />
                 <div className="sm:col-span-2">
