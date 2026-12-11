@@ -215,6 +215,14 @@ export default async function CollectionPage({params}) {
       </div>
       <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{isSanitary ? 'Sanitary Pads & Sanitary Napkins' : isBabyDiapers ? '7 Soft Baby Diaper Pants' : isBags ? 'Tote Bags, Handbags & Office Bags' : c.category.name}</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">{isSanitary ? 'Compare available sanitary pads by product type, pack size and current price.' : isBabyDiapers ? 'Compare 7 Soft diaper pants by size, pack count and current price.' : isBags ? (c.hasSellableProducts ? 'Browse available tote bags, handbags and office bag styles, with current prices and product details.' : 'Check back for bag availability updates, or browse other PinkBox products.') : `Browse the PinkBox ${c.category.name} collection and compare current product details and prices.`}</p>
+      {isSanitary && <div className="mt-4 rounded-2xl border border-[#d9295f]/15 bg-[#fff9fb] px-5 py-4 sm:flex sm:items-center sm:justify-between sm:gap-5">
+        <div>
+          <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d9295f]">PinkBox buying guide</p>
+          <h2 className="mt-1 text-base font-bold text-gray-900">How to choose sanitary pads</h2>
+          <p className="mt-1 text-sm leading-6 text-gray-600">Compare absorbency, length, fit, wings and pack details before choosing.</p>
+        </div>
+        <Link href="/pages/sanitary-pads" className="mt-3 inline-flex shrink-0 items-center rounded-full border border-[#d9295f]/25 bg-white px-4 py-2 text-sm font-semibold text-[#c51f55] hover:border-[#d9295f] sm:mt-0">Read the guide →</Link>
+      </div>}
 <div className="mt-6">
   {isBags && !c.hasSellableProducts ? (
     <div className="rounded-3xl border border-dashed border-[#d9295f]/25 bg-[#fff8fa] px-6 py-12 text-center sm:px-10">
