@@ -1,132 +1,170 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Copy, X } from 'lucide-react';
+import { Gift, X } from 'lucide-react';
 
-const SESSION_KEY = 'pinkbox-exit-offer-shown';
-
-function discountLabel(offer) {
-  const value = Number(offer?.value || 0);
-  return ['percentage', 'percent'].includes(String(offer?.discount_type || '').toLowerCase())
-    ? value + '% off'
-    : '₹' + value.toLocaleString('en-IN') + ' off';
-}
+const SUBSCRIBED_KEY = 'pinkbox-welcome-coupon-subscribed';
+const DISMISSED_KEY = 'pinkbox-welcome-coupon-dismissed-at';
+const DISMISS_TTL = 7 * 24 * 60 * 60 * 1000;
 
 export default function ExitIntentPopup() {
-  const [offer, setOffer] = useState(null);
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    let timer;
-    let onLeave;
-
-    async function prepareOffer() {
-      try {
-        const response = await fetch('/api/storefront/exit-offer', { cache: 'no-store' });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!active || !data?.offer?.code) return;
-
-        let alreadyShown = false;
-        try {
-          alreadyShown = window.sessionStorage.getItem(SESSION_KEY) === '1';
-        } catch {
-          alreadyShown = true;
-        }
-        if (alreadyShown) return;
-
-        setOffer(data.offer);
-        onLeave = (event) => {
-          if (event.clientY <= 0 && !event.relatedTarget) {
-            try {
-              window.sessionStorage.setItem(SESSION_KEY, '1');
-            } catch {}
-            setOpen(true);
-            document.removeEventListener('mouseout', onLeave);
-          }
-        };
-        timer = window.setTimeout(() => {
-          document.addEventListener('mouseout', onLeave);
-        }, 8000);
-      } catch {
-        // The storefront remains fully usable when the offer service is unavailable.
-      }
+    try {
+      if (window.localStorage.getItem(SUBSCRIBED_KEY) === '1') return;
+      const dismissedAt = Number(window.localStorage.getItem(DISMISSED_KEY) || 0);
+      if (dismissedAt && Date.now() - dismissedAt < DISMISS_TTL) return;
+    } catch {
+      // Continue without persistence when browser storage is unavailable.
     }
 
-    prepareOffer();
-    return () => {
-      active = false;
-      if (timer) window.clearTimeout(timer);
-      if (onLeave) document.removeEventListener('mouseout', onLeave);
-    };
+    const timer = window.setTimeout(() => setOpen(true), 1400);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  async function copyCode() {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !busy) closePopup();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, busy]);
+
+  function closePopup() {
     try {
-      await navigator.clipboard.writeText(offer.code);
-      setCopied(true);
-    } catch {
-      setCopied(false);
+      window.localStorage.setItem(DISMISSED_KEY, String(Date.now()));
+    } catch {}
+    setOpen(false);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+
+    try {
+      const response = await fetch('/api/storefront/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          source: 'Welcome coupon popup',
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.emailed !== true) {
+        throw new Error(data.error || 'We could not send your welcome coupon. Please try again later.');
+      }
+
+      try {
+        window.localStorage.setItem(SUBSCRIBED_KEY, '1');
+      } catch {}
+      setSuccess(true);
+      setEmail('');
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Unable to send your welcome coupon.');
+    } finally {
+      setBusy(false);
     }
   }
 
-  if (!open || !offer) return null;
-  const label = discountLabel(offer);
+  if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-foreground/55 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) setOpen(false);
+        if (event.target === event.currentTarget && !busy) closePopup();
       }}
     >
       <section
         role="dialog"
         aria-modal="true"
-        aria-labelledby="pinkbox-exit-title"
-        aria-describedby="pinkbox-exit-description"
+        aria-labelledby="pinkbox-welcome-title"
+        aria-describedby="pinkbox-welcome-description"
         className="relative w-full max-w-md rounded-3xl border border-border bg-card p-7 text-center text-card-foreground shadow-2xl sm:p-9"
       >
         <button
           type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Close offer"
-          className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          onClick={closePopup}
+          disabled={busy}
+          aria-label="Close welcome offer"
+          className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
         >
           <X className="h-5 w-5" />
         </button>
-        <p className="text-xs font-semibold tracking-widest text-primary uppercase">A little treat from Pink Box</p>
-        <h2 id="pinkbox-exit-title" className="mt-3 font-display text-2xl font-semibold text-foreground sm:text-3xl">
-          Wait — {label} on your first order
+
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Gift className="h-7 w-7" />
+        </div>
+        <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-primary">A welcome gift from PinkBox</p>
+        <h2 id="pinkbox-welcome-title" className="mt-3 font-display text-3xl font-semibold text-foreground sm:text-4xl">
+          Enjoy 10% OFF
         </h2>
-        <p id="pinkbox-exit-description" className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Use this code at checkout before you go.
+        <p id="pinkbox-welcome-description" className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
+          Enter your email and we’ll send your PinkBox welcome coupon straight to your inbox.
         </p>
-        <p className="mx-auto mt-6 w-fit rounded-md border border-dashed border-primary px-7 py-3 font-mono text-xl font-semibold tracking-wider text-primary">
-          {offer.code}
-        </p>
-        {Number(offer.minimum_order_amount || 0) > 0 && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            On orders above ₹{Number(offer.minimum_order_amount).toLocaleString('en-IN')}
-          </p>
+
+        {success ? (
+          <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+            <p className="font-semibold text-foreground">Your welcome coupon is on its way!</p>
+            <p className="mt-2 text-sm text-muted-foreground">Check your inbox for your 10% OFF code, then enter it at checkout.</p>
+            <button
+              type="button"
+              onClick={closePopup}
+              className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Continue shopping
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-6 text-left">
+            <label htmlFor="pinkbox-welcome-email" className="mb-2 block text-sm font-medium text-foreground">
+              Email address
+            </label>
+            <input
+              id="pinkbox-welcome-email"
+              type="email"
+              name="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+              maxLength={254}
+              className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+            {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+            <button
+              type="submit"
+              disabled={busy || !email.trim()}
+              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? 'Sending your coupon…' : 'Email me my 10% coupon'}
+            </button>
+            <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+              By submitting, you agree to receive PinkBox promotional emails. You can unsubscribe at any time.
+            </p>
+          </form>
         )}
-        <button
-          type="button"
-          onClick={copyCode}
-          className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90"
-        >
-          <Copy className="h-4 w-4" />
-          {copied ? 'Code copied' : 'Copy code & keep shopping'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="mt-3 text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
-        >
-          Maybe later
-        </button>
+
+        {!success && (
+          <button
+            type="button"
+            onClick={closePopup}
+            disabled={busy}
+            className="mt-4 text-xs font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-50"
+          >
+            Maybe later
+          </button>
+        )}
       </section>
     </div>
   );
