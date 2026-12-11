@@ -134,7 +134,7 @@ export default function ProductReviewForm({ productId, hasReviews = false }) {
       {!hasReviews && !showForm && !success && (
         <div className="mt-6 w-full max-w-full rounded-lg border border-dashed border-border py-10 text-center">
           <p className="text-sm text-muted-foreground">
-            Bought this product? Your review helps other shoppers decide.
+            Bought this product? Share your honest experience. Reviews are checked before publication, and the Verified purchase label is shown only for confirmed purchases.
           </p>
         </div>
       )}
