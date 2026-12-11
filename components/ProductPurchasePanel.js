@@ -48,6 +48,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
   const discountPercentage = compareAtPrice > effectivePrice
     ? Math.round((1 - effectivePrice / compareAtPrice) * 100)
     : 0;
+  const codFee = Math.max(0, Number(product.cod_fee || 0));
   const isBagProduct = String(product.sku || '').toUpperCase().startsWith('BAG-');
   const rawWhatsappNumber = String(product.whatsapp_number || '').replace(/\D/g, '');
   const whatsappNumber = rawWhatsappNumber.length === 10
@@ -199,6 +200,18 @@ export default function ProductPurchasePanel({ product, description = '' }) {
           </>
         )}
       </div>
+
+      {product.cod_enabled === true && (
+        <div className="mt-3 rounded-lg border border-border bg-secondary/40 px-3 py-2.5 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium text-foreground">Cash on Delivery</span>
+            <span className="font-semibold text-foreground">{codFee > 0 ? 'COD fee: ' + money(codFee) : 'No extra COD fee'}</span>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            This fee is added only when you choose Cash on Delivery. Online payments do not include a COD fee. Your exact order total is shown at checkout.
+          </p>
+        </div>
+      )}
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
         {product.online_payment_enabled !== false && (
