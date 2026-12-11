@@ -257,23 +257,23 @@ export default async function ProductPage({ params }) {
               </div>
             )}
             {showPoint1Preview && (
-              <section aria-label="Product highlights" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
-                <p className="text-xs font-semibold tracking-widest text-primary uppercase">At a glance</p>
+              <section aria-label="7 Soft quality and product highlights" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
+                <p className="text-xs font-semibold tracking-widest text-primary uppercase">Quality you can trust</p>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-background px-2 py-3">
+                    <p className="font-display text-lg font-semibold text-foreground">Up to 12 hours</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Protection</p>
+                  </div>
                   <div className="rounded-xl bg-background px-2 py-3">
                     <p className="font-display text-lg font-semibold text-foreground">320 mm</p>
                     <p className="mt-1 text-xs text-muted-foreground">XXL length</p>
-                  </div>
-                  <div className="rounded-xl bg-background px-2 py-3">
-                    <p className="font-display text-lg font-semibold text-foreground">Wings</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Winged design</p>
                   </div>
                   <div className="rounded-xl bg-background px-2 py-3">
                     <p className="font-display text-lg font-semibold text-foreground">40 pads</p>
                     <p className="mt-1 text-xs text-muted-foreground">Per pack</p>
                   </div>
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground">Compare the two 7 Soft XXL Cottony options and review the full product details before choosing.</p>
+                <p className="mt-3 text-sm text-muted-foreground">Quality-focused product checks supported by our in-house laboratory. Review the full pack details and compare the two 7 Soft XXL Cottony options before choosing.</p>
                 <a href={`/products/${point1Product.compareSlug}`} className="mt-3 inline-flex text-sm font-semibold text-primary underline underline-offset-4">
                   Compare with {point1Product.compareName}
                 </a>
