@@ -6,7 +6,7 @@ export async function GET(_request, { params }) {
   const { pincode } = await params;
   const pin = String(pincode || '').trim();
 
-  if (!/^\\d{6}$/.test(pin)) {
+  if (!/^\d{6}$/.test(pin)) {
     return NextResponse.json({ valid: false, error: 'Enter a valid 6-digit PIN code.' }, { status: 400 });
   }
 
