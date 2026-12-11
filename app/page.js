@@ -203,6 +203,68 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
       })),
   };
 }, ['pinkbox-home-store-data'], { revalidate: 60, tags: ['pinkbox-home-store-data'] }));
+function applyPoint1PreviewCopy(data) {
+  if (!data || process.env.VERCEL_ENV !== 'preview') return data;
+
+  const firstBanner = (data.banners || []).find((banner) => banner?.is_active !== false);
+  const previewBanner = firstBanner
+    ? [{
+        ...firstBanner,
+        title: 'Everyday Comfort, Made for You',
+        subtitle: 'Explore 7 Soft Maxi Care Cottony and Ultra Cottony XXL sanitary pads. Compare the 320 mm length, winged design and pack of 40 before choosing.',
+        button_text: 'Explore 7 Soft',
+        button_url: '/collections/sanitary-pads',
+      }]
+    : [];
+
+  const previewSectionCopy = {
+    trust: {
+      title: 'Clear details. A more confident choice.',
+      settings: {
+        eyebrow: 'The PinkBox promise',
+        items: [
+          'Clear product and pack details',
+          'Shipping information available before checkout',
+          'COD available on eligible orders',
+          'Retail and bulk enquiries welcome',
+        ],
+      },
+    },
+    about: {
+      title: 'Everyday Care, with Clear Product Information',
+      settings: {
+        eyebrow: 'Our approach',
+        description: 'PinkBox brings together everyday hygiene essentials. Compare product options, review the pack information and choose what suits your routine.',
+        items: [
+          'Compare product options before ordering',
+          'Check the size and quantity listed for each pack',
+          'Review shipping and payment information',
+          'Contact PinkBox with product questions',
+        ],
+      },
+    },
+    features: {
+      title: 'Comfort Starts with the Right Choice',
+      settings: {
+        eyebrow: 'Choose with confidence',
+        description: 'Explore the features listed for each product, such as surface style, length, wing design and pack quantity. Use the product details to compare options before ordering.',
+        items: [
+          { title: 'Compare surface options', text: 'Review the surface style named on each product listing, including Cottony and Ultra Cottony.' },
+          { title: 'Check length and design', text: 'See the length and wing design stated in the product details before choosing.' },
+          { title: 'Know the pack quantity', text: 'Check how many pads or pieces are included before adding a pack to your cart.' },
+        ],
+      },
+    },
+  };
+
+  const homepageSections = (data.homepageSections || []).map((section) => {
+    const replacement = previewSectionCopy[section.section_type];
+    return replacement ? { ...section, ...replacement } : section;
+  });
+
+  return { ...data, banners: previewBanner, homepageSections };
+}
+
 export async function generateMetadata() {
   const data = await getStoreData();
   const s = data?.settings || null;
@@ -237,7 +299,8 @@ export async function generateMetadata() {
 }
 
 export default async function HomePage(){
-  const data = await getStoreData();
+  const storeData = await getStoreData();
+  const data = applyPoint1PreviewCopy(storeData);
   const s = data?.settings || null;
   const name = s?.website_name || 'PinkBox';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mypinkbox.vercel.app';
