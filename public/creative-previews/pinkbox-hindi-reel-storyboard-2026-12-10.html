@@ -40,6 +40,9 @@ button{cursor:pointer;border:0;border-radius:12px;background:var(--pink);color:w
 button.secondary{background:#fff;color:var(--pink);border:1px solid var(--line)}
 li{margin:11px 0;line-height:1.5}
 .small{font-size:12px}
+.voice-card{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.voice-title{font-weight:900;color:var(--ink);margin:6px 0}
+.voice-card audio{display:block;width:100%;margin:10px 0}
 #message{min-height:22px;font-size:12px;color:var(--pink);font-weight:700}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.note{order:2}.phone{max-width:340px}h1{font-size:24px}}
 </style>
@@ -97,10 +100,17 @@ li{margin:11px 0;line-height:1.5}
     <div class="kicker">PinkBox · Hindi Reel concept</div>
     <h1>3 products · 1 brand story</h1>
     <p>Vertical 9:16 storyboard using actual PinkBox catalogue images. Prices were checked against the live catalogue on 11 Dec 2026; the tote is inactive and shown as an out-of-stock design showcase only.</p>
-    <button id="play">▶ Play Hindi preview</button>
+    <button id="play">▶ Play storyboard captions</button>
     <button class="secondary" id="next">Next scene</button>
     <button class="secondary" id="stop">Stop</button>
-    <div id="message">Press Play to preview captions and browser Hindi voice, if a Hindi voice is available on this device.</div>
+    <div id="message">Selected voice: Akshara · Female Hindi. Play the sample below to hear the chosen voice; the storyboard button plays captions only.</div>
+    <div class="voice-card" data-voice-id="GLVjF2BUsNBSwWvqxBWE">
+      <div class="kicker">Selected Hindi female voice</div>
+      <div class="voice-title">Akshara · Sweet & Natural UGC Creator</div>
+      <p class="small">Warm, natural Hindi delivery designed for product recommendations and social-media brand content.</p>
+      <audio controls preload="none" src="https://runway-static-assets.s3.amazonaws.com/public-model-resources/pier-pledge/voice/GLVjF2BUsNBSwWvqxBWE/2f2808f6763f77483a9f302d6cd4e37ac8246cf542fc7c71b45183da191fc9e1.mp3">Your browser does not support audio playback.</audio>
+      <p class="small">This is Akshara's voice-library sample, not the final PinkBox script recording.</p>
+    </div>
     <ol>
       <li><b>0–3 sec · Brand opening</b><br>हर दिन की ज़रूरतें, एक ही जगह।</li>
       <li><b>3–7 sec · 24 Care</b><br>24 Care Active Anions, XXL, 8 पीस का pack। Listed price ₹125.</li>
@@ -109,7 +119,7 @@ li{margin:11px 0;line-height:1.5}
       <li><b>16–20 sec · Website CTA</b><br>PinkBox पर products explore करें। mypinkbox.vercel.app.</li>
     </ol>
     <p class="small"><b>Voiceover draft:</b> PinkBox में रोज़मर्रा की ज़रूरतों के लिए sanitary pads, baby diapers और bags के designs, एक ही जगह। 24 Care Active Anions का 8 pieces pack, listed price ₹125। 7 Soft Baby Diaper Pants, size L, 75 pieces, listed price ₹1,249। Tote bag designs भी explore करें, availability वेबसाइट पर check करें। PinkBox पर अभी देखें।</p>
-    <p class="small">This is an interactive storyboard, not a rendered MP4. Price and availability must be rechecked on the live product pages before export. Final Hindi-voice Reel render still needs a connected video editor/generator. Nothing has been posted to Instagram.</p>
+    <p class="small">This is an interactive storyboard, not a rendered MP4. Akshara is the selected female Hindi voice; the player above is her voice-library sample. The full PinkBox script recording still needs speech generation access. Price and availability must be rechecked before export. Nothing has been posted to Instagram.</p>
   </aside>
 </div>
 </main>
@@ -131,33 +141,19 @@ li{margin:11px 0;line-height:1.5}
   scenes.forEach((s,i)=>s.classList.toggle('active',i===index));
   bars.forEach((b,i)=>{b.style.width=i<index?'100%':i===index?'45%':'0%'});
  }
- function speak(text){
-  if(!('speechSynthesis' in window)) return Promise.resolve(false);
-  return new Promise(resolve=>{
-   const u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=0.94;u.pitch=1.0;
-   const voices=speechSynthesis.getVoices();
-   const hi=voices.find(v=>v.lang && v.lang.toLowerCase().startsWith('hi'));
-   if(hi)u.voice=hi;
-   u.onend=()=>resolve(true);u.onerror=()=>resolve(false);
-   speechSynthesis.speak(u);
-  });
- }
  async function run(){
   if(active)return;active=true;index=0;show(index);
-  const voiceOk=('speechSynthesis' in window);
-  msg.textContent=voiceOk?'Playing Hindi voice preview where a Hindi device voice is available…':'This browser does not support speech. Captions are still available.';
+  msg.textContent='Playing storyboard captions. Use the Akshara sample player above to hear the selected female Hindi voice.';
   for(let i=0;i<scenes.length && active;i++){
    show(i);
-   if(voiceOk) await speak(lines[i]);
-   else await new Promise(r=>timer=setTimeout(r,3500));
-   if(active && i<scenes.length-1) await new Promise(r=>timer=setTimeout(r,500));
+   await new Promise(r=>setTimeout(r,3800));
   }
-  active=false;if('speechSynthesis' in window && window.speechSynthesis.speaking)window.speechSynthesis.cancel();
-  if(index===scenes.length-1)msg.textContent='Preview complete. No social post has been published.';
+  active=false;
+  if(index===scenes.length-1)msg.textContent='Storyboard preview complete. Akshara is selected; the full script voiceover is not rendered yet.';
  }
  document.getElementById('play').addEventListener('click',run);
- document.getElementById('next').addEventListener('click',()=>{if(active){active=false;if('speechSynthesis'in window)speechSynthesis.cancel();}show(index+1);});
- document.getElementById('stop').addEventListener('click',()=>{active=false;clearTimeout(timer);if('speechSynthesis'in window)speechSynthesis.cancel();show(0);msg.textContent='Preview stopped.';});
+ document.getElementById('next').addEventListener('click',()=>{if(active){active=false;}show(index+1);});
+ document.getElementById('stop').addEventListener('click',()=>{active=false;show(0);msg.textContent='Preview stopped.';});
 })();
 </script>
 </body>
