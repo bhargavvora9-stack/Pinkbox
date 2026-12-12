@@ -7,10 +7,11 @@ import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import ZipReferenceProductCard from '@/components/ZipReferenceProductCard';
 import Image from 'next/image';
 import Link from 'next/link';
+import { HISTORICAL_PACKS_SOLD } from '@/lib/website-pack-sales-constants';
 import {
-  Award, BadgeCheck, Building2, Check, ChevronLeft, ChevronRight,
+  Building2, Check, ChevronLeft, ChevronRight,
   Copy, Droplets, Feather, HeartHandshake, Leaf, Loader2, Tag,
-  Mail, MessageSquareHeart, PackageCheck, Search, Send, ShieldCheck,
+  Mail, MessageSquareHeart, Search, Send, ShieldCheck,
   Sparkles, Star, Truck, Wind
 } from 'lucide-react';
 
@@ -32,13 +33,6 @@ const FEATURES = [
   { icon: ShieldCheck, title: 'Anti-bacterial layer', text: 'Odour control and hygiene protection you can trust.' },
   { icon: Leaf, title: 'Skin-safe materials', text: 'No chlorine bleaching, no harsh fragrance, dermatologist tested.' },
   { icon: Truck, title: 'Discreet fast delivery', text: 'Plain packaging and free standard delivery on every order across India.' },
-];
-
-const TRUST = [
-  { icon: PackageCheck, label: 'Discreet packaging' },
-  { icon: Truck, label: 'Shipping across India' },
-  { icon: HeartHandshake, label: 'Retail & bulk enquiries' },
-  { icon: BadgeCheck, label: 'Product details upfront' },
 ];
 
 function Hero({ banner, featuredProducts = [], categories = [] }) {
@@ -117,55 +111,76 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   );
 }
 
-function CouponStrip({ coupons = [] }) {
-  const [copied, setCopied] = useState(null);
-  if (!coupons.length) return null;
+function TrustBadges({ packsSold = HISTORICAL_PACKS_SOLD }) {
+  const formattedPacks = Number(packsSold || HISTORICAL_PACKS_SOLD).toLocaleString('en-IN');
   return (
-    <section className="border-y border-border bg-secondary/40">
-      <div className="container mx-auto grid gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
-        {coupons.map((coupon) => (
-          <div key={coupon.id} className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-primary/40 bg-background p-4">
-            <div>
-              <p className="flex items-center gap-2 font-display text-lg font-semibold text-foreground">
-                <Tag className="h-4 w-4 text-primary" />
-                {['percent', 'percentage'].includes(String(coupon.discount_type || '').toLowerCase()) ? coupon.discount_value + '% off' : '₹' + coupon.discount_value + ' off'}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{coupon.description || (Number(coupon.min_order_amount || 0) > 0 ? 'On orders above ₹' + coupon.min_order_amount : 'Sitewide')}</p>
-            </div>
-            <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coupon.code); setCopied(coupon.id); setTimeout(() => setCopied(null), 2000); } catch {} }} className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold tracking-wide text-primary uppercase">
-              {coupon.code}{copied === coupon.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            </button>
-          </div>
-        ))}
-      </div>
-    </section>
+    <div className="relative flex min-h-full flex-col justify-center overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-[#fff3f7] via-background to-[#fce7ee] p-5 shadow-soft" aria-labelledby="pinkbox-trust-title" aria-live="polite">
+      <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-primary/10 blur-2xl" />
+      <p className="relative inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.16em] text-primary uppercase">
+        <Sparkles className="h-3.5 w-3.5" /> A Milestone of Trust
+      </p>
+      <p className="relative mt-3 font-display text-4xl leading-none font-semibold tracking-tight text-primary tabular-nums sm:text-5xl">
+        {formattedPacks}+
+      </p>
+      <h2 id="pinkbox-trust-title" className="relative mt-3 flex items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
+        Packs of Care Chosen <HeartHandshake className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      </h2>
+      <p className="relative mt-1 text-xs text-muted-foreground">A Journey Built on Trust</p>
+      <p className="relative mt-3 text-xs font-medium text-foreground/75">Thank You for Being Part of Our Journey!</p>
+    </div>
   );
 }
 
-function TrustBadges({ section }) {
-  if (section && section.is_active === false) return null;
+function CouponStrip({ coupons = [] }) {
+  const [copied, setCopied] = useState(null);
+  const [packsSold, setPacksSold] = useState(HISTORICAL_PACKS_SOLD);
+
+  useEffect(() => {
+    let isMounted = true;
+    const refreshPacksSold = async () => {
+      try {
+        const response = await fetch('/api/storefront/trust-count', { cache: 'no-store' });
+        if (!response.ok) return;
+        const payload = await response.json();
+        const nextCount = Number(payload?.packs_sold);
+        if (isMounted && Number.isSafeInteger(nextCount) && nextCount >= HISTORICAL_PACKS_SOLD) {
+          setPacksSold(nextCount);
+        }
+      } catch {
+        // Keep the last known count visible if the live counter is temporarily unavailable.
+      }
+    };
+
+    refreshPacksSold();
+    const interval = setInterval(refreshPacksSold, 30000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, []);
+
   return (
-    <section className="border-y border-border bg-secondary/25" aria-labelledby="pinkbox-trust-title">
-      <div className="container mx-auto px-4 py-10 md:py-14">
-        <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-[#fff7fa] via-background to-[#fce9ef] px-6 py-10 text-center shadow-soft md:px-12 md:py-14">
-          <span aria-hidden="true" className="pointer-events-none absolute -left-12 -top-12 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-accent/40 blur-3xl" />
-          <p className="relative inline-flex items-center justify-center gap-2 rounded-full border border-primary/20 bg-background/80 px-4 py-2 text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
-            <Sparkles className="h-3.5 w-3.5" /> A Milestone of Trust
-          </p>
-          <p className="relative mt-6 font-display text-5xl leading-none font-semibold tracking-tight text-primary tabular-nums sm:text-6xl md:text-7xl">
-            4,37,560+
-          </p>
-          <h2 id="pinkbox-trust-title" className="relative mt-4 flex flex-wrap items-center justify-center gap-2 font-display text-2xl font-semibold text-foreground md:text-3xl">
-            Packs of Care Chosen <HeartHandshake className="h-6 w-6 text-primary md:h-7 md:w-7" aria-hidden="true" />
-          </h2>
-          <p className="relative mt-3 font-display text-lg font-medium text-foreground/80 md:text-xl">
-            A Journey Built on Trust
-          </p>
-          <p className="relative mt-2 text-sm text-muted-foreground md:text-base">
-            Thank You for Being Part of Our Journey!
-          </p>
-        </div>
+    <section className="border-y border-border bg-secondary/40">
+      <div className={`container mx-auto grid gap-4 px-4 py-7 ${coupons.length ? 'lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.6fr)]' : 'grid-cols-1'}`}>
+        <TrustBadges packsSold={packsSold}/>
+        {coupons.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {coupons.map((coupon) => (
+              <div key={coupon.id} className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-primary/40 bg-background p-4">
+                <div>
+                  <p className="flex items-center gap-2 font-display text-lg font-semibold text-foreground">
+                    <Tag className="h-4 w-4 text-primary" />
+                    {['percent', 'percentage'].includes(String(coupon.discount_type || '').toLowerCase()) ? coupon.discount_value + '% off' : '₹' + coupon.discount_value + ' off'}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{coupon.description || (Number(coupon.min_order_amount || 0) > 0 ? 'On orders above ₹' + coupon.min_order_amount : 'Sitewide')}</p>
+                </div>
+                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coupon.code); setCopied(coupon.id); setTimeout(() => setCopied(null), 2000); } catch {} }} className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold tracking-wide text-primary uppercase">
+                  {coupon.code}{copied === coupon.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -385,10 +400,9 @@ export default function PinkBoxHome({ initialData }) {
   const homepageSections = [...(data.homepageSections || [])].sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
   const sectionMap = Object.fromEntries(homepageSections.map((item) => [item.section_type, item]));
   const section = (type) => sectionMap[type] || null;
-  const defaultOrder = ['trust','collections','product-finder','about','features','reviews','contact','newsletter'];
+  const defaultOrder = ['collections','product-finder','about','features','reviews','contact','newsletter'];
   const orderedSections = homepageSections.length ? homepageSections : defaultOrder.map((section_type)=>({section_type}));
   const sectionNodes = {
-    trust: <TrustBadges section={section('trust')}/>,
     collections: <ProductsSection categories={data.categories || []} section={section('collections')}/>,
     'product-finder': <ProductFinder section={section('product-finder')}/>,
     about: <AboutStrip section={section('about')} featuredProducts={data.featuredProducts || []}/>,
@@ -402,7 +416,6 @@ export default function PinkBoxHome({ initialData }) {
       <ZipReferenceHeader settings={settings}/>
       <main>
         <Hero banner={banners} featuredProducts={data.featuredProducts || []} categories={data.categories || []}/>
-        {sectionNodes.trust}
         <CouponStrip coupons={coupons}/>
         <FeaturedProducts products={data.featuredProducts || []} hasBestSellers={Boolean(data.hasBestSellers)}/>
         {orderedSections.filter((row)=>row.section_type !== 'trust').map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
