@@ -9,13 +9,23 @@ function Shell({title,icon:Icon,children,onRefresh}){return <div className="spac
 function Notice({err,msg}){return(err||msg)?<div className={`rounded-xl border p-4 text-sm ${err?'border-red-200 bg-red-50 text-red-700':'border-green-200 bg-green-50 text-green-700'}`}>{err||msg}</div>:null}
 function Editor({title,fields,initial,onClose,onSaved}){const[f,setF]=useState(initial),[err,setErr]=useState(''),[busy,setBusy]=useState(false);const save=async e=>{e.preventDefault();setBusy(true);setErr('');try{await onSaved(f);onClose()}catch(e){setErr(e.message)}finally{setBusy(false)}};return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"><form onSubmit={save} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-semibold">{title}</h2><button type="button" onClick={onClose}><X/></button></div><div className="grid gap-4 sm:grid-cols-2">{fields.map(([k,l,type='text',options=[]])=><label key={k} className={type==='textarea'||type==='json'?'sm:col-span-2':''}><span className="mb-1.5 block text-sm font-medium">{l}</span>{type==='checkbox'?<input type="checkbox" checked={!!f[k]} onChange={e=>setF({...f,[k]:e.target.checked})} className="h-4 w-4"/>:type==='select'?<select value={f[k]??''} onChange={e=>setF({...f,[k]:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"><option value="">Any</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:type==='textarea'?<textarea rows={4} value={f[k]??''} onChange={e=>setF({...f,[k]:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"/>:type==='json'?<textarea rows={6} value={typeof f[k]==='string'?f[k]:JSON.stringify(f[k]??{},null,2)} onChange={e=>setF({...f,[k]:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 font-mono text-xs"/>:<input type={type} value={f[k]??''} onChange={e=>setF({...f,[k]:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"/>}</label>)}</div>{err&&<div className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</div>}<div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-xl border px-4 py-2.5">Cancel</button><button disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-white"><Save size={16}/>{busy?'Saving…':'Save'}</button></div></form></div>}
 function OrderDetailModal({id,onClose}){
- const[data,setData]=useState(null),[err,setErr]=useState(''),[copied,setCopied]=useState(false);
+ const[data,setData]=useState(null),[err,setErr]=useState(''),[copied,setCopied]=useState(false),[shipBusy,setShipBusy]=useState(false),[shipErr,setShipErr]=useState(''),[shipMsg,setShipMsg]=useState('');
  useEffect(()=>{api(`/api/website/phase3?resource=order&id=${id}`).then(setData).catch(e=>setErr(e.message))},[id]);
  if(err)return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"><div className="w-full max-w-md rounded-2xl bg-white p-5"><p className="text-sm text-red-600">{err}</p><button onClick={onClose} className="mt-4 rounded-xl border px-4 py-2">Close</button></div></div>;
  if(!data)return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"><div className="rounded-2xl bg-white p-6 text-sm text-gray-500">Loading order…</div></div>;
  const{order:o,items,history=[]}=data;const a=o.shipping_address||{};
  const addressText=`${o.customer_name||''}\n${o.customer_phone||''}\n${a.address||''}\n${a.city||''}, ${a.state||''} - ${a.pincode||''}`;
  const copyAddress=async()=>{try{await navigator.clipboard.writeText(addressText);setCopied(true);setTimeout(()=>setCopied(false),1500)}catch{}};
+ const createShiprocketOrder=async()=>{
+  if(!window.confirm('Create a Shiprocket order for '+o.order_number+'? This sends the customer and parcel details to Shiprocket.'))return;
+  setShipBusy(true);setShipErr('');setShipMsg('');
+  try{
+   const result=await api('/api/website/shiprocket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',order_id:o.id})});
+   if(result.order)setData(current=>({...current,order:{...current.order,...result.order}}));
+   setShipMsg(result.already_created?'This order is already present in Shiprocket.':(result.note||'Shiprocket order created.'));
+  }catch(error){setShipErr(error.message||'Shiprocket order could not be created.')}
+  finally{setShipBusy(false)}
+ };
  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 overflow-y-auto"><div className="my-6 w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl">
   <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-semibold">{o.order_number}</h2><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} · {o.payment_method} · {o.order_status}</p></div><button onClick={onClose}><X/></button></div>
   <div className="grid gap-4 sm:grid-cols-2">
@@ -36,6 +46,28 @@ function OrderDetailModal({id,onClose}){
   <div className="mt-4 rounded-xl border">
    <div className="border-b bg-gray-50 px-4 py-2 text-xs font-semibold uppercase text-gray-500">Items ({items.length})</div>
    <div className="divide-y">{items.length?items.map(it=><div key={it.id} className="flex items-center justify-between px-4 py-2.5 text-sm"><div><p className="font-medium">{it.product_name}{it.variant_title ? <span className="text-[#d9295f]"> · {it.variant_title}</span> : null}</p><p className="text-xs text-gray-500">SKU {it.sku||'—'} · Qty {it.quantity} × {money(it.unit_price)}</p>{it.personalization_note&&<p className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">✎ Embroider name: {it.personalization_note}</p>}</div><b>{money(it.line_total)}</b></div>):<p className="px-4 py-4 text-sm text-gray-500">No items found.</p>}</div>
+  </div>
+  <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
+   <div className="flex flex-wrap items-center justify-between gap-2">
+    <b className="text-sm text-slate-800">Shiprocket Shipment</b>
+    <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">{o.shiprocket_status||"Not created"}</span>
+   </div>
+   <p className="mt-2 text-xs text-slate-600">Default parcel: 480 g · 20 × 15 × 8 cm</p>
+   {o.shiprocket_order_id&&<div className="mt-2 grid gap-1 text-xs text-slate-700 sm:grid-cols-2">
+    <p>Shiprocket Order ID: <b>{o.shiprocket_order_id}</b></p>
+    <p>Shipment ID: <b>{o.shiprocket_shipment_id||"—"}</b></p>
+    <p>AWB: <b>{o.shiprocket_awb_code||"Not assigned yet"}</b></p>
+    <p>Courier: <b>{o.shiprocket_courier_name||"Not assigned yet"}</b></p>
+    <p>Pickup: <b>{o.shiprocket_pickup_location||"—"}</b></p>
+   </div>}
+   {shipErr&&<p className="mt-3 rounded-lg bg-red-100 p-2.5 text-xs text-red-700">{shipErr}</p>}
+   {shipMsg&&<p className="mt-3 rounded-lg bg-emerald-100 p-2.5 text-xs text-emerald-800">{shipMsg}</p>}
+   {!o.shiprocket_order_id?<div className="mt-3 flex flex-wrap items-center gap-3">
+    <button type="button" onClick={createShiprocketOrder} disabled={shipBusy||["cancelled","returned","delivered","shipped"].includes(String(o.order_status||"").toLowerCase())} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+     <Truck size={15}/>{shipBusy?"Creating Shiprocket order…":"Create Shiprocket Order"}
+    </button>
+    <span className="text-[11px] text-slate-600">Courier assignment and pickup scheduling are the next steps.</span>
+   </div>:<p className="mt-3 text-[11px] text-slate-600">Order has been added to Shiprocket. Assign the courier and schedule pickup next.</p>}
   </div>
   <div className="mt-4 rounded-xl border">
    <div className="border-b bg-gray-50 px-4 py-2 text-xs font-semibold uppercase text-gray-500">Status History</div>
