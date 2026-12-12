@@ -9,31 +9,63 @@ function Shell({title,icon:Icon,children,onRefresh}){return <div className="spac
 function Notice({err,msg}){return(err||msg)?<div className={`rounded-xl border p-4 text-sm ${err?'border-red-200 bg-red-50 text-red-700':'border-green-200 bg-green-50 text-green-700'}`}>{err||msg}</div>:null}
 function Editor({title,fields,initial,onClose,onSaved}){const[f,setF]=useState(initial),[err,setErr]=useState(''),[busy,setBusy]=useState(false);const save=async e=>{e.preventDefault();setBusy(true);setErr('');try{await onSaved(f);onClose()}catch(e){setErr(e.message)}finally{setBusy(false)}};return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"><form onSubmit={save} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-semibold">{title}</h2><button type="button" onClick={onClose}><X/></button></div><div className="grid gap-4 sm:grid-cols-2">{fields.map(([k,l,type='text',options=[]])=><label key={k} className={type==='textarea'||type==='json'?'sm:col-span-2':''}><span className="mb-1.5 block text-sm font-medium">{l}</span>{type==='checkbox'?<input type="checkbox" checked={!!f[k]} onChange={e=>setF({...f,[k]:e.target.checked})} className="h-4 w-4"/>:type==='select'?<select value={f[k]??''} onChange={e=>setF({...f,[k]:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"><option value="">Any</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:type==='textarea'?<textarea rows={4} value={f[k]??''} onChange={e=>setF({...f,[k]:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"/>:type==='json'?<textarea rows={6} value={typeof f[k]==='string'?f[k]:JSON.stringify(f[k]??{},null,2)} onChange={e=>setF({...f,[k]:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 font-mono text-xs"/>:<input type={type} value={f[k]??''} onChange={e=>setF({...f,[k]:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"/>}</label>)}</div>{err&&<div className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</div>}<div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-xl border px-4 py-2.5">Cancel</button><button disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-white"><Save size={16}/>{busy?'Saving…':'Save'}</button></div></form></div>}
 function OrderDetailModal({id,onClose}){
- const[data,setData]=useState(null),[err,setErr]=useState(''),[copied,setCopied]=useState(false),[shipBusy,setShipBusy]=useState(false),[shipErr,setShipErr]=useState(''),[shipMsg,setShipMsg]=useState('');
- useEffect(()=>{api(`/api/website/phase3?resource=order&id=${id}`).then(setData).catch(e=>setErr(e.message))},[id]);
+ const[data,setData]=useState(null),[err,setErr]=useState(''),[copied,setCopied]=useState(false);
+ const[shipBusy,setShipBusy]=useState(false),[shipErr,setShipErr]=useState(''),[shipMsg,setShipMsg]=useState('');
+ const[couriers,setCouriers]=useState([]),[selectedCourierId,setSelectedCourierId]=useState('');
+ const[courierBusy,setCourierBusy]=useState(false),[pickupBusy,setPickupBusy]=useState(false),[trackBusy,setTrackBusy]=useState(false);
+ useEffect(()=>{api('/api/website/phase3?resource=order&id='+encodeURIComponent(id)).then(setData).catch(e=>setErr(e.message))},[id]);
  if(err)return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"><div className="w-full max-w-md rounded-2xl bg-white p-5"><p className="text-sm text-red-600">{err}</p><button onClick={onClose} className="mt-4 rounded-xl border px-4 py-2">Close</button></div></div>;
  if(!data)return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"><div className="rounded-2xl bg-white p-6 text-sm text-gray-500">Loading order…</div></div>;
  const{order:o,items,history=[]}=data;const a=o.shipping_address||{};
- const addressText=`${o.customer_name||''}\n${o.customer_phone||''}\n${a.address||''}\n${a.city||''}, ${a.state||''} - ${a.pincode||''}`;
+ const addressText=[o.customer_name||'',o.customer_phone||'',a.address||'',(a.city||'')+', '+(a.state||'')+' - '+(a.pincode||'')].join('\n');
+ const activities=Array.isArray(o.shiprocket_tracking_data?.activities)?o.shiprocket_tracking_data.activities:[];
+ const saveOrder=result=>{if(result.order)setData(current=>({...current,order:{...current.order,...result.order}}))};
  const copyAddress=async()=>{try{await navigator.clipboard.writeText(addressText);setCopied(true);setTimeout(()=>setCopied(false),1500)}catch{}};
  const createShiprocketOrder=async()=>{
   if(!window.confirm('Create a Shiprocket order for '+o.order_number+'? This sends the customer and parcel details to Shiprocket.'))return;
   setShipBusy(true);setShipErr('');setShipMsg('');
   try{
    const result=await api('/api/website/shiprocket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',order_id:o.id})});
-   if(result.order)setData(current=>({...current,order:{...current.order,...result.order}}));
-   setShipMsg(result.already_created?'This order is already present in Shiprocket.':(result.note||'Shiprocket order created.'));
+   saveOrder(result);setShipMsg(result.already_created?'This order is already present in Shiprocket.':(result.note||'Shiprocket order created.'));
   }catch(error){setShipErr(error.message||'Shiprocket order could not be created.')}
   finally{setShipBusy(false)}
+ };
+ const loadCouriers=async()=>{
+  setCourierBusy(true);setShipErr('');setShipMsg('');setCouriers([]);setSelectedCourierId('');
+  try{const result=await api('/api/website/shiprocket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'couriers',order_id:o.id})});setCouriers(result.couriers||[]);setShipMsg(result.note||'Courier availability loaded.')}
+  catch(error){setShipErr(error.message||'Could not load available couriers.')}
+  finally{setCourierBusy(false)}
+ };
+ const assignCourier=async()=>{
+  if(!selectedCourierId){setShipErr('Please select a courier first.');return}
+  const courier=couriers.find(item=>String(item.courier_id)===String(selectedCourierId));
+  if(!window.confirm('Assign '+(courier?.courier_name||'selected courier')+' and generate the AWB for '+o.order_number+'?'))return;
+  setShipBusy(true);setShipErr('');setShipMsg('');
+  try{const result=await api('/api/website/shiprocket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'assign',order_id:o.id,courier_id:selectedCourierId})});saveOrder(result);setCouriers([]);setSelectedCourierId('');setShipMsg(result.note||'AWB assigned.')}
+  catch(error){setShipErr(error.message||'Courier assignment failed.')}
+  finally{setShipBusy(false)}
+ };
+ const requestPickup=async()=>{
+  if(!window.confirm('Request courier pickup for '+o.order_number+'? This sends a pickup request to Shiprocket.'))return;
+  setPickupBusy(true);setShipErr('');setShipMsg('');
+  try{const result=await api('/api/website/shiprocket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pickup',order_id:o.id})});saveOrder(result);setShipMsg(result.note||'Pickup request sent.')}
+  catch(error){setShipErr(error.message||'Pickup request failed.')}
+  finally{setPickupBusy(false)}
+ };
+ const refreshTracking=async()=>{
+  setTrackBusy(true);setShipErr('');setShipMsg('');
+  try{const result=await api('/api/website/shiprocket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'track',order_id:o.id})});saveOrder(result);setShipMsg('Tracking information refreshed from Shiprocket.')}
+  catch(error){setShipErr(error.message||'Tracking refresh failed.')}
+  finally{setTrackBusy(false)}
  };
  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 overflow-y-auto"><div className="my-6 w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl">
   <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-semibold">{o.order_number}</h2><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} · {o.payment_method} · {o.order_status}</p></div><button onClick={onClose}><X/></button></div>
   <div className="grid gap-4 sm:grid-cols-2">
    <div className="rounded-xl border bg-gray-50 p-4"><div className="mb-2 flex items-center justify-between"><b className="text-xs font-semibold uppercase text-gray-500">Ship to</b><button onClick={copyAddress} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-600">{copied?<Check size={13}/>:<Copy size={13}/>} Copy</button></div>
     <p className="text-sm font-semibold">{o.customer_name||'—'}</p>
-    <p className="text-sm text-gray-700">{o.customer_phone||'—'}{o.customer_email?` · ${o.customer_email}`:''}</p>
+    <p className="text-sm text-gray-700">{o.customer_phone||'—'}{o.customer_email?' · '+o.customer_email:''}</p>
     <p className="mt-2 text-sm text-gray-700">{a.address||'—'}</p>
-    <p className="text-sm text-gray-700">{[a.city,a.state].filter(Boolean).join(', ')} {a.pincode?`- ${a.pincode}`:''}</p>
+    <p className="text-sm text-gray-700">{[a.city,a.state].filter(Boolean).join(', ')} {a.pincode?' - '+a.pincode:''}</p>
    </div>
    <div className="rounded-xl border bg-gray-50 p-4"><b className="text-xs font-semibold uppercase text-gray-500">Payment & total</b>
     <p className="mt-2 text-sm">Method: <b>{o.payment_method}</b> ({o.payment_status||'—'})</p>
@@ -43,22 +75,19 @@ function OrderDetailModal({id,onClose}){
     <p className="mt-1 text-base font-bold">Total: {money(o.total_amount)}</p>
    </div>
   </div>
-  <div className="mt-4 rounded-xl border">
-   <div className="border-b bg-gray-50 px-4 py-2 text-xs font-semibold uppercase text-gray-500">Items ({items.length})</div>
-   <div className="divide-y">{items.length?items.map(it=><div key={it.id} className="flex items-center justify-between px-4 py-2.5 text-sm"><div><p className="font-medium">{it.product_name}{it.variant_title ? <span className="text-[#d9295f]"> · {it.variant_title}</span> : null}</p><p className="text-xs text-gray-500">SKU {it.sku||'—'} · Qty {it.quantity} × {money(it.unit_price)}</p>{it.personalization_note&&<p className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">✎ Embroider name: {it.personalization_note}</p>}</div><b>{money(it.line_total)}</b></div>):<p className="px-4 py-4 text-sm text-gray-500">No items found.</p>}</div>
-  </div>
   <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
    <div className="flex flex-wrap items-center justify-between gap-2">
     <b className="text-sm text-slate-800">Shiprocket Shipment</b>
     <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">{o.shiprocket_status||"Not created"}</span>
    </div>
-   <p className="mt-2 text-xs text-slate-600">Default parcel: 480 g · 20 × 15 × 8 cm</p>
+   <p className="mt-2 text-xs text-slate-600">Parcel: 480 g · 20 × 15 × 8 cm</p>
    {o.shiprocket_order_id&&<div className="mt-2 grid gap-1 text-xs text-slate-700 sm:grid-cols-2">
     <p>Shiprocket Order ID: <b>{o.shiprocket_order_id}</b></p>
     <p>Shipment ID: <b>{o.shiprocket_shipment_id||"—"}</b></p>
     <p>AWB: <b>{o.shiprocket_awb_code||"Not assigned yet"}</b></p>
     <p>Courier: <b>{o.shiprocket_courier_name||"Not assigned yet"}</b></p>
-    <p>Pickup: <b>{o.shiprocket_pickup_location||"—"}</b></p>
+    <p>Pickup location: <b>{o.shiprocket_pickup_location||"—"}</b></p>
+    {o.shiprocket_pickup_requested_at&&<p>Pickup requested: <b>{new Date(o.shiprocket_pickup_requested_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}</b></p>}
    </div>}
    {shipErr&&<p className="mt-3 rounded-lg bg-red-100 p-2.5 text-xs text-red-700">{shipErr}</p>}
    {shipMsg&&<p className="mt-3 rounded-lg bg-emerald-100 p-2.5 text-xs text-emerald-800">{shipMsg}</p>}
@@ -66,15 +95,32 @@ function OrderDetailModal({id,onClose}){
     <button type="button" onClick={createShiprocketOrder} disabled={shipBusy||["cancelled","returned","delivered","shipped"].includes(String(o.order_status||"").toLowerCase())} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
      <Truck size={15}/>{shipBusy?"Creating Shiprocket order…":"Create Shiprocket Order"}
     </button>
-    <span className="text-[11px] text-slate-600">Courier assignment and pickup scheduling are the next steps.</span>
-   </div>:<p className="mt-3 text-[11px] text-slate-600">Order has been added to Shiprocket. Assign the courier and schedule pickup next.</p>}
+   </div>:<div className="mt-3 flex flex-wrap gap-2">
+    {!o.shiprocket_awb_code&&<button type="button" onClick={loadCouriers} disabled={courierBusy} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50"><Truck size={15}/>{courierBusy?"Checking couriers…":"Check Available Couriers"}</button>}
+    {o.shiprocket_awb_code&&!o.shiprocket_pickup_requested_at&&<button type="button" onClick={requestPickup} disabled={pickupBusy} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50"><Package size={15}/>{pickupBusy?"Requesting pickup…":"Request Courier Pickup"}</button>}
+    {o.shiprocket_awb_code&&<button type="button" onClick={refreshTracking} disabled={trackBusy} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 disabled:opacity-50"><RefreshCw size={14}/>{trackBusy?"Refreshing…":"Refresh Tracking"}</button>}
+   </div>}
+   {couriers.length>0&&<div className="mt-3 rounded-xl border bg-white p-3">
+    <div className="mb-2 flex items-center justify-between"><b className="text-xs font-semibold uppercase text-gray-600">Available couriers</b><span className="text-[11px] text-gray-500">Choose one for this shipment</span></div>
+    <div className="space-y-2">{couriers.map(c=><label key={c.courier_id} className={'flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3 '+(String(selectedCourierId)===String(c.courier_id)?'border-slate-900 bg-slate-50':'border-gray-200')}>
+     <span className="flex min-w-0 items-center gap-2"><input type="radio" name="pinkbox-courier" value={c.courier_id} checked={String(selectedCourierId)===String(c.courier_id)} onChange={e=>setSelectedCourierId(e.target.value)}/><span><b className="block text-xs">{c.courier_name}</b>{c.etd&&<small className="text-[11px] text-gray-500">Estimated delivery: {c.etd}</small>}</span></span>
+     <b className="shrink-0 text-sm">{money(c.rate)}</b>
+    </label>)}</div>
+    <div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" onClick={()=>setCouriers([])} className="rounded-lg border px-3 py-2 text-xs">Cancel</button><button type="button" onClick={assignCourier} disabled={!selectedCourierId||shipBusy} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{shipBusy?'Assigning…':'Assign Courier & Generate AWB'}</button></div>
+   </div>}
+   {o.shiprocket_awb_code&&<div className="mt-3 rounded-xl border bg-white p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-xs font-semibold uppercase text-gray-600">Live tracking</b>{o.shiprocket_tracking_data?.current_status&&<span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">{o.shiprocket_tracking_data.current_status}</span>}</div>
+    {o.shiprocket_tracking_data?.etd&&<p className="mt-2 text-xs text-gray-600">Estimated delivery: {o.shiprocket_tracking_data.etd}</p>}
+    {activities.length>0?<div className="mt-3 space-y-3">{activities.slice(0,6).map((item,index)=><div key={index} className="flex gap-2 text-xs"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#d9295f]"/><div><b>{item.status||item.activity}</b>{item.location&&<span className="text-gray-500"> · {item.location}</span>}{item.date&&<p className="mt-0.5 text-gray-500">{item.date}</p>}</div></div>)}</div>:<p className="mt-2 text-xs text-gray-500">Tracking updates will appear after the courier scans the parcel.</p>}
+    {o.shiprocket_synced_at&&<p className="mt-3 text-[10px] text-gray-400">Last synced: {new Date(o.shiprocket_synced_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}</p>}
+   </div>}
   </div>
   <div className="mt-4 rounded-xl border">
    <div className="border-b bg-gray-50 px-4 py-2 text-xs font-semibold uppercase text-gray-500">Status History</div>
    <div className="divide-y">{history.length?history.map(h=><div key={h.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 text-sm"><div><span className="font-semibold capitalize">{h.status}</span>{h.note&&<p className="mt-0.5 text-xs text-gray-500">{h.note}</p>}</div><span className="text-xs text-gray-500">{new Date(h.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</span></div>):<p className="px-4 py-3 text-sm text-gray-500">No status history recorded yet.</p>}</div>
   </div>
   {o.notes&&<div className="mt-4 rounded-xl border bg-amber-50 p-3 text-sm text-amber-800"><b>Note:</b> {o.notes}</div>}
-  <div className="mt-5 flex flex-wrap justify-end gap-2"><a href={`/api/website/orders/${o.id}/packing-slip`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 font-semibold"><Package size={16}/> Packing Slip</a><a href={`/api/website/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#d9295f] px-4 py-2.5 font-semibold text-white"><FileText size={16}/> Download Invoice</a><button onClick={onClose} className="rounded-xl border px-4 py-2.5">Close</button></div>
+  <div className="mt-5 flex flex-wrap justify-end gap-2"><a href={'/api/website/orders/'+o.id+'/packing-slip'} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 font-semibold"><Package size={16}/> Packing Slip</a><a href={'/api/website/orders/'+o.id+'/invoice'} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#d9295f] px-4 py-2.5 font-semibold text-white"><FileText size={16}/> Download Invoice</a><button onClick={onClose} className="rounded-xl border px-4 py-2.5">Close</button></div>
  </div></div>;
 }
 export function Phase3Orders(){const[rows,setRows]=useState([]),[stats,setStats]=useState({}),[filter,setFilter]=useState('all'),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[openId,setOpenId]=useState(null),[selected,setSelected]=useState([]),[bulkStatus,setBulkStatus]=useState(statuses[0]),[busy,setBusy]=useState(false),[page,setPage]=useState(1),[total,setTotal]=useState(0),[pageSize]=useState(50);const totalPages=Math.max(1,Math.ceil(total/pageSize));const requestRef=useRef(0);const load=async(nextPage=page)=>{const requestId=++requestRef.current;try{setErr('');const j=await api(`/api/website/phase3?resource=orders&status=${filter}&page=${nextPage}&page_size=${pageSize}`);if(requestId!==requestRef.current)return;setRows(j.data||[]);setStats(j.stats||{});setTotal(Number(j.total||0));setPage(Number(j.page||nextPage));setSelected([])}catch(e){if(requestId===requestRef.current)setErr(e.message)}};useEffect(()=>{load(page)},[filter,page]);const update=async(o,status)=>{if(['cancelled','returned'].includes(status)&&!window.confirm(`Are you sure you want to mark order ${o.order_number} as ${status}? This may restore deducted stock.`))return;try{await api('/api/website/phase3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resource:'order-status',id:o.id,order_status:status,note:`Status changed to ${status}`})});load()}catch(e){setErr(e.message)}};
