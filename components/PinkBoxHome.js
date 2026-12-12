@@ -144,19 +144,34 @@ function CouponStrip({ coupons = [] }) {
 
 function TrustBadges({ section }) {
   if (section && section.is_active === false) return null;
-  const configured = section?.settings?.items;
-  const items = Array.isArray(configured) && configured.length ? configured : TRUST.map((item) => item.label);
   return (
-    <section className="border-y border-border bg-background">
-      <div className="container mx-auto px-4 py-10">
-        {(section?.settings?.eyebrow || section?.title) && <div className="mb-5 text-center">{section?.settings?.eyebrow && <p className="text-xs font-semibold tracking-widest text-primary uppercase">{section.settings.eyebrow}</p>}{section?.title && <h2 className="mt-2 font-display text-xl font-semibold text-foreground">{section.title}</h2>}</div>}
-        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-          {items.map((item,index)=>{const Icon=TRUST[index%TRUST.length]?.icon||Award;const label=typeof item==='string'?item:item?.label||item?.title||'';return <div key={label||index} className="flex items-center justify-center gap-3 text-center"><Icon className="h-6 w-6 shrink-0 text-primary"/><span className="text-sm font-medium text-foreground">{label}</span></div>})}
+    <section className="border-y border-border bg-secondary/25" aria-labelledby="pinkbox-trust-title">
+      <div className="container mx-auto px-4 py-10 md:py-14">
+        <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-[#fff7fa] via-background to-[#fce9ef] px-6 py-10 text-center shadow-soft md:px-12 md:py-14">
+          <span aria-hidden="true" className="pointer-events-none absolute -left-12 -top-12 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-accent/40 blur-3xl" />
+          <p className="relative inline-flex items-center justify-center gap-2 rounded-full border border-primary/20 bg-background/80 px-4 py-2 text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
+            <Sparkles className="h-3.5 w-3.5" /> A Milestone of Trust
+          </p>
+          <p className="relative mt-6 font-display text-5xl leading-none font-semibold tracking-tight text-primary tabular-nums sm:text-6xl md:text-7xl">
+            4,37,560
+          </p>
+          <h2 id="pinkbox-trust-title" className="relative mt-4 flex flex-wrap items-center justify-center gap-2 font-display text-2xl font-semibold text-foreground md:text-3xl">
+            Packs of Care Chosen <HeartHandshake className="h-6 w-6 text-primary md:h-7 md:w-7" aria-hidden="true" />
+          </h2>
+          <p className="relative mt-3 font-display text-lg font-medium text-foreground/80 md:text-xl">
+            A Journey Built on Trust
+          </p>
+          <p className="relative mt-2 text-sm text-muted-foreground md:text-base">
+            Thank You for Being Part of Our Journey!
+          </p>
         </div>
       </div>
     </section>
   );
-}function ProductsSection({ categories = [], section }) {
+}
+
+function ProductsSection({ categories = [], section }) {
   if (section && section.is_active === false) return null;
   return (
     <section id="products" className="container mx-auto px-4 py-16 md:py-24">
