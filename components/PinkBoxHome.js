@@ -154,7 +154,7 @@ function TrustBadges({ section }) {
             <Sparkles className="h-3.5 w-3.5" /> A Milestone of Trust
           </p>
           <p className="relative mt-6 font-display text-5xl leading-none font-semibold tracking-tight text-primary tabular-nums sm:text-6xl md:text-7xl">
-            4,37,560
+            4,37,560+
           </p>
           <h2 id="pinkbox-trust-title" className="relative mt-4 flex flex-wrap items-center justify-center gap-2 font-display text-2xl font-semibold text-foreground md:text-3xl">
             Packs of Care Chosen <HeartHandshake className="h-6 w-6 text-primary md:h-7 md:w-7" aria-hidden="true" />
@@ -402,9 +402,10 @@ export default function PinkBoxHome({ initialData }) {
       <ZipReferenceHeader settings={settings}/>
       <main>
         <Hero banner={banners} featuredProducts={data.featuredProducts || []} categories={data.categories || []}/>
+        {sectionNodes.trust}
         <CouponStrip coupons={coupons}/>
         <FeaturedProducts products={data.featuredProducts || []} hasBestSellers={Boolean(data.hasBestSellers)}/>
-        {orderedSections.map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
+        {orderedSections.filter((row)=>row.section_type !== 'trust').map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
         <BrandReelSection />
       </main>
       <ZipReferenceFooter settings={settings}/>
