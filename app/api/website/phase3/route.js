@@ -191,7 +191,13 @@ export async function PATCH(request) {
   const oldSelect = b.resource === 'orders' ? 'id,company_id,order_number,is_test' : '*';
   const{data:oldData}=await db.from(table).select(oldSelect).eq('company_id',companyId).eq('id',b.id).maybeSingle();
   if(!oldData)return jsonError('Record not found.',404);
-  const p={...b,company_id:companyId};delete p.id;delete p.resource;delete p.created_at;p.updated_at=new Date().toISOString();
+  // The order PATCH endpoint only accepts the test flag. Do not include
+  // company_id in the UPDATE payload: the WHERE clause already scopes the row,
+  // and authenticated users receive column-level permission only for is_test.
+  const p=b.resource==='orders'
+    ? {is_test:b.is_test,updated_at:new Date().toISOString()}
+    : {...b,company_id:companyId};
+  delete p.id;delete p.resource;delete p.created_at;p.updated_at=new Date().toISOString();
   if(p.config&&typeof p.config==='string')try{p.config=JSON.parse(p.config)}catch{return jsonError('Configuration must be valid JSON.')};
   if(b.resource==='payments' && String(p.provider||oldData.provider||'').toLowerCase()==='razorpay'){
     const incoming=p.config && typeof p.config==='object'?p.config:{};const previous=oldData.config && typeof oldData.config==='object'?oldData.config:{};
