@@ -7,11 +7,11 @@ export const dynamic = 'force-dynamic';
 const DEFAULT_PACKAGE = { weight: 0.48, length: 20, breadth: 15, height: 8 };
 
 function digits(value) {
-  return String(value || '').replace(/\\D/g, '');
+  return String(value || '').replace(/\D/g, '');
 }
 
 function splitName(value) {
-  const parts = String(value || '').trim().split(/\\s+/).filter(Boolean);
+  const parts = String(value || '').trim().split(/\s+/).filter(Boolean);
   return { first: parts.shift() || '', last: parts.join(' ') };
 }
 
@@ -110,7 +110,7 @@ export async function POST(request) {
       const pincode = digits(address.pincode);
       const phone = digits(order.customer_phone || address.phone);
       const { first, last } = splitName(order.customer_name || address.name);
-      if (!first || !phone || phone.length < 10 || !/^\\d{6}$/.test(pincode) || !address.address || !address.city || !address.state) {
+      if (!first || !phone || phone.length < 10 || !/^\d{6}$/.test(pincode) || !address.address || !address.city || !address.state) {
         return jsonError('The order must have a customer name, 10-digit phone, complete address, city, state and 6-digit PIN code.', 400);
       }
 
