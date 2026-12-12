@@ -9,9 +9,9 @@ import {ArrowLeft,ArrowRight,BadgeCheck,Heart,Search,ShieldCheck,Star,Truck,Spar
 const money=n=>`₹${Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0})}`;
 const pick=(v,f='')=>typeof v==='string'&&v.trim()?v:f;
 const safeColor=(v,f)=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v.trim())?v.trim():f;
-const safeLength=(v,f)=>typeof v==='string'&&/^\\d{1,4}(px|rem|%)$/.test(v.trim())?v.trim():f;
-const safeFont=(v)=>typeof v==='string'&&/^[a-zA-Z0-9 ,.'\"-]+$/.test(v.trim())?v.trim():'Inter,system-ui,-apple-system,\"Segoe UI\",sans-serif';
-const safeRatio=(v,f)=>typeof v==='string'&&/^\\d+(\\.\\d+)?\\/\\d+(\\.\\d+)?$/.test(v.trim())?v.trim():f;
+const safeLength=(v,f)=>typeof v==='string'&&/^\d{1,4}(px|rem|%)$/.test(v.trim())?v.trim():f;
+const safeFont=(v)=>typeof v==='string'&&/^[a-zA-Z0-9 ,.'"()-]+$/.test(v.trim())?v.trim():'Inter,system-ui,-apple-system,"Segoe UI",sans-serif';
+const safeRatio=(v,f)=>typeof v==='string'&&/^\d+(\.\d+)?\/\d+(\.\d+)?$/.test(v.trim())?v.trim():f;
 const whyUs=[
  {icon:Sparkles,title:'Ultra-soft top sheet',desc:'A gentle, cotton-feel surface designed for sensitive skin.'},
  {icon:ShieldCheck,title:'Long-lasting protection',desc:'High-capacity core locks moisture and prevents side leaks.'},
