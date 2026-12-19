@@ -74,7 +74,7 @@ function withShopDropdown(items) {
 
 const TICKER = [
   'Free standard shipping on every order',
-  'Cash on Delivery available — no extra fee',
+  'Cash on Delivery available',
   'Everyday hygiene essentials',
   'Clear product sizes & pack details',
   'Dealer & bulk enquiries welcome',
