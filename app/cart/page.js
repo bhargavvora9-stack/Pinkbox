@@ -502,11 +502,28 @@ export default function CartPage() {
               </div>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {['name', 'phone', 'email', 'pincode', 'city', 'district', 'state'].map((name) => (
-                  <input key={name} name={name} required={['name', 'phone'].includes(name)} value={form[name]} onChange={onField} placeholder={name[0].toUpperCase() + name.slice(1)} type={name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text'} className="rounded-xl border border-border bg-background p-3" />
+                {['name', 'phone', 'pincode', 'email'].map((name) => (
+                  <input
+                    key={name}
+                    name={name}
+                    required={['name', 'phone', 'pincode'].includes(name)}
+                    value={form[name]}
+                    onChange={onField}
+                    placeholder={name === 'pincode' ? '6-digit PIN code' : name === 'email' ? 'Email (optional)' : name[0].toUpperCase() + name.slice(1)}
+                    type={name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text'}
+                    inputMode={name === 'phone' ? 'tel' : name === 'pincode' ? 'numeric' : undefined}
+                    maxLength={name === 'pincode' ? 6 : undefined}
+                    autoComplete={name === 'name' ? 'name' : name === 'phone' ? 'tel' : name === 'email' ? 'email' : 'postal-code'}
+                    className="rounded-xl border border-border bg-background p-3"
+                  />
                 ))}
                 {pincodeStatus && <p className="sm:col-span-2 -mt-1 text-xs text-muted-foreground" role="status">{pincodeStatus}</p>}
-                <textarea name="address" required value={form.address} onChange={onField} placeholder="Full delivery address" rows="3" className="sm:col-span-2 rounded-xl border border-border bg-background p-3" />
+                {pincodeStatus === 'Address location found.' && (form.city || form.district || form.state) && (
+                  <p className="sm:col-span-2 -mt-2 text-xs text-muted-foreground">
+                    Delivery area: {[form.city, form.district, form.state].filter(Boolean).join(', ')}
+                  </p>
+                )}
+                <textarea name="address" required value={form.address} onChange={onField} placeholder="House/Flat, Street, Area, Landmark" rows="3" autoComplete="street-address" className="sm:col-span-2 rounded-xl border border-border bg-background p-3" />
                 <textarea name="note" value={form.note} onChange={onField} placeholder="Order note (optional)" rows="2" className="sm:col-span-2 rounded-xl border border-border bg-background p-3" />
                 <div className="sm:col-span-2">
                   <input name="coupon_code" value={form.coupon_code} onChange={(e) => setForm({ ...form, coupon_code: e.target.value.toUpperCase() })} placeholder="Coupon code (optional)" className="w-full rounded-xl border border-dashed border-primary bg-secondary p-3 font-semibold tracking-wide" />
@@ -515,7 +532,7 @@ export default function CartPage() {
               </div>
 
               <div className="mt-5 space-y-3">
-                {codAllowed && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => setPayment('COD')} /><span><b>Cash on Delivery</b><small className="block text-muted-foreground">Pay when your order arrives. COD fee: {money(store?.cod_fee ?? 99)}. Shipping is free.</small></span></label>}
+                {codAllowed && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => setPayment('COD')} /><span><b>Cash on Delivery</b><small className="block text-muted-foreground">Pay when your order arrives. {Number(store?.cod_fee || 0) > 0 ? 'COD fee: ' + money(store.cod_fee) + '.' : 'No extra COD fee.'}</small></span></label>}
                 {checkoutOnlineEnabled && <label className="flex gap-3 rounded-2xl border border-border p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /><span><b>Online payment</b><small className="block text-muted-foreground">Secure checkout with Razorpay.</small></span></label>}
                 {!codAllowed && !checkoutOnlineEnabled && <p className="text-sm text-red-600">No payment method is available for the items in your cart. Please contact us.</p>}
               </div>
