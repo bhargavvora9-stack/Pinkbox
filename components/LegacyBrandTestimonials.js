@@ -36,16 +36,16 @@ export default function LegacyBrandTestimonials() {
     >
       <div className="mx-auto mb-8 max-w-2xl text-center">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-          From our previous 24care.in website
+          Customer feedback highlights
         </p>
         <h2
           id="legacy-24care-testimonials-title"
           className="mt-2 text-2xl font-bold text-foreground sm:text-3xl"
         >
-          24 Care Customer Stories
+          Customer Feedback Highlights
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Earlier customer testimonials, kept with their original size and usage labels.
+          What customers appreciate about comfort, coverage and everyday use.
         </p>
       </div>
 
@@ -75,7 +75,7 @@ export default function LegacyBrandTestimonials() {
       </ul>
 
       <p className="mt-5 text-center text-xs text-muted-foreground">
-        These testimonials were carried over from the previous 24care.in website. They are not marked as PinkBox verified purchases.
+        These comments are shared as product feedback and are not presented as verified PinkBox purchases.
       </p>
     </section>
   );
