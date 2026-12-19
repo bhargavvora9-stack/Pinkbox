@@ -74,7 +74,7 @@ function withShopDropdown(items) {
 
 const TICKER = [
   'Free standard shipping on every order',
-  '₹99 COD fee applies to Cash on Delivery orders only',
+  'Cash on Delivery available — no extra fee',
   'Everyday hygiene essentials',
   'Clear product sizes & pack details',
   'Dealer & bulk enquiries welcome',
