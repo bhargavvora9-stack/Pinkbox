@@ -8,7 +8,10 @@ const FAQS = [
   { q: 'Are your pads safe for sensitive skin?', a: 'Our pads use a soft, breathable top sheet designed to be gentle on skin.' },
   { q: 'Is delivery discreet?', a: 'Yes — every order ships in plain packaging.' },
   { q: 'Do you offer bulk or dealer pricing?', a: 'Yes. Send us a dealer or bulk enquiry from the contact form and our team will reach out.' },
-  { q: 'Is standard delivery free?', a: 'Yes. Standard shipping is free on every order across India, with no minimum order value. A separate ₹99 COD fee applies to Cash on Delivery orders only; prepaid online orders have no COD fee.' },
+  { q: 'How long does delivery take?', a: 'Orders are generally dispatched within 1–2 working days and usually arrive in 3–7 working days. Delivery dates are estimates, not guaranteed dates, and may vary by destination and courier.' },
+  { q: 'Where can I check shipping and COD charges?', a: 'Enter your 6-digit PIN code on a product page or at checkout. The applicable shipping charge and any COD fee are shown before you place the order.' },
+  { q: 'How can I request a replacement or refund?', a: 'For a damaged or incorrect item, contact PinkBox within 7 days of delivery with your order number and clear photos. Opened packs cannot be returned for hygiene reasons. Read our Returns & Refunds policy for details.' },
+  { q: 'How do I track my order?', a: 'Use the secure tracking link in your order confirmation or visit the Track Order page with your order number and mobile number.' },
 ];
 
 export const metadata = {
@@ -16,7 +19,7 @@ export const metadata = {
   description: 'Answers to common questions about Pink Box pads, delivery and bulk orders.',
   openGraph: {
     title: 'FAQ | Pink Box',
-    description: 'Answers to common questions about SakhiCare pads, delivery and bulk orders.',
+    description: 'Answers to common questions about PinkBox products, delivery, tracking and replacements.',
     type: 'website',
   },
   twitter: { card: 'summary' },
