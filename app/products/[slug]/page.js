@@ -72,6 +72,7 @@ const getProduct = cache(async function getProduct(slug) {
       .eq('company_id', settings.company_id)
       .eq('product_id', product.id)
       .eq('is_approved', true)
+      .order('is_verified_purchase', { ascending: false })
       .order('created_at', { ascending: false }),
     db.from('website_product_categories')
       .select('category_id')
