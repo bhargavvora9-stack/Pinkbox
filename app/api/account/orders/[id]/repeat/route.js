@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const escapeLikePattern = (value) => String(value || '').replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
+const escapeLikePattern = (value) => String(value || '').replaceAll('\\\\', '\\\\\\\\').replaceAll('%', '\\\\%').replaceAll('_', '\\\\_');
 
 async function getUser() {
   const jar = await cookies();
@@ -61,7 +61,7 @@ export async function POST(_request, { params }) {
     const variantIds = [...new Set(lineItems.map((item) => item.variant_id).filter(Boolean))];
     if (!productIds.length) return Response.json({ error: 'Products from this order are no longer available.' }, { status: 409 });
 
-    const productSelect = 'id,sku,title,short_description,description,brand,price,compare_at_price,gst_percent,stock_quantity,low_stock_threshold,track_inventory,allow_backorder,featured,is_active,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label';
+    const productSelect = 'id,sku,title,slug,short_description,description,brand,price,compare_at_price,gst_percent,stock_quantity,low_stock_threshold,track_inventory,allow_backorder,featured,is_active,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label';
     const [productResult, imageResult, variantResult] = await Promise.all([
       db.from('website_products').select(productSelect).eq('company_id', companyId).eq('is_active', true).in('id', productIds),
       db.from('website_product_images').select('product_id,image_url,alt_text,sort_order,is_primary').eq('company_id', companyId).in('product_id', productIds).order('sort_order', { ascending: true }),
