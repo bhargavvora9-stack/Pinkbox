@@ -262,7 +262,7 @@ export default async function ProductPage({ params }) {
                     />
                   ))}
                 </span>
-                <span>{averageRating.toFixed(1)} / 5 · {p.reviews.length} {p.reviews.length === 1 ? 'customer review' : 'customer reviews'}</span>
+                <span>{averageRating.toFixed(1)} / 5 · {verifiedReviews.length} {verifiedReviews.length === 1 ? 'verified review' : 'verified reviews'}</span>
               </div>
             )}
             {showQualityHighlights && (
@@ -343,7 +343,7 @@ export default async function ProductPage({ params }) {
                     ))}
                   </div>
                   <span className="text-sm text-muted-foreground">
-                    {averageRating.toFixed(1)} out of 5 · {p.reviews.length} {p.reviews.length === 1 ? 'review' : 'reviews'}
+                    {averageRating.toFixed(1)} out of 5 · {verifiedReviews.length} {verifiedReviews.length === 1 ? 'verified review' : 'verified reviews'}
                   </span>
                 </div>
               ) : (
