@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 const EMPTY_SETTINGS = Object.freeze({});
 import Link from 'next/link';
 import Image from 'next/image';
-import { Flower2, Menu, X, Phone, ChevronDown } from 'lucide-react';
+import { Flower2, Menu, X, Phone, ChevronDown, UserRound } from 'lucide-react';
 import ZipReferenceCartDrawer from '@/components/ZipReferenceCartDrawer';
 const NAV = [
   { label: 'Home', href: '/#top' },{ label: 'Shop', href: '/shop' },
@@ -155,6 +155,7 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
             ))}
           </nav>
           <div className="flex items-center gap-1">
+            <Link href="/account" className="hidden h-10 items-center gap-2 rounded-full border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary lg:inline-flex"><UserRound className="h-4 w-4" />My Account</Link>
             {phone && <a href={'tel:' + phoneHref} className="hidden items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary lg:inline-flex"><Phone className="h-4 w-4" />{phone}</a>}
             <Link href="/shop" className="hidden h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 lg:inline-flex">Shop Now</Link>
             <ZipReferenceCartDrawer settings={currentSettings} />
@@ -174,7 +175,9 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
           </details>
         ) : (
           <Link key={item.id || item.href || item.url || item.label || index} href={item.href || item.url || '/'} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2.5 text-sm font-medium text-foreground hover:bg-secondary">{item.label || item.title || 'Link'}</Link>
-        ))}</nav>}
+        ))}
+          <Link href="/account" onClick={() => setOpen(false)} className="mt-2 block rounded-lg border-t border-border px-2 py-3 text-sm font-semibold text-primary">My Account</Link>
+        </nav>}
       </div>
     </header>
   );
