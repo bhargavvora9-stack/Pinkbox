@@ -57,7 +57,7 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
    <div className="container mx-auto grid gap-10 px-4 py-14 md:grid-cols-2 lg:grid-cols-5">
     <div className="lg:col-span-2">
      <div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-brand text-primary-foreground"><Flower2 className="h-5 w-5"/></span><span className="font-display text-xl font-semibold text-foreground">PinkBox</span></div>
-     <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">Dermatologically safe, ultra-soft sanitary napkins made for everyday confidence. Trusted by families, schools and retailers across India.</p>
+     <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">Everyday hygiene essentials, including sanitary pads and baby diapers, with clear product details to help you compare the current range.</p>
      <div className="mt-5 space-y-2 text-sm text-muted-foreground">
       {phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/>{phone}</p>}
       {email && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-primary"/>{email}</p>}
