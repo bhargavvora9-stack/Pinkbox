@@ -112,7 +112,7 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
   const configuredAnnouncement = String(currentSettings.announcement_text || '').trim() || themeAnnouncement;
   const currentCodFee = Math.max(0, Number(currentSettings.cod_fee || 0));
   const staleCodFeeAnnouncement = currentCodFee === 0 &&
-    /(?:₹|rs\\.?\\s*)\\s*[1-9][\\d,]*(?:\\.\\d{1,2})?\\s*.*(?:COD|cash on delivery)|(?:COD|cash on delivery).*?(?:₹|rs\\.?\\s*)\\s*[1-9][\\d,]*(?:\\.\\d{1,2})?/i.test(configuredAnnouncement);
+    /(?:₹|rs\.?\s*)\s*[1-9][\d,]*(?:\.\d{1,2})?\s*.*(?:COD|cash on delivery)|(?:COD|cash on delivery).*?(?:₹|rs\.?\s*)\s*[1-9][\d,]*(?:\.\d{1,2})?/i.test(configuredAnnouncement);
   const announcement = staleCodFeeAnnouncement ? '' : configuredAnnouncement;
   const ticker = announcement ? [announcement] : TICKER;
   const displayName = String(currentSettings.website_name || 'PinkBox');
