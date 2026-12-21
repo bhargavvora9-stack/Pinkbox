@@ -7,7 +7,6 @@ import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import ZipReferenceProductCard from '@/components/ZipReferenceProductCard';
 import Image from 'next/image';
 import Link from 'next/link';
-import { HISTORICAL_PACKS_SOLD } from '@/lib/website-pack-sales-constants';
 import {
   Building2, Check, ChevronLeft, ChevronRight,
   Copy, Droplets, Feather, HeartHandshake, Leaf, Loader2, Tag,
@@ -22,17 +21,17 @@ const shouldUnoptimizeImage = (src) => {
 
 const EXAMPLES = [
   'Heavy flow, overnight protection',
-  'Sensitive skin, rash-free',
-  'Light days, thin and discreet',
+  'Gentle everyday comfort',
+  'Compare available pad options',
 ];
 
 const FEATURES = [
-  { icon: Feather, title: 'Ultra-soft top sheet', text: 'Cotton-feel surface that stays gentle against sensitive skin.' },
-  { icon: Droplets, title: '12-hour absorbency', text: 'High-capacity gel core locks moisture and prevents side leaks.' },
-  { icon: Wind, title: 'Breathable back sheet', text: 'Air-flow layers keep you fresh and rash-free all day.' },
-  { icon: ShieldCheck, title: 'Anti-bacterial layer', text: 'Odour control and hygiene protection you can trust.' },
-  { icon: Leaf, title: 'Skin-safe materials', text: 'No chlorine bleaching, no harsh fragrance, dermatologist tested.' },
-  { icon: Truck, title: 'Discreet fast delivery', text: 'Plain packaging and free standard delivery on every order across India.' },
+  { icon: Feather, title: 'Clear pack information', text: 'Review product size, length and piece count on each listing.' },
+  { icon: Droplets, title: 'Options to compare', text: 'Compare the available product formats and pack sizes before choosing.' },
+  { icon: Wind, title: 'Product details upfront', text: 'Check the listed materials, features and specifications on each product page.' },
+  { icon: ShieldCheck, title: 'Straightforward ordering', text: 'Review payment, delivery and order details before placing an order.' },
+  { icon: Leaf, title: 'Everyday essentials', text: 'Explore the current PinkBox range for different everyday needs.' },
+  { icon: Truck, title: 'Customer support', text: 'Contact PinkBox for help with product or order questions.' },
 ];
 
 function Hero({ banner, featuredProducts = [], categories = [] }) {
@@ -111,58 +110,33 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   );
 }
 
-function TrustBadges({ packsSold = HISTORICAL_PACKS_SOLD }) {
-  const formattedPacks = Number(packsSold || HISTORICAL_PACKS_SOLD).toLocaleString('en-IN');
+function TrustBadges() {
   return (
-    <div className="relative flex min-h-full flex-col justify-center overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-[#fff3f7] via-background to-[#fce7ee] p-5 shadow-soft" aria-labelledby="pinkbox-trust-title" aria-live="polite">
+    <div className="relative flex min-h-full flex-col justify-center overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-[#fff3f7] via-background to-[#fce7ee] p-5 shadow-soft" aria-labelledby="pinkbox-trust-title">
       <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-primary/10 blur-2xl" />
       <p className="relative inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.16em] text-primary uppercase">
-        <Sparkles className="h-3.5 w-3.5" /> A Milestone of Trust
+        <Sparkles className="h-3.5 w-3.5" /> SHOP WITH CLARITY
       </p>
-      <p className="relative mt-3 font-display text-4xl leading-none font-semibold tracking-tight text-primary tabular-nums sm:text-5xl">
-        {formattedPacks}+
-      </p>
-      <h2 id="pinkbox-trust-title" className="relative mt-3 flex items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
-        Packs of Care Chosen <HeartHandshake className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      <h2 id="pinkbox-trust-title" className="relative mt-3 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        Clear details. Confident choices.
       </h2>
-      <p className="relative mt-1 text-xs text-muted-foreground">A Journey Built on Trust</p>
-      <p className="relative mt-3 text-xs font-medium text-foreground/75">Thank You for Being Part of Our Journey!</p>
+      <ul className="relative mt-4 space-y-2 text-sm text-foreground/80">
+        <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Product size and pack count shown</li>
+        <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Current listed prices and availability</li>
+        <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Payment and delivery information before ordering</li>
+      </ul>
+      <p className="relative mt-4 text-xs text-muted-foreground">Review each product page for its latest options and details.</p>
     </div>
   );
 }
 
 function CouponStrip({ coupons = [] }) {
   const [copied, setCopied] = useState(null);
-  const [packsSold, setPacksSold] = useState(HISTORICAL_PACKS_SOLD);
-
-  useEffect(() => {
-    let isMounted = true;
-    const refreshPacksSold = async () => {
-      try {
-        const response = await fetch('/api/storefront/trust-count', { cache: 'no-store' });
-        if (!response.ok) return;
-        const payload = await response.json();
-        const nextCount = Number(payload?.packs_sold);
-        if (isMounted && Number.isSafeInteger(nextCount) && nextCount >= HISTORICAL_PACKS_SOLD) {
-          setPacksSold(nextCount);
-        }
-      } catch {
-        // Keep the last known count visible if the live counter is temporarily unavailable.
-      }
-    };
-
-    refreshPacksSold();
-    const interval = setInterval(refreshPacksSold, 30000);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, []);
 
   return (
     <section className="border-y border-border bg-secondary/40">
-      <div className={`container mx-auto grid gap-4 px-4 py-7 ${coupons.length ? 'lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.6fr)]' : 'grid-cols-1'}`}>
-        <TrustBadges packsSold={packsSold}/>
+      <div className={"container mx-auto grid gap-4 px-4 py-7 " + (coupons.length ? "lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.6fr)]" : "grid-cols-1")}>
+        <TrustBadges />
         {coupons.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
             {coupons.map((coupon) => (
@@ -239,7 +213,7 @@ function ProductFinder({ section }) {
   const eyebrow=section?.settings?.eyebrow||'Our promise';
   const title=section?.title||'Hygiene is not a luxury — it’s a right';
   const description=section?.settings?.description||'PinkBox brings together everyday hygiene essentials for different needs. Explore our current range and check each product page for clear sizes, pack counts and product details before choosing.';
-  const points=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:['Made in an ISO-certified, hygienic facility','Lab-tested for absorbency and skin safety','Sizes for day, night and heavy flow','Bulk supply for retailers, schools and NGOs'];
+  const points=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:['Clear size and pack information','Current product details','Customer support for product and order questions'];
   const image=section?.settings?.image_url||featuredProducts.find((product)=>product?.image_url)?.image_url||zipAboutImage;
   return <section className="bg-cream/60"><div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2"><Image src={image} alt={section?.settings?.image_alt||'PinkBox sanitary care and cotton flowers'} width={1200} height={912} unoptimized loading="lazy" className="w-full rounded-[2rem] object-cover shadow-soft"/><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-muted-foreground">{description}</p><ul className="mt-7 space-y-3">{points.map((point,index)=><li key={String(point)+index} className="flex items-start gap-3 text-sm text-foreground"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-3 w-3"/></span>{typeof point==='string'?point:point?.title}</li>)}</ul></div></div></section>;
 }function Features({ section }) {
@@ -275,7 +249,7 @@ function ProductFinder({ section }) {
           <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-8 text-center">
             <MessageSquareHeart className="mx-auto h-9 w-9 text-primary/50" />
             <p className="mt-4 font-display text-xl font-semibold text-foreground">Customer feedback is being collected</p>
-            <p className="mt-2 text-sm text-muted-foreground">Have purchased from PinkBox? Open a product page and share your honest experience. Approved reviews will appear here.</p>
+            <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews have been published yet. Customers can submit feedback from a product page; reviews are moderated and purchase-verified before appearing here.</p>
             <Link href="/shop" className="mt-5 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Explore products</Link>
           </div>
         )}
@@ -284,33 +258,8 @@ function ProductFinder({ section }) {
   );
 }
 function BrandReelSection() {
-  const reelUrl = 'https://www.instagram.com/reel/De9YTwLtSmB/';
-  return (
-    <section className="bg-secondary/40 py-16 md:py-24" aria-labelledby="brand-reel-heading">
-      <div className="container mx-auto grid items-center gap-10 px-4 lg:grid-cols-2">
-        <div>
-          <p className="text-xs font-semibold tracking-widest text-primary uppercase">From 24 CARE</p>
-          <h2 id="brand-reel-heading" className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">See more from our brand</h2>
-          <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">
-            Explore this video from the official 24 CARE Instagram profile. The original video stays on Instagram, with its source and creator attribution intact.
-          </p>
-          <a href={reelUrl} target="_blank" rel="noopener noreferrer" className="mt-7 inline-flex items-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-            Watch on Instagram
-          </a>
-        </div>
-        <div className="mx-auto w-full max-w-[420px] overflow-hidden rounded-3xl border border-border bg-background shadow-soft">
-          <iframe
-            src="https://www.instagram.com/reel/De9YTwLtSmB/embed"
-            title="24 CARE Instagram Reel"
-            className="block h-[620px] w-full"
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="encrypted-media; picture-in-picture; clipboard-write"
-          />
-        </div>
-      </div>
-    </section>
-  );
+  // Keep the homepage PinkBox-led until a PinkBox-owned video is ready to feature.
+  return null;
 }
 
 function ContactForm({ section }) {
