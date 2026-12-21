@@ -162,6 +162,7 @@ export default async function ProductPage({ params }) {
     description: publicDescription || publicShortDescription,
     seo_description: buildProductMetaDescription(publicProduct),
   };
+  const verifiedReviews = p.reviews.filter((review) => review.is_verified_purchase === true);
   const qualityProductComparisons = {
     '7-soft-maxi-care-cottony-xxl-40-pcs': {
       compareSlug: '7-soft-ultra-cottony-xxl-40-pcs',
@@ -214,12 +215,12 @@ export default async function ProductPage({ params }) {
     },
   };
 
-  if (p.reviews.length) {
-    const averageRating = p.reviews.reduce((sum, review) => sum + review.rating, 0) / p.reviews.length;
+  if (verifiedReviews.length) {
+    const verifiedAverageRating = verifiedReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / verifiedReviews.length;
     productSchema.aggregateRating = {
       '@type': 'AggregateRating',
-      ratingValue: Number(averageRating.toFixed(2)),
-      reviewCount: p.reviews.length,
+      ratingValue: Number(verifiedAverageRating.toFixed(2)),
+      reviewCount: verifiedReviews.length,
       bestRating: 5,
       worstRating: 1,
     };
@@ -234,8 +235,8 @@ export default async function ProductPage({ params }) {
       { '@type': 'ListItem', position: 3, name: p.title, item: url },
     ],
   };
-  const averageRating = p.reviews.length
-    ? p.reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / p.reviews.length
+  const averageRating = verifiedReviews.length
+    ? verifiedReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / verifiedReviews.length
     : 0;
 
   return (
@@ -249,7 +250,7 @@ export default async function ProductPage({ params }) {
 
           <section className="flex flex-col">
             <h1 className="text-3xl font-bold text-foreground">{p.title}</h1>
-            {p.reviews.length > 0 && (
+            {verifiedReviews.length > 0 && (
               <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                 <span className="flex items-center gap-0.5" aria-label={averageRating.toFixed(1) + ' out of 5 stars'}>
                   {[1, 2, 3, 4, 5].map((value) => (
@@ -329,7 +330,7 @@ export default async function ProductPage({ params }) {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">PinkBox Product Reviews</h2>
-              {p.reviews.length > 0 ? (
+              {verifiedReviews.length > 0 ? (
                 <div className="mt-2 flex items-center gap-2">
                   <div className="flex gap-0.5" aria-label={averageRating.toFixed(1) + ' out of 5 stars'}>
                     {[1, 2, 3, 4, 5].map((value) => (
@@ -347,7 +348,8 @@ export default async function ProductPage({ params }) {
                 </div>
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  No PinkBox reviews yet — be the first to share your experience.
+                  No verified purchase ratings yet.
+                  {p.reviews.length > 0 && ' Approved customer feedback is shown below with its purchase status.'}
                 </p>
               )}
             </div>
@@ -370,7 +372,9 @@ export default async function ProductPage({ params }) {
                       ))}
                     </div>
                     {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
-                    {review.is_verified_purchase === true && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">Verified purchase</span>}
+                    {review.is_verified_purchase === true
+                      ? <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">Verified purchase</span>
+                      : <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">Purchase not verified</span>}
                   </div>
                   <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
                   <p className="mt-3 text-sm text-muted-foreground">
