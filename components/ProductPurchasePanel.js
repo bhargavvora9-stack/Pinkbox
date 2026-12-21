@@ -53,7 +53,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
     : product.category_slugs?.includes('sanitary-pads')
       ? 'pad'
       : 'piece';
-  const packUnitMatch = String(selectedVariant?.title || product.title || '').match(/\b(\d+)\s*(?:pads?|pcs?|pieces?)\b/i);
+  const packUnitMatch = (String(selectedVariant?.title || '') + ' ' + String(product.title || '')).match(/\b(\d+)\s*(?:pads?|pcs?|pieces?)\b/i);
   const packUnitCount = Number(packUnitMatch?.[1] || 0);
   const unitPrice = packUnitCount > 0 ? effectivePrice / packUnitCount : null;
   const savingsPerPack = Math.max(0, compareAtPrice - effectivePrice);
