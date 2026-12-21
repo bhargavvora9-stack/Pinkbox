@@ -519,9 +519,22 @@ export default function CartPage() {
                 ))}
                 {pincodeStatus && <p className="sm:col-span-2 -mt-1 text-xs text-muted-foreground" role="status">{pincodeStatus}</p>}
                 {pincodeStatus === 'Address location found.' && (form.city || form.district || form.state) && (
-                  <p className="sm:col-span-2 -mt-2 text-xs text-muted-foreground">
-                    Delivery area: {[form.city, form.district, form.state].filter(Boolean).join(', ')}
-                  </p>
+                  <>
+                    <p className="sm:col-span-2 -mt-2 text-xs text-muted-foreground">
+                      Delivery area: {[form.city, form.district, form.state].filter(Boolean).join(', ')}
+                    </p>
+                    <div className="sm:col-span-2 rounded-xl border border-border bg-background p-3">
+                      <p className="text-sm font-semibold text-foreground">Estimated delivery</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        Orders are generally dispatched within 1–2 working days and usually arrive in 3–7 working days. This is an estimate, not a guaranteed delivery date.
+                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Orders are packed discreetly. For a damaged or incorrect item, contact us within 7 days of delivery.
+                        {' '}<Link href="/policies/shipping" className="font-semibold text-primary underline underline-offset-2">Shipping policy</Link>
+                        {' '}·{' '}<Link href="/policies/returns" className="font-semibold text-primary underline underline-offset-2">Replacement policy</Link>
+                      </p>
+                    </div>
+                  </>
                 )}
                 <textarea name="address" required value={form.address} onChange={onField} placeholder="House/Flat, Street, Area, Landmark" rows="3" autoComplete="street-address" className="sm:col-span-2 rounded-xl border border-border bg-background p-3" />
                 <textarea name="note" value={form.note} onChange={onField} placeholder="Order note (optional)" rows="2" className="sm:col-span-2 rounded-xl border border-border bg-background p-3" />
