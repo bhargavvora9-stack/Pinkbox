@@ -109,21 +109,42 @@ export default function ProductPurchasePanel({ product, description = '' }) {
   async function checkDelivery(event) {
     event.preventDefault();
     const code = pincode.trim();
-    if (!/^[1-9][0-9]{5}$/.test(code)) { setDeliveryStatus('Enter a valid 6-digit PIN code.'); return; }
+    if (!/^[1-9][0-9]{5}$/.test(code)) {
+      setDeliveryStatus('Enter a valid 6-digit Indian PIN code.');
+      return;
+    }
     setCheckingDelivery(true);
     setDeliveryStatus('');
     try {
+      const pinResponse = await fetch('/api/pincode/' + code, { cache: 'no-store' });
+      const pinData = await pinResponse.json().catch(() => ({}));
+      if (!pinResponse.ok || pinData.valid !== true) {
+        throw new Error(pinData.error || 'We could not verify this PIN code. Please check it and try again.');
+      }
+
       const response = await fetch('/api/storefront/shipping', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pincode: code, subtotal: effectivePrice * quantity, items: [{ product_id: product.id, variant_id: selectedVariant?.id || null, quantity }] }),
+        body: JSON.stringify({
+          pincode: code,
+          state: pinData.state || '',
+          subtotal: effectivePrice * quantity,
+          items: [{ product_id: product.id, variant_id: selectedVariant?.id || null, quantity }],
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not calculate delivery charges.');
-      setDeliveryStatus('Estimated shipping: ' + money(data.shipping) + '. Standard delivery usually takes 3–7 business days after dispatch; courier serviceability may vary.');
+
+      const area = [pinData.city, pinData.district, pinData.state].filter(Boolean).join(', ');
+      setDeliveryStatus(
+        'PIN code verified for ' + area + '. Estimated shipping: ' + money(data.shipping) +
+        '. Orders are generally dispatched within 1–2 working days and usually arrive in 3–7 working days. This is an estimate, not a guaranteed delivery date.'
+      );
     } catch (error) {
       setDeliveryStatus(error instanceof Error ? error.message : 'Could not calculate delivery charges.');
-    } finally { setCheckingDelivery(false); }
+    } finally {
+      setCheckingDelivery(false);
+    }
   }
 
   function addToCart({ buyNow = false } = {}) {
@@ -446,7 +467,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
       {canBuy && (
         <form onSubmit={checkDelivery} className="mt-6 rounded-xl border border-border bg-card p-4">
           <label htmlFor="delivery-pincode" className="block text-sm font-semibold text-foreground">
-            Check delivery charges
+            Check delivery &amp; shipping charges
           </label>
           <div className="mt-2 flex gap-2">
             <input
@@ -471,9 +492,13 @@ export default function ProductPurchasePanel({ product, description = '' }) {
             </button>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Shipping charges are calculated using PinkBox’s current shipping rules. Delivery dates depend on courier serviceability.
+            We verify that the PIN code exists and calculate the current shipping charge. The delivery window is an estimate; live courier availability and an exact delivery date are not provided by this check.
           </p>
-          {deliveryStatus && <p className="mt-2 text-sm text-muted-foreground" role="status">{deliveryStatus}</p>}
+          {deliveryStatus && (
+          <p className="mt-3 rounded-lg bg-secondary/60 p-3 text-sm leading-relaxed text-foreground" role="status" aria-live="polite">
+            {deliveryStatus}
+          </p>
+        )}
         </form>
       )}
 
