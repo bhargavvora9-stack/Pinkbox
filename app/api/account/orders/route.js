@@ -32,8 +32,9 @@ export async function GET() {
 
     const { data: orders, error } = await db
       .from('website_orders')
-      .select('id,order_number,total_amount,order_status,payment_status,created_at,shipping_address')
+      .select('id,order_number,total_amount,subtotal,discount_amount,order_status,payment_status,created_at,shipping_address')
       .eq('company_id', settings.company_id)
+      .eq('is_test', false)
       .ilike('customer_email', escapeLikePattern(user.email))
       .order('created_at', { ascending: false })
       .limit(50);
