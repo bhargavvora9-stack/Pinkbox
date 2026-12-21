@@ -79,7 +79,7 @@ export default async function PolicyPage({ params }) {
   const support = await getSupportContact();
   const phone = String(support.phone || '').trim();
   const email = String(support.email || '').trim();
-  const whatsappDigits = String(support.whatsapp_number || support.phone || '').replace(/\\D/g, '');
+  const whatsappDigits = String(support.whatsapp_number || support.phone || '').replace(/\D/g, '');
   const whatsappNumber = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
   const whatsappHref = whatsappNumber
     ? 'https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent('Hi PinkBox, I need help with my order. Order number: ')
@@ -94,6 +94,7 @@ export default async function PolicyPage({ params }) {
         <div className="mt-10 space-y-8">
           {page.sections.map((section) => <section key={section.heading}><h2 className="font-display text-xl font-semibold text-foreground">{section.heading}</h2><p className="mt-2 leading-relaxed text-muted-foreground">{section.body}</p></section>)}
         </div>
+        {['shipping', 'returns'].includes(slug) && (
         <section className="mt-12 rounded-2xl border border-border bg-secondary/40 p-6">
           <h2 className="font-display text-xl font-semibold text-foreground">
             {slug === 'returns' ? 'Need help with a replacement or refund?' : 'Need help with delivery?'}
@@ -106,10 +107,11 @@ export default async function PolicyPage({ params }) {
               Track your order
             </Link>
             {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground">WhatsApp support</a>}
-            {phone && <a href={'tel:' + phone.replace(/[^\\d+]/g, '')} className="inline-flex min-h-10 items-center justify-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground">Call {phone}</a>}
+            {phone && <a href={'tel:' + phone.replace(/[^\d+]/g, '')} className="inline-flex min-h-10 items-center justify-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground">Call {phone}</a>}
             {email && <a href={'mailto:' + email} className="inline-flex min-h-10 items-center justify-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground">Email support</a>}
           </div>
         </section>
+        )}
       </main>
       <ZipReferenceFooter />
     </div>
