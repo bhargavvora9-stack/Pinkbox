@@ -48,6 +48,16 @@ export default function ProductPurchasePanel({ product, description = '' }) {
   const discountPercentage = compareAtPrice > effectivePrice
     ? Math.round((1 - effectivePrice / compareAtPrice) * 100)
     : 0;
+  const packLabel = product.category_slugs?.includes('baby-diapers')
+    ? 'diaper'
+    : product.category_slugs?.includes('sanitary-pads')
+      ? 'pad'
+      : 'piece';
+  const packUnitMatch = String(selectedVariant?.title || product.title || '').match(/\b(\d+)\s*(?:pads?|pcs?|pieces?)\b/i);
+  const packUnitCount = Number(packUnitMatch?.[1] || 0);
+  const unitPrice = packUnitCount > 0 ? effectivePrice / packUnitCount : null;
+  const savingsPerPack = Math.max(0, compareAtPrice - effectivePrice);
+  const totalPackSavings = savingsPerPack * quantity;
   const codFee = Math.max(0, Number(product.cod_fee || 0));
   const isBagProduct = String(product.sku || '').toUpperCase().startsWith('BAG-');
   const rawWhatsappNumber = String(product.whatsapp_number || '').replace(/\D/g, '');
@@ -200,6 +210,34 @@ export default function ProductPurchasePanel({ product, description = '' }) {
           </>
         )}
       </div>
+
+      {(packUnitCount > 0 || savingsPerPack > 0) && (
+        <section className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-4" aria-label="Pack value and savings">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-foreground">Pack value</p>
+            {unitPrice !== null && (
+              <span className="rounded-full bg-background px-3 py-1 text-xs font-semibold text-primary">
+                {money(unitPrice)} / {packLabel}
+              </span>
+            )}
+          </div>
+          {packUnitCount > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {packUnitCount} {packLabel}{packUnitCount === 1 ? '' : 's'} in each pack.
+            </p>
+          )}
+          {savingsPerPack > 0 && (
+            <div className="mt-3 border-t border-primary/15 pt-3">
+              <p className="text-sm font-bold text-primary">
+                You save {money(totalPackSavings)} {quantity === 1 ? 'on this pack' : 'across ' + quantity + ' packs'}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                MRP {money(compareAtPrice * quantity)} · Your price {money(effectivePrice * quantity)}
+              </p>
+            </div>
+          )}
+        </section>
+      )}
 
       {product.cod_enabled === true && (
         <div className="mt-3 rounded-lg border border-border bg-secondary/40 px-3 py-2.5 text-sm">
