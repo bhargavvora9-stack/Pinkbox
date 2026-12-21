@@ -210,8 +210,8 @@ function applyQualityBrandCopy(data) {
   const qualityBanner = firstBanner
     ? [{
         ...firstBanner,
-        title: 'Everyday Care. Quality You Can Trust.',
-        subtitle: 'Thoughtful everyday hygiene essentials, supported by quality-focused checks and clear product information—so you can choose with confidence.',
+        title: 'Everyday Care. Thoughtfully Chosen.',
+        subtitle: 'Explore everyday hygiene essentials with clear product sizes, pack counts and listed features—so you can compare before choosing.',
         button_text: 'Explore PinkBox',
         button_url: '/shop',
       }]
@@ -219,39 +219,39 @@ function applyQualityBrandCopy(data) {
 
   const qualitySectionCopy = {
     trust: {
-      title: 'Quality that stands behind every choice',
+      title: 'Clear information for everyday choices',
       settings: {
-        eyebrow: 'The PinkBox quality promise',
+        eyebrow: 'Shopping with PinkBox',
         items: [
-          'Quality systems backed by ISO certification',
-          'In-house laboratory testing',
-          'A focus on product quality and consistency',
-          'Clear product information',
+          'Clear product size and pack information',
+          'Current listed prices and availability',
+          'Payment and delivery details before ordering',
+          'Customer support for product and order questions',
         ],
       },
     },
     about: {
-      title: 'Thoughtful Care. Consistent Quality.',
+      title: 'Everyday Care. Clear Product Information.',
       settings: {
         eyebrow: 'The PinkBox approach',
-        description: 'Everyday essentials deserve thoughtful attention. PinkBox puts product quality, consistency and everyday comfort at the heart of the experience, supported by ISO-certified quality systems and in-house laboratory testing.',
+        description: 'PinkBox brings together everyday hygiene essentials with product details designed to make comparing sizes, pack counts and listed features easier.',
         items: [
-          'Quality and consistency come first',
-          'Products are checked in our in-house laboratory',
-          'Product information is presented clearly',
-          'Care and comfort guide the PinkBox experience',
+          'Clear product information',
+          'Options to compare across the current range',
+          'Helpful details before checkout',
+          'Support for product and order questions',
         ],
       },
     },
     features: {
-      title: 'The PinkBox Quality Promise',
+      title: 'Product details to help you choose',
       settings: {
-        eyebrow: 'Quality you can trust',
-        description: 'We focus on the details that matter for everyday care: product quality, consistent performance and comfort.',
+        eyebrow: 'Why PinkBox',
+        description: 'Compare product sizes, pack counts and listed features before choosing the everyday essentials that suit your needs.',
         items: [
-          { title: 'Quality-first approach', text: 'Product quality and consistency are at the centre of the PinkBox experience.' },
-          { title: 'In-house laboratory testing', text: 'Our own laboratory supports quality checks and attention to product standards.' },
-          { title: 'Care in every detail', text: 'Clear product information helps you choose everyday essentials with confidence.' },
+          { title: 'Clear product details', text: 'Review size, pack count and listed specifications on each product page.' },
+          { title: 'Options to compare', text: 'Explore the current range and compare available formats and prices.' },
+          { title: 'Support when needed', text: 'Contact PinkBox with product, delivery or order questions.' },
         ],
       },
     },
