@@ -57,7 +57,6 @@ export default function ProductPurchasePanel({ product, description = '' }) {
   const packUnitCount = Number(packUnitMatch?.[1] || 0);
   const unitPrice = packUnitCount > 0 ? effectivePrice / packUnitCount : null;
   const savingsPerPack = Math.max(0, compareAtPrice - effectivePrice);
-  const totalPackSavings = savingsPerPack * quantity;
   const codFee = Math.max(0, Number(product.cod_fee || 0));
   const isBagProduct = String(product.sku || '').toUpperCase().startsWith('BAG-');
   const rawWhatsappNumber = String(product.whatsapp_number || '').replace(/\D/g, '');
@@ -78,6 +77,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
     : 0;
   const canBuy = !tracksInventory || max > 0 || product.allow_backorder === true;
   const [quantity, setQuantity] = useState(1);
+  const totalPackSavings = savingsPerPack * quantity;
   const [personalization, setPersonalization] = useState('');
   const [personalizationError, setPersonalizationError] = useState('');
   const [spellingConfirmed, setSpellingConfirmed] = useState(false);
