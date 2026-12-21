@@ -6,7 +6,6 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import ProductPurchasePanel from '@/components/ProductPurchasePanel';
 import ProductEducationCards from '@/components/ProductEducationCards';
 import ProductReviewForm from '@/components/ProductReviewForm';
-import LegacyBrandTestimonials from '@/components/LegacyBrandTestimonials';
 import { Star } from 'lucide-react';
 import { cache } from 'react';
 import { absoluteUrl, safeJsonLd, buildProductMetaDescription, sanitizePublicProductText } from '@/lib/seo';
@@ -267,31 +266,26 @@ export default async function ProductPage({ params }) {
               </div>
             )}
             {showQualityHighlights && (
-              <section aria-label="PinkBox quality promise" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
-                <p className="text-xs font-semibold tracking-widest text-primary uppercase">The PinkBox quality promise</p>
-                <h2 className="mt-2 text-xl font-bold text-foreground">Everyday Care. Quality You Can Trust.</h2>
+              <section aria-label="PinkBox product information" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
+                <p className="text-xs font-semibold tracking-widest text-primary uppercase">PinkBox product information</p>
+                <h2 className="mt-2 text-xl font-bold text-foreground">Check the details before choosing.</h2>
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  {isDiaperProduct
-                    ? 'For baby diapers, we make each variant’s size, pack count and product information easy to review. Use the weight range and fit guidance printed on the exact pack.'
-                    : 'For sanitary pads, we make each variant’s size, length where specified, pack count and product information easy to review. Follow the usage directions printed on the exact pack.'}
+                  Compare the variant-specific size, length where specified, pack count and listed product features. For exact materials, use directions and specifications, always check the pack supplied with your order.
                 </p>
                 <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">Quality systems</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Supported by ISO certification.</p>
+                    <p className="text-sm font-semibold text-foreground">Size and pack count</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Review the exact variant and quantity listed.</p>
                   </div>
                   <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">In-house laboratory</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Laboratory testing supports quality checks.</p>
+                    <p className="text-sm font-semibold text-foreground">Product specifications</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Check the listed features and pack information.</p>
                   </div>
                   <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">Clear product details</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Variant-specific information helps you compare before choosing.</p>
+                    <p className="text-sm font-semibold text-foreground">Compare before ordering</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Review available options, price and stock.</p>
                   </div>
                 </div>
-                <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                  Product features and specifications vary by variant. Always check the exact product details and pack before use.
-                </p>
               </section>
             )}
             {qualityProductComparison && (
@@ -391,9 +385,6 @@ export default async function ProductPage({ params }) {
           )}
         </section>
 
-        {String(p.brand || '').trim().toLowerCase() === '24 care' && (
-          <LegacyBrandTestimonials />
-        )}
       </main>
       <ZipReferenceFooter settings={p} />
     </div>
