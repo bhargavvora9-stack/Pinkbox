@@ -3,13 +3,8 @@ import { createAdminClient } from '@/lib/supabase-admin';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const PRODUCTION_HOST = (() => {
-  try {
-    return new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://mypinkbox.vercel.app').hostname.toLowerCase();
-  } catch {
-    return 'mypinkbox.vercel.app';
-  }
-})();
+// Keep the API guard aligned with the canonical live storefront domain.
+const PRODUCTION_HOST = 'mypinkbox.vercel.app';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EVENT_TYPES = new Set(['page_view', 'link_click', 'button_click']);
 
@@ -46,7 +41,12 @@ export async function POST(request) {
     }
 
     const requestUrl = new URL(request.url);
-    if (requestUrl.hostname.toLowerCase() !== PRODUCTION_HOST) {
+    const requestHost = String(
+      request.headers.get('x-forwarded-host')
+        || request.headers.get('host')
+        || requestUrl.hostname
+    ).split(',')[0].trim().toLowerCase();
+    if (requestHost !== PRODUCTION_HOST) {
       return Response.json({ error: 'Invalid store host.' }, { status: 403 });
     }
 
