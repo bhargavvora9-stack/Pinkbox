@@ -4,15 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 
-const PRODUCTION_HOST = (() => {
-  try {
-    return new URL(
-      process.env.NEXT_PUBLIC_SITE_URL || 'https://mypinkbox.vercel.app'
-    ).hostname.toLowerCase();
-  } catch {
-    return 'mypinkbox.vercel.app';
-  }
-})();
+// Use the canonical production hostname directly. A stale NEXT_PUBLIC_SITE_URL
+// value must not silently disable first-party tracking on the live domain.
+const PRODUCTION_HOST = 'mypinkbox.vercel.app';
 
 
 function createTrafficUuid() {
@@ -96,7 +90,13 @@ function sendTrafficEvent(identityRef, eventType, pagePath, target = {}) {
       source,
       medium,
     }),
-  }).catch(() => {});
+  }).then((response) => {
+    if (!response.ok) {
+      console.warn('PinkBox traffic tracking rejected:', response.status);
+    }
+  }).catch((error) => {
+    console.warn('PinkBox traffic tracking request failed:', error?.message || 'Network error');
+  });
 }
 
 export default function StorefrontAnalytics() {
