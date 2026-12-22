@@ -260,7 +260,6 @@ export default async function ProductPage({ params }) {
   // This Extra Soft sanitary variant is active in the catalogue but has no category mapping yet.
   const isSanitaryProduct = productCategorySlugs.includes('sanitary-pads') || p.sku === 'MDH-028';
   const isDiaperProduct = productCategorySlugs.includes('baby-diapers');
-  const showQualityHighlights = isSanitaryProduct || isDiaperProduct;
   const educationCategorySlugs = isSanitaryProduct && !productCategorySlugs.includes('sanitary-pads')
     ? [...productCategorySlugs, 'sanitary-pads']
     : productCategorySlugs;
@@ -346,29 +345,6 @@ export default async function ProductPage({ params }) {
                 </span>
                 <span>{averageRating.toFixed(1)} / 5 · {verifiedReviews.length} {verifiedReviews.length === 1 ? 'verified review' : 'verified reviews'}</span>
               </div>
-            )}
-            {showQualityHighlights && (
-              <section aria-label="PinkBox product information" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
-                <p className="text-xs font-semibold tracking-widest text-primary uppercase">PinkBox product information</p>
-                <h2 className="mt-2 text-xl font-bold text-foreground">Check the details before choosing.</h2>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  Compare the variant-specific size, length where specified, pack count and listed product features. For exact materials, use directions and specifications, always check the pack supplied with your order.
-                </p>
-                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">Size and pack count</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Review the exact variant and quantity listed.</p>
-                  </div>
-                  <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">Product specifications</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Check the listed features and pack information.</p>
-                  </div>
-                  <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">Compare before ordering</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Review available options, price and stock.</p>
-                  </div>
-                </div>
-              </section>
             )}
             {qualityProductComparison && (
               <section aria-label="7 Soft XXL Cottony comparison" className="mb-6 rounded-2xl border border-border bg-card p-5">
