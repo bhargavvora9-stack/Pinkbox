@@ -5,6 +5,24 @@ const allowedTriggers=new Set(['order_created','order_confirmed','order_shipped'
 const allowedActions=new Set(['create_notification','update_order']);
 const orderTriggers=new Set(['order_created','order_confirmed','order_shipped','order_delivered']);
 const clean=(v,max=5000)=>typeof v==='string'?v.trim().slice(0,max):'';
+const getTrafficAnalytics=async(companyId)=>{
+ const dateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'});
+ const endDate=dateFormatter.format(new Date());
+ const endDateStart=new Date(endDate+'T00:00:00+05:30');
+ const startDate=dateFormatter.format(new Date(endDateStart.getTime()-29*86400000));
+ const admin=createAdminClient();
+ const [summary,daily]=await Promise.all([
+  admin.rpc('get_website_traffic_summary',{p_company_id:companyId,p_start_date:startDate,p_end_date:endDate}),
+  admin.rpc('get_website_traffic_daily',{p_company_id:companyId,p_start_date:startDate,p_end_date:endDate})
+ ]);
+ if(summary.error||daily.error)throw new Error((summary.error||daily.error).message);
+ const row=Array.isArray(summary.data)?summary.data[0]:summary.data;
+ return {
+  traffic:{page_views:0,unique_visitors:0,clicks:0,link_clicks:0,button_clicks:0,...(row||{})},
+  trafficDaily:daily.data||[],
+  trafficRange:{startDate,endDate}
+ };
+};
 const getAnalytics=async(supabase,companyId)=>{
  const{data,error}=await supabase.rpc('get_website_analytics',{p_company_id:companyId});
  if(error)throw new Error(error.message);
@@ -42,6 +60,9 @@ export async function GET(request){
  const r=new URL(request.url).searchParams.get('resource'),ctx=await getWebsiteAdminContext(request);
  if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
  const{supabase,companyId}=ctx;
+ if(r==='traffic'){
+  try{return Response.json({data:await getTrafficAnalytics(companyId)});}catch(e){return jsonError(e.message,500);}
+ }
  if(r==='analytics'){
   try{return Response.json({data:await getAnalytics(supabase,companyId)});}catch(e){return jsonError(e.message,500);}
  }
