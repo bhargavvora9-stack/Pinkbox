@@ -162,7 +162,105 @@ export async function PATCH(request,{params}){
   const ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const body=await request.json().catch(()=>null); if(!body?.id)return jsonError('Record id is required.'); if(resource==='products'&&Object.prototype.hasOwnProperty.call(body,'stock_quantity'))return jsonError('Use Inventory or the bulk stock tool to change product stock.'); if(resource==='customers')return jsonError('Customer master is read-only from Website admin.',405); const table=tableFor(resource); if(!table||resource==='settings')return jsonError('Invalid update resource.',405); if(resource==='discounts'){const validationError=validateDiscountPayload(body);if(validationError)return jsonError(validationError);} const {data:oldData}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',body.id).maybeSingle(); if(!oldData)return jsonError('Record not found.',404); if(resource==='products'){const validationError=validateProductPayload(body,oldData);if(validationError)return jsonError(validationError,400);} const payload=sanitizePayload(resource,body,companyId,true); delete payload.id; delete payload.company_id; delete payload.created_at; if(resource!=='images')payload.updated_at=new Date().toISOString(); if(resource==='images'&&payload.is_primary===true){await supabase.from('website_product_images').update({is_primary:false}).eq('company_id',companyId).eq('product_id',body.product_id||oldData.product_id).neq('id',body.id)} let statusUpdate=null; if(resource==='orders'&&body.order_status&&body.order_status!==oldData.order_status){const {data:statusResult,error:statusError}=await supabase.rpc('update_website_order_status',{p_company_id:companyId,p_order_id:body.id,p_status:cleanString(body.order_status,40).toLowerCase(),p_note:cleanString(body.status_note,500)||null}); if(statusError)return jsonError(statusError.message,statusError.code==='42501'?403:statusError.code==='P0002'?404:400); statusUpdate=statusResult?.data||null; delete payload.order_status;} if(resource==='orders')delete payload.status_note; const {data,error:dbError}=await supabase.from(table).update(payload).eq('company_id',companyId).eq('id',body.id).select().single(); if(dbError)return jsonError(dbError.message,500); const finalData=data||statusUpdate; await audit(supabase,{companyId,userId:user.id,action:`${resource}.update`,entityType:table,entityId:body.id,oldData,newData:finalData}); if(['categories','banners','homepage-sections','discounts'].includes(resource))revalidateTag('pinkbox-home-store-data',{expire:0}); if(statusUpdate){try{await runWebsiteAutomations({companyId,trigger:statusUpdate.order_status,order:finalData})}catch(e){console.error('Order automation failed:',e)}} return Response.json({data:finalData});
 }
 
-export async function DELETE(request,{params}){const {resource}=await params,ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const id=new URL(request.url).searchParams.get('id'); if(!id)return jsonError('Record id is required.'); const table=tableFor(resource); if(!table||['settings','orders'].includes(resource))return jsonError('Delete is disabled for this resource.',405); const {data:oldData}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',id).maybeSingle(); if(!oldData)return jsonError('Record not found.',404); const {error:dbError}=await supabase.from(table).delete().eq('company_id',companyId).eq('id',id); if(dbError)return jsonError(dbError.message,500); await audit(supabase,{companyId,userId:user.id,action:`${resource}.delete`,entityType:table,entityId:id,oldData}); if(['categories','banners','homepage-sections','discounts'].includes(resource))revalidateTag('pinkbox-home-store-data',{expire:0}); return Response.json({ok:true});}
+
+function getCompanyStorageObject(imageUrl, companyId) {
+  try {
+    const url = new URL(imageUrl);
+    const match = url.pathname.match(/^\/storage\/v1\/object\/public\/(product-images|website-images)\/(.+)$/);
+    if (!match) return null;
+    const path = decodeURIComponent(match[2]);
+    if (!path.startsWith(`${companyId}/`)) return null;
+    return { bucket: match[1], path };
+  } catch {
+    return null;
+  }
+}
+
+async function cleanupProductImageObjects(images, companyId) {
+  const objectsByBucket = new Map();
+  for (const image of images || []) {
+    const object = getCompanyStorageObject(image.image_url, companyId);
+    if (!object) continue;
+    if (!objectsByBucket.has(object.bucket)) objectsByBucket.set(object.bucket, []);
+    objectsByBucket.get(object.bucket).push(object.path);
+  }
+
+  if (!objectsByBucket.size) return [];
+  const admin = createAdminClient();
+  const failures = [];
+  for (const [bucket, paths] of objectsByBucket) {
+    const uniquePaths = [...new Set(paths)];
+    const { error } = await admin.storage.from(bucket).remove(uniquePaths);
+    if (error) failures.push(`${bucket}: ${error.message}`);
+  }
+  return failures;
+}
+
+
+export async function DELETE(request,{params}) {
+  const { resource } = await params;
+  const ctx = await getWebsiteAdminContext(request);
+  if (ctx.error) return jsonError(ctx.error === 'UNAUTHENTICATED' ? 'Please login.' : 'Access denied.', ctx.error === 'UNAUTHENTICATED' ? 401 : 403);
+  const { supabase, companyId, user } = ctx;
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id) return jsonError('Record id is required.');
+  const table = tableFor(resource);
+  if (!table || ['settings', 'orders'].includes(resource)) return jsonError('Delete is disabled for this resource.', 405);
+
+  const { data: oldData, error: readError } = await supabase
+    .from(table)
+    .select('*')
+    .eq('company_id', companyId)
+    .eq('id', id)
+    .maybeSingle();
+  if (readError) return jsonError(readError.message, 500);
+  if (!oldData) return jsonError('Record not found.', 404);
+
+  let imagesToClean = [];
+  if (resource === 'images') {
+    imagesToClean = [oldData];
+  } else if (resource === 'products') {
+    const { data: images, error: imagesError } = await supabase
+      .from('website_product_images')
+      .select('image_url')
+      .eq('company_id', companyId)
+      .eq('product_id', id);
+    if (imagesError) return jsonError(imagesError.message, 500);
+    imagesToClean = images || [];
+  }
+
+  const { error: dbError } = await supabase
+    .from(table)
+    .delete()
+    .eq('company_id', companyId)
+    .eq('id', id);
+  if (dbError) return jsonError(dbError.message, 500);
+
+  const storageCleanupFailures = imagesToClean.length
+    ? await cleanupProductImageObjects(imagesToClean, companyId)
+    : [];
+  if (storageCleanupFailures.length) {
+    console.error('Product image storage cleanup failed:', storageCleanupFailures);
+  }
+
+  await audit(supabase, {
+    companyId,
+    userId: user.id,
+    action: `${resource}.delete`,
+    entityType: table,
+    entityId: id,
+    oldData,
+    newData: storageCleanupFailures.length ? { storage_cleanup_failures: storageCleanupFailures } : null,
+  });
+  if (['categories', 'banners', 'homepage-sections', 'discounts'].includes(resource)) {
+    revalidateTag('pinkbox-home-store-data', { expire: 0 });
+  }
+  return Response.json({
+    ok: true,
+    ...(storageCleanupFailures.length ? { storage_cleanup_warning: 'Database record deleted, but one or more image files could not be removed from storage.' } : {}),
+  });
+}
+
 
 function sanitizePayload(resource,b,companyId,partial=false){const payload={company_id:companyId}; const text=(k,max=5000)=>{if(!partial||b[k]!==undefined)payload[k]=cleanString(b[k],max)||null}; const num=(k,f=0)=>{if(!partial||b[k]!==undefined)payload[k]=Number.isFinite(Number(b[k]))?Number(b[k]):f}; const bool=(k,f=false)=>{if(!partial||b[k]!==undefined)payload[k]=b[k]===true||b[k]==='true'}; const nbool=(k)=>{if(!partial||b[k]!==undefined)payload[k]=(b[k]===null||b[k]===undefined||b[k]==='')?null:(b[k]===true||b[k]==='true')}; const nnum=(k)=>{if(!partial||b[k]!==undefined)payload[k]=(b[k]===null||b[k]===undefined||b[k]==='')?null:(Number.isFinite(Number(b[k]))?Number(b[k]):null)};
   if(resource==='categories'){text('name',120);text('slug',180);text('description',2000);text('parent_id',100);text('image_url',1000);num('sort_order');bool('is_active',true);text('seo_title',180);text('seo_description',320);text('seo_keywords',1000)}
