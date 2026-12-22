@@ -145,6 +145,33 @@ function PadUseEducation() {
  );
 }
 
+function RelatedPadArticle({slug}) {
+ const related = slug === '320mm-sanitary-pads-length-guide'
+  ? {
+    href:'/blog/sanitary-pad-odour-control-guide',
+    title:'Odor Control Sanitary Pads: What to Know',
+    detail:'Read how to compare odour-control wording, freshness language and product-pack claims.',
+    label:'Read the odour-control guide',
+   }
+  : slug === 'sanitary-pad-odour-control-guide'
+   ? {
+     href:'/blog/320mm-sanitary-pads-length-guide',
+     title:'320mm Sanitary Pads: Understanding 32cm Length',
+     detail:'Learn what the 320mm measurement tells you, and why length is different from absorbency.',
+     label:'Read the 320mm length guide',
+    }
+   : null;
+ if (!related) return null;
+ return (
+  <section className="mt-8 rounded-2xl border border-[#d9295f]/15 bg-gradient-to-br from-[#fff5f8] via-white to-[#f8f5ff] p-5 dark:from-[#2a1720] dark:via-background dark:to-[#211a2b]">
+   <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#d9295f]">Related reading</p>
+   <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">{related.title}</h2>
+   <p className="mt-2 text-sm leading-6 text-muted-foreground">{related.detail}</p>
+   <Link href={related.href} className="mt-4 inline-flex items-center rounded-full border border-[#d9295f]/25 bg-background px-4 py-2 text-sm font-semibold text-[#c51f55] hover:border-[#d9295f]">{related.label} →</Link>
+  </section>
+ );
+}
+
 function BlogGuideHero({slug,title,excerpt}) {
  const lengthGuide = slug === '320mm-sanitary-pads-length-guide';
  const points = lengthGuide ? [
@@ -250,7 +277,7 @@ export default async function BlogPage({params}){
   author:{'@type':'Organization',name:settings.website_name||'PinkBox',url:absoluteUrl('/')},
   publisher:{'@type':'Organization',name:settings.website_name||'PinkBox',url:absoluteUrl('/'),logo:settings.logo_url?{'@type':'ImageObject',url:settings.logo_url}:undefined},
  };
- return <div className="min-h-screen bg-background text-foreground"><ZipReferenceHeader settings={settings}/><main className="min-h-screen bg-background text-foreground"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-primary">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 flex h-[360px] w-full items-center justify-center overflow-hidden rounded-3xl bg-gray-50 sm:h-[480px]"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'contain'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div>{['how-to-choose-the-right-sanitary-pads','320mm-sanitary-pads-length-guide'].includes(slug) ? <BlogGuideHero slug={slug} title={post.title} excerpt={post.excerpt}/> : <h1 className="mt-3 font-display text-4xl font-semibold md:text-5xl">{post.title}</h1>}{post.excerpt&&<p className="mt-5 text-lg text-muted-foreground">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:articleHtml}}/>{showSanitaryGuideLink&&<section className="mt-8 rounded-2xl border border-[#d9295f]/15 bg-[#fff9fb] p-5"><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d9295f]">Related PinkBox guide</p><h2 className="mt-2 text-lg font-bold text-foreground">Sanitary Pads Buying Guide</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Compare pad length, absorbency, fit, wings and product-pack details across PinkBox options.</p><Link href="/pages/sanitary-pads" className="mt-4 inline-flex items-center rounded-full border border-[#d9295f]/25 bg-background px-4 py-2 text-sm font-semibold text-[#c51f55] hover:border-[#d9295f]">Read the sanitary pads guide →</Link></section>}{['how-to-choose-the-right-sanitary-pads','320mm-sanitary-pads-length-guide'].includes(slug)&&<PadUseEducation/>}{slug==='320mm-sanitary-pads-length-guide'&&<section className="mt-10 rounded-2xl border border-border bg-muted/40 p-6"><h2 className="text-2xl font-semibold">Shop 320mm Sanitary Pads</h2><p className="mt-2 text-sm text-muted-foreground">Looking to shop? View the 320mm sanitary pads buying page on PinkBox.</p><Link href="/pages/320mm-sanitary-pads" className="mt-4 inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">View 320mm Sanitary Pads</Link></section>}</article></main><ZipReferenceFooter settings={settings}/></div>
+ return <div className="min-h-screen bg-background text-foreground"><ZipReferenceHeader settings={settings}/><main className="min-h-screen bg-background text-foreground"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-primary">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 flex h-[360px] w-full items-center justify-center overflow-hidden rounded-3xl bg-gray-50 sm:h-[480px]"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'contain'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div>{['how-to-choose-the-right-sanitary-pads','320mm-sanitary-pads-length-guide'].includes(slug) ? <BlogGuideHero slug={slug} title={post.title} excerpt={post.excerpt}/> : <h1 className="mt-3 font-display text-4xl font-semibold md:text-5xl">{post.title}</h1>}{post.excerpt&&<p className="mt-5 text-lg text-muted-foreground">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:articleHtml}}/>{showSanitaryGuideLink&&<section className="mt-8 rounded-2xl border border-[#d9295f]/15 bg-[#fff9fb] p-5"><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d9295f]">Related PinkBox guide</p><h2 className="mt-2 text-lg font-bold text-foreground">Sanitary Pads Buying Guide</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Compare pad length, absorbency, fit, wings and product-pack details across PinkBox options.</p><Link href="/pages/sanitary-pads" className="mt-4 inline-flex items-center rounded-full border border-[#d9295f]/25 bg-background px-4 py-2 text-sm font-semibold text-[#c51f55] hover:border-[#d9295f]">Read the sanitary pads guide →</Link></section>}<RelatedPadArticle slug={slug}/>{['how-to-choose-the-right-sanitary-pads','320mm-sanitary-pads-length-guide'].includes(slug)&&<PadUseEducation/>}{slug==='320mm-sanitary-pads-length-guide'&&<section className="mt-10 rounded-2xl border border-border bg-muted/40 p-6"><h2 className="text-2xl font-semibold">Shop 320mm Sanitary Pads</h2><p className="mt-2 text-sm text-muted-foreground">Looking to shop? View the 320mm sanitary pads buying page on PinkBox.</p><Link href="/pages/320mm-sanitary-pads" className="mt-4 inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">View 320mm Sanitary Pads</Link></section>}</article></main><ZipReferenceFooter settings={settings}/></div>
 }
 
 export async function generateMetadata({params}){
