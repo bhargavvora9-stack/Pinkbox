@@ -1,59 +1,89 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {RefreshCw,BarChart3,Shield,Workflow,HeartPulse,Trash2,Plus} from 'lucide-react';
+import {RefreshCw,BarChart3,Shield,Workflow,HeartPulse,Trash2,Plus,CalendarDays} from 'lucide-react';
 const money=n=>`₹${Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}`;
-const api=async(resource,options={})=>{const r=await fetch(`/api/website/phase6?resource=${resource}`,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return resource==='roles'?{data:j.data||[],users:j.users||[]}:resource==='staff-invite'?{data:j.data,message:j.message}:j.data};
+const localDateValue=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+const getDefaultTrafficRange=()=>{const end=new Date(),start=new Date(end);start.setDate(start.getDate()-29);return{startDate:localDateValue(start),endDate:localDateValue(end)}};
+const api=async(resource,options={},query={})=>{const params=new URLSearchParams({resource,...query});const r=await fetch(`/api/website/phase6?${params.toString()}`,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return resource==='roles'?{data:j.data||[],users:j.users||[]}:resource==='staff-invite'?{data:j.data,message:j.message}:j.data};
 function Shell({title,icon:Icon,children,onRefresh}){return <div className="space-y-5"><div className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="rounded-xl bg-gray-900 p-2.5 text-white"><Icon size={18}/></div><div><h1 className="text-2xl font-semibold">{title}</h1><p className="text-sm text-gray-500"></p></div></div>{onRefresh&&<button onClick={onRefresh} className="rounded-xl border bg-white p-2.5"><RefreshCw size={17}/></button>}</div>{children}</div>}
 function Card({label,value}){return <div className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></div>}
 function Panel({title,children}){return <div className="rounded-2xl border bg-white p-5"><div className="mb-4 font-semibold">{title}</div>{children}</div>}
 function SummaryCards({stats}){const cards=[['Gross Order Value',money(stats.grossOrderValue)],['Net Sales',money(stats.sales)],['Valid Orders',stats.orders],...(Number.isFinite(Number(stats.testOrders))?[['Test Orders',stats.testOrders]]:[]),['AOV',money(stats.aov)],['Paid Sales',money(stats.paidSales)],['Outstanding',money(stats.outstandingSales)],['Discounts',money(stats.discounts)],['Shipping',money(stats.shipping)],['Tax',money(stats.tax)],['Customers',stats.customers],['Products',stats.products],['Low Stock',stats.lowStock],['Out of Stock',stats.outOfStock]];return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([k,v])=><Card key={k} label={k} value={v}/>)}</div>}
-function TrafficCards({traffic,daily=[],range}) {
- const items=[['Visits',traffic?.unique_visitors,'Unique visitors · last 30 days'],['Page Views',traffic?.page_views,'Pages viewed · last 30 days'],['Clicks',traffic?.clicks,'Link + button clicks · last 30 days'],['Button Clicks',traffic?.button_clicks,'Buttons clicked · last 30 days']];
+function TrafficCards({traffic,daily=[],range,fromDate,toDate,onFromDateChange,onToDateChange,onApply,onReset,loading=false}) {
+ const today=localDateValue(new Date());
+ const items=[['Visits',traffic?.unique_visitors,'Unique visitors · selected dates'],['Page Views',traffic?.page_views,'Pages viewed · selected dates'],['Clicks',traffic?.clicks,'Link + button clicks · selected dates'],['Button Clicks',traffic?.button_clicks,'Buttons clicked · selected dates']];
  return <div className="space-y-4">
+  <div className="rounded-2xl border bg-white p-5">
+   <div className="mb-4 flex items-center gap-2 font-semibold"><CalendarDays size={18}/>Select Traffic Date Range</div>
+   <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+    <label className="block text-sm font-medium">From Date<input aria-label="Traffic start date" type="date" value={fromDate} max={today} onChange={e=>onFromDateChange(e.target.value)} className="mt-1.5 block w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-gray-900"/></label>
+    <label className="block text-sm font-medium">To Date<input aria-label="Traffic end date" type="date" value={toDate} min={fromDate||undefined} max={today} onChange={e=>onToDateChange(e.target.value)} className="mt-1.5 block w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-gray-900"/></label>
+    <button type="button" onClick={onApply} disabled={loading||!fromDate||!toDate||fromDate>toDate} className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{loading?'Loading…':'Apply'}</button>
+    <button type="button" onClick={onReset} disabled={loading} className="rounded-xl border px-4 py-2.5 text-sm font-medium disabled:opacity-50">Last 30 Days</button>
+   </div>
+   <p className="mt-3 text-xs text-gray-500">Choose dates from the calendar, then select Apply to view that period.</p>
+  </div>
   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{items.map(([label,value,detail])=><div key={label} className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{Number(value||0).toLocaleString('en-IN')}</div><div className="mt-1 text-xs text-gray-500">{detail}</div></div>)}</div>
   <div className="overflow-hidden rounded-2xl border bg-white">
-   <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5"><div><h2 className="font-semibold">Date-wise Website Traffic</h2><p className="mt-1 text-xs text-gray-500">Daily visits, page views and clicks · {range?.startDate||'Last 30 days'} {range?.endDate?('to '+range.endDate):''}</p></div><span className="text-xs text-gray-500">{daily.length} days</span></div>
+   <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5"><div><h2 className="font-semibold">Date-wise Website Traffic</h2><p className="mt-1 text-xs text-gray-500">{range?.startDate||fromDate||'—'} {range?.endDate?('to '+range.endDate):''}</p></div><span className="text-xs text-gray-500">{daily.length} days</span></div>
    <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{['Date','Visits','Page Views','Clicks','Link Clicks','Button Clicks'].map(x=><th key={x} className="whitespace-nowrap px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{daily.map((day,i)=><tr key={day.report_date||i}><td className="whitespace-nowrap px-4 py-3 font-medium">{day.report_date||'—'}</td><td className="px-4 py-3">{Number(day.unique_visitors||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.page_views||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.link_clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.button_clicks||0).toLocaleString('en-IN')}</td></tr>)}{!daily.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No daily traffic recorded in this date range.</td></tr>}</tbody></table></div>
   </div>
  </div>
 }
 export function Phase6Analytics(){
- const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[err,setErr]=useState('');
+ const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
+ const[dateDefaults]=useState(getDefaultTrafficRange),[fromDate,setFromDate]=useState(dateDefaults.startDate),[toDate,setToDate]=useState(dateDefaults.endDate);
+ const loadTraffic=async(start=fromDate,end=toDate)=>{
+  if(!start||!end||start>end){setErr('Please select a valid date range.');return;}
+  setTrafficLoading(true);setErr('');
+  try{const result=await api('traffic',{}, {startDate:start,endDate:end});setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);}
+  catch(e){setErr(e.message||'Traffic report could not be loaded.');}
+  finally{setTrafficLoading(false);}
+ };
  const load=async()=>{
   setErr('');
-  const [trafficResult,analyticsResult]=await Promise.allSettled([api('traffic'),api('analytics')]);
+  const [trafficResult,analyticsResult]=await Promise.allSettled([api('traffic',{}, {startDate:fromDate,endDate:toDate}),api('analytics')]);
   if(trafficResult.status==='fulfilled'){setTraffic(trafficResult.value.traffic||null);setTrafficDaily(trafficResult.value.trafficDaily||[]);setTrafficRange(trafficResult.value.trafficRange||null);}
   if(analyticsResult.status==='fulfilled')setD(analyticsResult.value);
   const failures=[trafficResult,analyticsResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
  };
+ const resetTraffic=()=>{const next=getDefaultTrafficRange();setFromDate(next.startDate);setToDate(next.endDate);loadTraffic(next.startDate,next.endDate);};
  useEffect(()=>{load()},[]);
  if(!d&&!traffic)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;
  return <Shell title="Analytics & Reports" icon={BarChart3} onRefresh={load}>
   {err&&<div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{err}</div>}
-  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange}/>} 
+  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange} fromDate={fromDate} toDate={toDate} onFromDateChange={setFromDate} onToDateChange={setToDate} onApply={()=>loadTraffic()} onReset={resetTraffic} loading={trafficLoading}/>}
   {d?.stats&&<SummaryCards stats={d.stats}/>}
   {!d?.stats&&<div className="rounded-xl border bg-white p-4 text-sm text-gray-600">Order analytics are temporarily unavailable. Website traffic above is loaded separately.</div>}
   {d?.stats&&<><div className="rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Net Sales, Paid Sales, AOV, Daily Sales and Top Products exclude test, cancelled, returned and refunded orders. Gross Order Value includes real orders only; test orders are shown separately.</div><div className="grid gap-5 lg:grid-cols-2"><Panel title="Daily Sales (last 90 days)">{(d.daily||[]).map(x=><div key={x.date} className="flex justify-between border-b py-2 text-sm"><span>{x.date}</span><b>{money(x.total)}</b></div>)}</Panel><Panel title="Top Products (valid orders)">{(d.topProducts||[]).map(x=><div key={x.product_id||x.product_name} className="flex justify-between border-b py-2 text-sm"><span>{x.product_name}</span><b>{x.quantity} · {money(x.sales)}</b></div>)}</Panel><Panel title="Order Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.orderStatus,null,2)}</pre></Panel><Panel title="Payment Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.paymentStatus,null,2)}</pre></Panel></div></>}
  </Shell>;
 }
 export function Phase6Reports(){
- const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState('');
+ const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
+ const[dateDefaults]=useState(getDefaultTrafficRange),[fromDate,setFromDate]=useState(dateDefaults.startDate),[toDate,setToDate]=useState(dateDefaults.endDate);
+ const loadTraffic=async(start=fromDate,end=toDate)=>{
+  if(!start||!end||start>end){setErr('Please select a valid date range.');return;}
+  setTrafficLoading(true);setErr('');
+  try{const result=await api('traffic',{}, {startDate:start,endDate:end});setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);}
+  catch(e){setErr(e.message||'Traffic report could not be loaded.');}
+  finally{setTrafficLoading(false);}
+ };
  const load=async()=>{
   setErr('');
-  const [trafficResult,reportResult]=await Promise.allSettled([api('traffic'),api('reports')]);
+  const [trafficResult,reportResult]=await Promise.allSettled([api('traffic',{}, {startDate:fromDate,endDate:toDate}),api('reports')]);
   if(trafficResult.status==='fulfilled'){setTraffic(trafficResult.value.traffic||null);setTrafficDaily(trafficResult.value.trafficDaily||[]);setTrafficRange(trafficResult.value.trafficRange||null);}
   if(reportResult.status==='fulfilled')setD(reportResult.value);
   const failures=[trafficResult,reportResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
  };
+ const resetTraffic=()=>{const next=getDefaultTrafficRange();setFromDate(next.startDate);setToDate(next.endDate);loadTraffic(next.startDate,next.endDate);};
  useEffect(()=>{load()},[]);
  const rows=d?.[type]||[],filtered=rows.filter(r=>JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
  const exportCsv=()=>{if(!rows.length)return;const keys=Object.keys(rows[0]);const esc=v=>`"${String(v??'').replaceAll('"','""')}"`;const csv=[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`pinkbox-${type}-report.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  return <Shell title="Reports" icon={BarChart3} onRefresh={load}>
   {err&&<div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{err}</div>}
-  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange}/>} 
-  {!traffic&&d?.summary?.traffic&&<TrafficCards traffic={d.summary.traffic}/>}
+  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange} fromDate={fromDate} toDate={toDate} onFromDateChange={setFromDate} onToDateChange={setToDate} onApply={()=>loadTraffic()} onReset={resetTraffic} loading={trafficLoading}/>}
   {d?.summary?.stats&&<><SummaryCards stats={d.summary.stats}/><div className="mb-4 rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Reconciliation rule: report totals use the same real-order definition as Analytics and Dashboard. Test, cancelled, returned and refunded orders are excluded from sales and product totals. Test orders are counted separately.</div></>}
   <div><div className="mb-4 flex flex-wrap gap-3"><select value={type} onChange={e=>setType(e.target.value)} className="rounded-xl border bg-white px-3 py-2.5"><option value="orders">Orders</option><option value="items">Products / Sales</option><option value="products">Inventory</option></select><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search report…" className="min-w-[220px] flex-1 rounded-xl border bg-white px-3 py-2.5"/><button onClick={exportCsv} className="rounded-xl bg-gray-900 px-4 py-2.5 font-semibold text-white">Export CSV</button></div></div>
   <div className="overflow-x-auto rounded-2xl border bg-white"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{rows[0]&&Object.keys(rows[0]).slice(0,8).map(k=><th key={k} className="px-4 py-3">{k}</th>)}</tr></thead><tbody className="divide-y">{filtered.slice(0,500).map((r,i)=><tr key={r.id||i}>{Object.keys(rows[0]||{}).slice(0,8).map(k=><td key={k} className="max-w-[320px] truncate px-4 py-3">{typeof r[k]==='object'?JSON.stringify(r[k]):String(r[k]??'')}</td>)}</tr>)}</tbody></table>{!filtered.length&&<div className="p-10 text-center text-gray-500">No records.</div>}</div>
