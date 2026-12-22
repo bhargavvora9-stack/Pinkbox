@@ -129,7 +129,9 @@ export async function GET(request){
  if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
  const{supabase,companyId}=ctx;
  if(r==='traffic'){
-  try{return Response.json({data:await getTrafficAnalytics(companyId,params.get('startDate'),params.get('endDate'))});}catch(e){return jsonError(e.message,400);}
+  const startDate=params.get('startDate')||params.get('start');
+  const endDate=params.get('endDate')||params.get('end');
+  try{return Response.json({data:await getTrafficAnalytics(companyId,startDate,endDate)});}catch(e){return jsonError(e.message,400);}
  }
  if(r==='analytics'){
   try{return Response.json({data:await getAnalytics(supabase,companyId)});}catch(e){return jsonError(e.message,500);}
