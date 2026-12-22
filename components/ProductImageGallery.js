@@ -45,14 +45,14 @@ export default function ProductImageGallery({ images = [], title = '' }) {
                 key={image.image_url + '-' + index}
                 type="button"
                 onClick={() => setSelectedIndex(index)}
-                aria-label={'Show product image ' + (index + 1)}
+                aria-label={'Show product image ' + (index + 1) + ' for ' + title}
                 aria-pressed={selected}
                 className={'relative aspect-square overflow-hidden rounded-md border bg-muted p-1 transition-colors ' +
                   (selected ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/60')}
               >
                 <Image
                   src={image.image_url}
-                  alt={image.alt_text || title + ' image ' + (index + 1)}
+                  alt=""
                   fill
                   sizes="(max-width: 640px) 20vw, 96px"
                   loading="lazy"

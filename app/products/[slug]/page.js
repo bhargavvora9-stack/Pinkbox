@@ -8,7 +8,7 @@ import ProductEducationCards from '@/components/ProductEducationCards';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import { Star } from 'lucide-react';
 import { cache } from 'react';
-import { absoluteUrl, safeJsonLd, buildProductMetaDescription, sanitizePublicProductText } from '@/lib/seo';
+import { absoluteUrl, limitMetaText, safeJsonLd, buildProductMetaDescription, sanitizePublicProductText } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -18,6 +18,77 @@ const LEGACY_PRODUCT_SLUGS = {
   e: 'maxi-care-3x-320mm-sanitary-pads',
 };
 
+
+function getProductSeoKind(product) {
+  const categories = Array.isArray(product?.category_slugs) ? product.category_slugs : [];
+  if (categories.includes('baby-diapers')) return 'baby-diaper';
+  if (categories.includes('sanitary-pads') || product?.sku === 'MDH-028') return 'sanitary-pad';
+  return null;
+}
+
+function getProductSeoDetails(product) {
+  const title = sanitizePublicProductText(product?.title || '');
+  const brand = sanitizePublicProductText(product?.brand || '');
+  const size = title.match(/\b(XXXL|XXL|XL|L|M|S)\b/i)?.[1]?.toUpperCase() || '';
+  const pack = title.match(/(\d+(?:\s*\+\s*\d+)?)\s*(?:pcs?|pieces)\b/i)?.[1]?.replace(/\s+/g, '') || '';
+  let model = title;
+  if (brand) {
+    const brandIndex = model.toLowerCase().indexOf(brand.toLowerCase());
+    if (brandIndex >= 0) model = model.slice(0, brandIndex) + ' ' + model.slice(brandIndex + brand.length);
+  }
+  model = model
+    .replace(/\b(XXXL|XXL|XL|L|M|S)\b/ig, ' ')
+    .replace(/\d+(?:\s*\+\s*\d+)?\s*(?:pcs?|pieces)\b/ig, ' ')
+    .replace(/\b(?:baby\s+diapers?|diapers?|diaper|sanitary\s+napkins?|sanitary\s+pads?|pads?|pack|size)\b/ig, ' ')
+    .replace(/[()|,–—-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { brand, model, size, pack };
+}
+
+function buildCategoryProductSeoTitle(product, kind) {
+  if (!kind) return product?.seo_title || `${product?.title || 'Product'} | ${product?.website_name || 'PinkBox'}`;
+  const { brand, model, size, pack } = getProductSeoDetails(product);
+  const productType = kind === 'baby-diaper' ? 'Baby Diapers' : 'Sanitary Pads';
+  const name = [brand, model, productType].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  const base = `${name}${size ? `, ${size}` : ''}`;
+  const withPack = `${base}${pack ? ` ${pack} Pcs` : ''} | PinkBox`;
+  return withPack.length <= 60 ? withPack : limitMetaText(`${base} | PinkBox`, 60);
+}
+function buildCategoryProductSeoDescription(product, kind) {
+  if (!kind) return buildProductMetaDescription(product);
+  const { brand, model, size, pack } = getProductSeoDetails(product);
+  const productType = kind === 'baby-diaper' ? 'baby diapers' : 'sanitary pads';
+  const productName = [brand, model].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() || product?.title || 'Product';
+  const details = [size ? `Size ${size}.` : '', pack ? `Pack ${pack} Pcs.` : ''].filter(Boolean).join(' ');
+  const price = Number(product?.price);
+  const priceText = Number.isFinite(price) && price > 0 ? `Current price ₹${price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}.` : '';
+  return limitMetaText(`Shop ${productName} ${productType} online at PinkBox. ${details} ${priceText} Delivery across India.`, 160);
+}
+
+function buildCategoryProductImageAlt(product, kind) {
+  const { brand, model, size, pack } = getProductSeoDetails(product);
+  const type = kind === 'baby-diaper' ? 'baby diapers' : 'sanitary pads';
+  const name = [brand, model, type].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  const variant = [size ? `size ${size}` : '', pack ? `pack of ${pack} pieces` : ''].filter(Boolean).join(', ');
+  return `${name || product?.title || 'Product'}${variant ? `, ${variant}` : ''}`;
+}
+
+function getCategoryProductKeywords(product, kind) {
+  if (!kind) return product?.seo_keywords
+    ? product.seo_keywords.split(',').map((keyword) => keyword.trim()).filter(Boolean)
+    : undefined;
+  const { brand, model, size, pack } = getProductSeoDetails(product);
+  const type = kind === 'baby-diaper' ? 'baby diapers' : 'sanitary pads';
+  const specific = [
+    brand ? `${brand} ${type}` : '',
+    model ? `${brand ? `${brand} ` : ''}${model} ${type}` : '',
+    size ? `${type} size ${size}` : '',
+    pack ? `${type} ${pack} pieces` : '',
+    kind === 'baby-diaper' ? 'disposable baby diapers online' : 'sanitary napkins online',
+  ];
+  return [...new Set(specific.map((item) => item.trim()).filter(Boolean))].slice(0, 6);
+}
 const getProduct = cache(async function getProduct(slug) {
   const db = createAdminClient();
   const { data: settings } = await db
@@ -100,6 +171,18 @@ const getProduct = cache(async function getProduct(slug) {
         is_primary: true,
         sort_order: 0,
       }];
+  const categorySlugs = (productCategories || []).map((category) => category.slug).filter(Boolean);
+  const productKind = getProductSeoKind({ ...product, category_slugs: categorySlugs });
+  const productImages = resolvedImages.map((image) => {
+    const existingAlt = sanitizePublicProductText(image.alt_text || '');
+    const genericAlt = existingAlt.toLowerCase() === String(product.title || '').toLowerCase();
+    return {
+      ...image,
+      alt_text: productKind && (!existingAlt || genericAlt)
+        ? buildCategoryProductImageAlt(product, productKind)
+        : (existingAlt || product.title),
+    };
+  });
 
   return {
     ...product,
@@ -118,10 +201,10 @@ const getProduct = cache(async function getProduct(slug) {
     cod_enabled: product.cod_override === true || product.cod_override === false ? product.cod_override : settings.cod_enabled,
     cod_fee: settings.cod_fee,
     online_payment_enabled: product.online_payment_override === false ? false : settings.online_payment_enabled,
-    images: resolvedImages,
+    images: productImages,
     variants: variants || [],
     reviews: reviews || [],
-    category_slugs: (productCategories || []).map((category) => category.slug).filter(Boolean),
+    category_slugs: categorySlugs,
   };
 });
 
@@ -130,16 +213,15 @@ export async function generateMetadata({ params }) {
   const p = await getProduct(slug);
   if (!p) return { title: 'Product | PinkBox' };
   const url = absoluteUrl('/products/' + encodeURIComponent(p.slug));
-  const title = p.seo_title || p.title + ' | ' + (p.website_name || 'PinkBox');
-  const description = buildProductMetaDescription(p);
+  const productKind = getProductSeoKind(p);
+  const title = buildCategoryProductSeoTitle(p, productKind);
+  const description = buildCategoryProductSeoDescription(p, productKind);
   const images = p.images.filter((image) => image.image_url).map((image) => image.image_url);
 
   return {
     title,
     description,
-    keywords: p.seo_keywords
-      ? p.seo_keywords.split(',').map((keyword) => keyword.trim()).filter(Boolean)
-      : undefined,
+    keywords: getCategoryProductKeywords(p, productKind),
     alternates: { canonical: '/products/' + encodeURIComponent(p.slug) },
     openGraph: { type: 'website', url, title, description, images },
     twitter: { card: 'summary_large_image', title, description, images },
@@ -160,7 +242,7 @@ export default async function ProductPage({ params }) {
   const p = {
     ...publicProduct,
     description: publicDescription || publicShortDescription,
-    seo_description: buildProductMetaDescription(publicProduct),
+    seo_description: buildCategoryProductSeoDescription(publicProduct, getProductSeoKind(publicProduct)),
   };
   const verifiedReviews = p.reviews.filter((review) => review.is_verified_purchase === true);
   const qualityProductComparisons = {
@@ -177,8 +259,6 @@ export default async function ProductPage({ params }) {
   const productCategorySlugs = Array.isArray(p.category_slugs) ? p.category_slugs : [];
   // This Extra Soft sanitary variant is active in the catalogue but has no category mapping yet.
   const isSanitaryProduct = productCategorySlugs.includes('sanitary-pads') || p.sku === 'MDH-028';
-  const isDiaperProduct = productCategorySlugs.includes('baby-diapers');
-  const showQualityHighlights = isSanitaryProduct || isDiaperProduct;
   const educationCategorySlugs = isSanitaryProduct && !productCategorySlugs.includes('sanitary-pads')
     ? [...productCategorySlugs, 'sanitary-pads']
     : productCategorySlugs;
@@ -264,29 +344,6 @@ export default async function ProductPage({ params }) {
                 </span>
                 <span>{averageRating.toFixed(1)} / 5 · {verifiedReviews.length} {verifiedReviews.length === 1 ? 'verified review' : 'verified reviews'}</span>
               </div>
-            )}
-            {showQualityHighlights && (
-              <section aria-label="PinkBox product information" className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
-                <p className="text-xs font-semibold tracking-widest text-primary uppercase">PinkBox product information</p>
-                <h2 className="mt-2 text-xl font-bold text-foreground">Check the details before choosing.</h2>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  Compare the variant-specific size, length where specified, pack count and listed product features. For exact materials, use directions and specifications, always check the pack supplied with your order.
-                </p>
-                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">Size and pack count</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Review the exact variant and quantity listed.</p>
-                  </div>
-                  <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">Product specifications</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Check the listed features and pack information.</p>
-                  </div>
-                  <div className="rounded-xl bg-background px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">Compare before ordering</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Review available options, price and stock.</p>
-                  </div>
-                </div>
-              </section>
             )}
             {qualityProductComparison && (
               <section aria-label="7 Soft XXL Cottony comparison" className="mb-6 rounded-2xl border border-border bg-card p-5">

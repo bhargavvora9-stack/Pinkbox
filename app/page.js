@@ -270,23 +270,17 @@ export async function generateMetadata() {
   const s = data?.settings || null;
   const legacyTitle = 'Sanitary Pads, Baby Diapers & Bags | PinkBox';
   const legacyDescription = 'Shop sanitary pads, baby diapers and bags at PinkBox. Explore tote bags, handbags and office bag designs together in one collection.';
-  const bagsAvailable = (data?.availableCategories || []).some((category) => category.slug === 'bags');
+  const improvedTitle = 'Sanitary Pads & Napkins Online | Baby Diapers | PinkBox';
+  const improvedDescription = 'Shop sanitary pads and napkins, plus 7 Soft baby diapers online at PinkBox. Compare sizes, pack counts and current prices, with delivery across India.';
   const storedTitle = String(s?.meta_title || '').trim();
   const storedDescription = String(s?.meta_description || '').trim();
-  const improvedTitle = bagsAvailable
-    ? 'Sanitary Pads, Baby Diapers & Bags Online | PinkBox'
-    : 'Sanitary Pads & Baby Diapers Online in India | PinkBox';
-  const improvedDescription = bagsAvailable
-    ? 'Shop sanitary pads, 7 Soft baby diapers and tote bags online at PinkBox. Compare pack sizes and current prices, with delivery across India.'
-    : 'Shop sanitary pads and 7 Soft baby diapers online at PinkBox. Compare pack sizes, current prices and availability, with delivery across India.';
-  const title = !storedTitle || storedTitle === legacyTitle ? improvedTitle : storedTitle;
-  const configuredDescription = !storedDescription || storedDescription === legacyDescription
-    ? improvedDescription
-    : storedDescription;
+  const title = !storedTitle || storedTitle === legacyTitle || /\b(bags?|tote|handbags?|office bags?)\b/i.test(storedTitle)
+    ? improvedTitle
+    : storedTitle;
   const description = limitMetaText(
-    !bagsAvailable && /\b(bags?|tote|handbags?|office bags?)\\b/i.test(configuredDescription)
-      ? 'Explore PinkBox sanitary pads and baby diapers with clear size and pack details. The Bags collection remains listed; availability is not confirmed.'
-      : configuredDescription,
+    !storedDescription || storedDescription === legacyDescription || /\b(bags?|tote|handbags?|office bags?)\b/i.test(storedDescription)
+      ? improvedDescription
+      : storedDescription,
     160,
   );
   return {

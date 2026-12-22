@@ -8,15 +8,16 @@ import { Fraunces, Manrope } from 'next/font/google';
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap' });
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
 
-const defaultTitle = 'Sanitary Pads & Baby Diapers Online | PinkBox';
-const defaultDescription = 'Shop sanitary pads, sanitary napkins, baby diapers and cotton tote bags online at PinkBox. Browse everyday essentials and bag designs across India.';
+const defaultTitle = 'Sanitary Pads & Napkins Online | Baby Diapers | PinkBox';
+const defaultDescription = 'Shop sanitary pads and napkins, plus 7 Soft baby diapers online at PinkBox. Compare sizes, pack counts, prices and availability across India.';
 const defaultKeywords = [
   'sanitary pads online',
   'sanitary napkins online',
   'baby diapers online',
   '320mm sanitary pads',
-  'cotton tote bags',
-  'personalized tote bags',
+  'baby diaper size guide',
+  'baby diaper size chart',
+  'odor control sanitary pads',
   'menstrual care products',
   'PinkBox',
 ];
