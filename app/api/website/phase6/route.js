@@ -5,11 +5,23 @@ const allowedTriggers=new Set(['order_created','order_confirmed','order_shipped'
 const allowedActions=new Set(['create_notification','update_order']);
 const orderTriggers=new Set(['order_created','order_confirmed','order_shipped','order_delivered']);
 const clean=(v,max=5000)=>typeof v==='string'?v.trim().slice(0,max):'';
-const getTrafficAnalytics=async(companyId)=>{
+const isDateOnly=(value)=>{
+ if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+ const parsed=new Date(value+'T00:00:00.000Z');
+ return !Number.isNaN(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
+};
+const getTrafficAnalytics=async(companyId,requestedStartDate,requestedEndDate)=>{
  const dateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'});
- const endDate=dateFormatter.format(new Date());
- const endDateStart=new Date(endDate+'T00:00:00+05:30');
- const startDate=dateFormatter.format(new Date(endDateStart.getTime()-29*86400000));
+ const today=dateFormatter.format(new Date());
+ const todayStart=new Date(today+'T00:00:00+05:30');
+ const defaultStart=dateFormatter.format(new Date(todayStart.getTime()-29*86400000));
+ let startDate=requestedStartDate||defaultStart;
+ let endDate=requestedEndDate||today;
+ if(requestedStartDate&&!requestedEndDate)endDate=requestedStartDate;
+ if(requestedEndDate&&!requestedStartDate)startDate=requestedEndDate;
+ if(!isDateOnly(startDate)||!isDateOnly(endDate))throw new Error('Select valid start and end dates.');
+ if(startDate>endDate)throw new Error('Start date must be on or before end date.');
+ if(endDate>today)throw new Error('Future dates are not available yet.');
  const admin=createAdminClient();
  const [summary,daily]=await Promise.all([
   admin.rpc('get_website_traffic_summary',{p_company_id:companyId,p_start_date:startDate,p_end_date:endDate}),
@@ -57,11 +69,11 @@ const getAnalytics=async(supabase,companyId)=>{
  };
 };
 export async function GET(request){
- const r=new URL(request.url).searchParams.get('resource'),ctx=await getWebsiteAdminContext(request);
+ const params=new URL(request.url).searchParams;\n const r=params.get('resource'),ctx=await getWebsiteAdminContext(request);
  if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
  const{supabase,companyId}=ctx;
  if(r==='traffic'){
-  try{return Response.json({data:await getTrafficAnalytics(companyId)});}catch(e){return jsonError(e.message,500);}
+  try{return Response.json({data:await getTrafficAnalytics(companyId,params.get('startDate'),params.get('endDate'))});}catch(e){return jsonError(e.message,400);}
  }
  if(r==='analytics'){
   try{return Response.json({data:await getAnalytics(supabase,companyId)});}catch(e){return jsonError(e.message,500);}
