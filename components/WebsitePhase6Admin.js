@@ -9,26 +9,60 @@ function Shell({title,icon:Icon,children,onRefresh}){return <div className="spac
 function Card({label,value}){return <div className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></div>}
 function Panel({title,children}){return <div className="rounded-2xl border bg-white p-5"><div className="mb-4 font-semibold">{title}</div>{children}</div>}
 function SummaryCards({stats}){const cards=[['Gross Order Value',money(stats.grossOrderValue)],['Net Sales',money(stats.sales)],['Valid Orders',stats.orders],...(Number.isFinite(Number(stats.testOrders))?[['Test Orders',stats.testOrders]]:[]),['AOV',money(stats.aov)],['Paid Sales',money(stats.paidSales)],['Outstanding',money(stats.outstandingSales)],['Discounts',money(stats.discounts)],['Shipping',money(stats.shipping)],['Tax',money(stats.tax)],['Customers',stats.customers],['Products',stats.products],['Low Stock',stats.lowStock],['Out of Stock',stats.outOfStock]];return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([k,v])=><Card key={k} label={k} value={v}/>)}</div>}
-function TrafficCards({traffic,daily=[],range,fromDate,toDate,onFromDateChange,onToDateChange,onApply,onReset,loading=false}) {
+function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[],sourceBreakdown=[],detailTruncated=false,preset='30d',fromDate,toDate,onPresetChange,onFromDateChange,onToDateChange,onApply,onReset,loading=false}) {
  const today=localDateValue(new Date());
- const items=[['Visits',traffic?.unique_visitors,'Unique visitors · selected dates'],['Page Views',traffic?.page_views,'Pages viewed · selected dates'],['Clicks',traffic?.clicks,'Link + button clicks · selected dates'],['Button Clicks',traffic?.button_clicks,'Buttons clicked · selected dates']];
- return <div className="space-y-4">
+ const items=[
+  ['Visits',traffic?.unique_visitors,'Unique visitors'],
+  ['Page Views',traffic?.page_views,'Total pages viewed'],
+  ['Clicks',traffic?.clicks,'All link + button clicks'],
+  ['Link Clicks',traffic?.link_clicks,'Links selected'],
+  ['Button Clicks',traffic?.button_clicks,'Buttons selected'],
+ ];
+ const exportClicks=()=>{
+  if(!clickBreakdown.length)return;
+  const columns=['date','page_path','target_label','target_path','click_type','clicks'];
+  const escape=value=>'"'+String(value??'').replaceAll('"','""')+'"';
+  const csv=[columns.map(escape).join(','),...clickBreakdown.map(row=>columns.map(key=>escape(row[key])).join(','))].join('\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const anchor=document.createElement('a');anchor.href=url;anchor.download='pinkbox-traffic-click-details.csv';anchor.click();URL.revokeObjectURL(url);
+ };
+ return <div className="space-y-5">
   <div className="rounded-2xl border bg-white p-5">
-   <div className="mb-4 flex items-center gap-2 font-semibold"><CalendarDays size={18}/>Select Traffic Date Range</div>
-   <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div><h2 className="flex items-center gap-2 font-semibold"><CalendarDays size={18}/>Website Traffic</h2><p className="mt-1 text-xs text-gray-500">Choose a quick range or set your own dates.</p></div>
+    <div className="flex flex-wrap gap-2">
+     {[['7d','7 Days'],['30d','30 Days'],['custom','Custom Date']].map(([value,label])=><button key={value} type="button" onClick={()=>onPresetChange(value)} disabled={loading} className={`rounded-xl border px-4 py-2 text-sm font-medium ${preset===value?'border-gray-900 bg-gray-900 text-white':'bg-white text-gray-700 hover:bg-gray-50'} disabled:opacity-50`}>{label}</button>)}
+    </div>
+   </div>
+   {preset==='custom'&&<div className="grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
     <label className="block text-sm font-medium">From Date<input aria-label="Traffic start date" type="date" value={fromDate} max={today} onChange={e=>onFromDateChange(e.target.value)} className="mt-1.5 block w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-gray-900"/></label>
     <label className="block text-sm font-medium">To Date<input aria-label="Traffic end date" type="date" value={toDate} min={fromDate||undefined} max={today} onChange={e=>onToDateChange(e.target.value)} className="mt-1.5 block w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-gray-900"/></label>
-    <button type="button" onClick={onApply} disabled={loading||!fromDate||!toDate||fromDate>toDate} className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{loading?'Loading…':'Apply'}</button>
-    <button type="button" onClick={onReset} disabled={loading} className="rounded-xl border px-4 py-2.5 text-sm font-medium disabled:opacity-50">Last 30 Days</button>
+    <button type="button" onClick={onApply} disabled={loading||!fromDate||!toDate||fromDate>toDate} className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{loading?'Loading…':'Apply Date Filter'}</button>
+   </div>}
+   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+    <span>Showing {range?.startDate||fromDate||'—'} to {range?.endDate||toDate||'—'}</span>
+    {preset!=='30d'&&<button type="button" onClick={onReset} disabled={loading} className="underline underline-offset-2">Reset to 30 Days</button>}
    </div>
-   <p className="mt-3 text-xs text-gray-500">Choose dates from the calendar, then select Apply to view that period.</p>
   </div>
-  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{items.map(([label,value,detail])=><div key={label} className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{Number(value||0).toLocaleString('en-IN')}</div><div className="mt-1 text-xs text-gray-500">{detail}</div></div>)}</div>
+  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{items.map(([label,value,detail])=><div key={label} className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{Number(value||0).toLocaleString('en-IN')}</div><div className="mt-1 text-xs text-gray-500">{detail}</div></div>)}</div>
   <div className="overflow-hidden rounded-2xl border bg-white">
-   <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5"><div><h2 className="font-semibold">Date-wise Website Traffic</h2><p className="mt-1 text-xs text-gray-500">{range?.startDate||fromDate||'—'} {range?.endDate?('to '+range.endDate):''}</p></div><span className="text-xs text-gray-500">{daily.length} days</span></div>
-   <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{['Date','Visits','Page Views','Clicks','Link Clicks','Button Clicks'].map(x=><th key={x} className="whitespace-nowrap px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{daily.map((day,i)=><tr key={day.report_date||i}><td className="whitespace-nowrap px-4 py-3 font-medium">{day.report_date||'—'}</td><td className="px-4 py-3">{Number(day.unique_visitors||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.page_views||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.link_clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.button_clicks||0).toLocaleString('en-IN')}</td></tr>)}{!daily.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No daily traffic recorded in this date range.</td></tr>}</tbody></table></div>
+   <div className="border-b p-5"><h3 className="font-semibold">Date-wise Traffic</h3><p className="mt-1 text-xs text-gray-500">Daily visits, page views and click counts.</p></div>
+   <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{['Date','Visits','Page Views','Clicks','Link Clicks','Button Clicks'].map(x=><th key={x} className="whitespace-nowrap px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{daily.map((day,i)=><tr key={day.report_date||i}><td className="whitespace-nowrap px-4 py-3 font-medium">{day.report_date||'—'}</td><td className="px-4 py-3">{Number(day.unique_visitors||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.page_views||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.link_clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.button_clicks||0).toLocaleString('en-IN')}</td></tr>)}{!daily.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No traffic recorded for this date range.</td></tr>}</tbody></table></div>
   </div>
- </div>
+  <div className="overflow-hidden rounded-2xl border bg-white">
+   <div className="border-b p-5"><h3 className="font-semibold">Page-wise Activity</h3><p className="mt-1 text-xs text-gray-500">Which PinkBox pages visitors opened and where clicks happened.</p></div>
+   <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{['Page','Unique Visitors','Page Views','Total Clicks','Link Clicks','Button Clicks'].map(x=><th key={x} className="whitespace-nowrap px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{pageBreakdown.map((page,i)=><tr key={page.page_path||i}><td className="max-w-[280px] break-all px-4 py-3 font-medium">{page.page_path}</td><td className="px-4 py-3">{page.unique_visitors}</td><td className="px-4 py-3">{page.page_views}</td><td className="px-4 py-3">{page.clicks}</td><td className="px-4 py-3">{page.link_clicks}</td><td className="px-4 py-3">{page.button_clicks}</td></tr>)}{!pageBreakdown.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No page activity recorded for this date range.</td></tr>}</tbody></table></div>
+  </div>
+  <div className="overflow-hidden rounded-2xl border bg-white">
+   <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5"><div><h3 className="font-semibold">Click Details</h3><p className="mt-1 text-xs text-gray-500">Date, page where the click happened, clicked item and destination.</p></div><button type="button" onClick={exportClicks} disabled={!clickBreakdown.length} className="rounded-xl border px-3 py-2 text-sm font-medium disabled:opacity-40">Export Click CSV</button></div>
+   <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{['Date','Page','Clicked Item','Destination','Click Type','Count'].map(x=><th key={x} className="whitespace-nowrap px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{clickBreakdown.map((click,i)=><tr key={[click.date,click.page_path,click.target_label,click.target_path,click.click_type,i].join('-')}><td className="whitespace-nowrap px-4 py-3">{click.date}</td><td className="max-w-[220px] break-all px-4 py-3">{click.page_path}</td><td className="max-w-[260px] px-4 py-3 font-medium">{click.target_label}</td><td className="max-w-[260px] break-all px-4 py-3 text-gray-600">{click.target_path}</td><td className="whitespace-nowrap px-4 py-3 capitalize">{click.click_type?.replace('_',' ')}</td><td className="px-4 py-3 font-semibold">{click.clicks}</td></tr>)}{!clickBreakdown.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No click details recorded for this date range.</td></tr>}</tbody></table></div>
+   {detailTruncated&&<p className="border-t px-5 py-3 text-xs text-amber-700">Click detail list is limited to the latest 10,000 events. The summary cards and daily traffic totals use the database aggregate.</p>}
+  </div>
+  <div className="overflow-hidden rounded-2xl border bg-white">
+   <div className="border-b p-5"><h3 className="font-semibold">Traffic Sources</h3><p className="mt-1 text-xs text-gray-500">Visitors and activity by source / medium.</p></div>
+   <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{['Source / Medium','Unique Visitors','Page Views','Clicks'].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{sourceBreakdown.map((source,i)=><tr key={source.source||i}><td className="px-4 py-3 font-medium">{source.source}</td><td className="px-4 py-3">{source.unique_visitors}</td><td className="px-4 py-3">{source.page_views}</td><td className="px-4 py-3">{source.clicks}</td></tr>)}{!sourceBreakdown.length&&<tr><td colSpan={4} className="p-8 text-center text-gray-500">No source data recorded for this date range.</td></tr>}</tbody></table></div>
+  </div>
+ </div>;
 }
 export function Phase6Analytics(){
  const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
