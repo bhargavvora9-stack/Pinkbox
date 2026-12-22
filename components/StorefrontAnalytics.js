@@ -39,11 +39,11 @@ function getTrafficIdentity(identityRef) {
     const sessionKey = 'pinkbox_session_id_v1';
     let visitorId = window.localStorage.getItem(visitorKey);
     let sessionId = window.sessionStorage.getItem(sessionKey);
-    if (!/^[0-9a-f-]{36}$/i.test(visitorId || '')) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId || '')) {
       visitorId = createTrafficUuid();
       if (visitorId) window.localStorage.setItem(visitorKey, visitorId);
     }
-    if (!/^[0-9a-f-]{36}$/i.test(sessionId || '')) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId || '')) {
       sessionId = createTrafficUuid();
       if (sessionId) window.sessionStorage.setItem(sessionKey, sessionId);
     }
