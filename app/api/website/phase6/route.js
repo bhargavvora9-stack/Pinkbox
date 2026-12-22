@@ -5,9 +5,56 @@ const allowedTriggers=new Set(['order_created','order_confirmed','order_shipped'
 const allowedActions=new Set(['create_notification','update_order']);
 const orderTriggers=new Set(['order_created','order_confirmed','order_shipped','order_delivered']);
 const clean=(v,max=5000)=>typeof v==='string'?v.trim().slice(0,max):'';
+const indiaDate=(value=new Date())=>{
+ const parts=new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'
+ }).formatToParts(value).filter(part=>part.type!=='literal');
+ const date=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+ return `${date.year}-${date.month}-${date.day}`;
+};
+const shiftDate=(value,days)=>{
+ const [year,month,day]=value.split('-').map(Number);
+ const date=new Date(Date.UTC(year,month-1,day+days));
+ return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}-${String(date.getUTCDate()).padStart(2,'0')}`;
+};
+const getTrafficAnalytics=async(companyId)=>{
+ const endDate=indiaDate();
+ const startDate=shiftDate(endDate,-29);
+ const admin=createAdminClient();
+ const args={p_company_id:companyId,p_start_date:startDate,p_end_date:endDate};
+ const [summary,daily]=await Promise.all([
+  admin.rpc('get_website_traffic_summary',args),
+  admin.rpc('get_website_traffic_daily',args)
+ ]);
+ if(summary.error||daily.error){
+  const error=summary.error||daily.error;
+  console.error('Website traffic analytics unavailable:',error.message);
+  return {available:false,range:'last_30_days',stats:{pageViews:0,uniqueVisitors:0,clicks:0,linkClicks:0,buttonClicks:0},daily:[]};
+ }
+ const row=Array.isArray(summary.data)?summary.data[0]||{}:{};
+ return {
+  available:true,range:'last_30_days',startDate,endDate,
+  stats:{
+   pageViews:Number(row.page_views||0),
+   uniqueVisitors:Number(row.unique_visitors||0),
+   clicks:Number(row.clicks||0),
+   linkClicks:Number(row.link_clicks||0),
+   buttonClicks:Number(row.button_clicks||0)
+  },
+  daily:(daily.data||[]).map(item=>({
+   date:item.report_date,
+   pageViews:Number(item.page_views||0),
+   uniqueVisitors:Number(item.unique_visitors||0),
+   clicks:Number(item.clicks||0),
+   linkClicks:Number(item.link_clicks||0),
+   buttonClicks:Number(item.button_clicks||0)
+  }))
+ };
+};
 const getAnalytics=async(supabase,companyId)=>{
  const{data,error}=await supabase.rpc('get_website_analytics',{p_company_id:companyId});
- if(error)throw new Error(error.message);return data||{};
+ if(error)throw new Error(error.message);
+ return {...(data||{}),traffic:await getTrafficAnalytics(companyId)};
 };
 export async function GET(request){
  const r=new URL(request.url).searchParams.get('resource'),ctx=await getWebsiteAdminContext(request);
