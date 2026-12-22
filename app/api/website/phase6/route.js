@@ -22,17 +22,72 @@ const getTrafficAnalytics=async(companyId,requestedStartDate,requestedEndDate)=>
  if(!isDateOnly(startDate)||!isDateOnly(endDate))throw new Error('Select valid start and end dates.');
  if(startDate>endDate)throw new Error('Start date must be on or before end date.');
  if(endDate>today)throw new Error('Future dates are not available yet.');
+ const rangeEndStart=new Date(endDate+'T00:00:00+05:30');
+ rangeEndStart.setDate(rangeEndStart.getDate()+1);
+ const exclusiveEndDate=dateFormatter.format(rangeEndStart);
+ const rangeStartIso=startDate+'T00:00:00+05:30';
+ const rangeEndIso=exclusiveEndDate+'T00:00:00+05:30';
  const admin=createAdminClient();
- const [summary,daily]=await Promise.all([
+ const [summary,daily,eventResult]=await Promise.all([
   admin.rpc('get_website_traffic_summary',{p_company_id:companyId,p_start_date:startDate,p_end_date:endDate}),
-  admin.rpc('get_website_traffic_daily',{p_company_id:companyId,p_start_date:startDate,p_end_date:endDate})
+  admin.rpc('get_website_traffic_daily',{p_company_id:companyId,p_start_date:startDate,p_end_date:endDate}),
+  admin.from('website_traffic_events')
+   .select('created_at,visitor_id,event_type,page_path,target_label,target_path,source,medium,referrer_host')
+   .eq('company_id',companyId)
+   .gte('created_at',rangeStartIso)
+   .lt('created_at',rangeEndIso)
+   .order('created_at',{ascending:false})
+   .limit(10000)
  ]);
- if(summary.error||daily.error)throw new Error((summary.error||daily.error).message);
+ if(summary.error||daily.error||eventResult.error)throw new Error((summary.error||daily.error||eventResult.error).message);
  const row=Array.isArray(summary.data)?summary.data[0]:summary.data;
+ const events=eventResult.data||[];
+ const pageMap=new Map();
+ const clickMap=new Map();
+ const sourceMap=new Map();
+ for(const event of events){
+  const eventDate=dateFormatter.format(new Date(event.created_at));
+  const pagePath=event.page_path||'/';
+  let page=pageMap.get(pagePath);
+  if(!page){
+   page={page_path:pagePath,page_views:0,uniqueVisitors:new Set(),clicks:0,link_clicks:0,button_clicks:0};
+   pageMap.set(pagePath,page);
+  }
+  page.uniqueVisitors.add(event.visitor_id);
+  if(event.event_type==='page_view')page.page_views+=1;
+  if(event.event_type==='link_click'||event.event_type==='button_click'){
+   page.clicks+=1;
+   if(event.event_type==='link_click')page.link_clicks+=1;
+   if(event.event_type==='button_click')page.button_clicks+=1;
+   const label=event.target_label||'(Unlabelled click)';
+   const targetPath=event.target_path||'(No destination)';
+   const clickKey=[eventDate,pagePath,event.event_type,label,targetPath].join('::');
+   let click=clickMap.get(clickKey);
+   if(!click){
+    click={date:eventDate,page_path:pagePath,click_type:event.event_type,target_label:label,target_path:targetPath,clicks:0};
+    clickMap.set(clickKey,click);
+   }
+   click.clicks+=1;
+  }
+  const source=(event.source||'direct')+' / '+(event.medium||'(none)');
+  let sourceRow=sourceMap.get(source);
+  if(!sourceRow){sourceRow={source,visits:0,page_views:0,clicks:0,uniqueVisitors:new Set()};sourceMap.set(source,sourceRow);}
+  sourceRow.uniqueVisitors.add(event.visitor_id);
+  if(event.event_type==='page_view'){sourceRow.visits+=1;sourceRow.page_views+=1;}
+  if(event.event_type==='link_click'||event.event_type==='button_click')sourceRow.clicks+=1;
+ }
+ const pageBreakdown=Array.from(pageMap.values()).map(({uniqueVisitors,...page})=>({...page,unique_visitors:uniqueVisitors.size})).sort((a,b)=>(b.page_views+b.clicks)-(a.page_views+a.clicks));
+ const clickBreakdown=Array.from(clickMap.values()).sort((a,b)=>b.date.localeCompare(a.date)||b.clicks-a.clicks||a.page_path.localeCompare(b.page_path));
+ const sourceBreakdown=Array.from(sourceMap.values()).map(({uniqueVisitors,...source})=>({...source,unique_visitors:uniqueVisitors.size})).sort((a,b)=>b.visits-a.visits);
  return {
   traffic:{page_views:0,unique_visitors:0,clicks:0,link_clicks:0,button_clicks:0,...(row||{})},
   trafficDaily:daily.data||[],
-  trafficRange:{startDate,endDate}
+  trafficRange:{startDate,endDate},
+  pageBreakdown,
+  clickBreakdown,
+  sourceBreakdown,
+  detailRows:events.length,
+  detailTruncated:events.length===10000
  };
 };
 const getAnalytics=async(supabase,companyId)=>{
