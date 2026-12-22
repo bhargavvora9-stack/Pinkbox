@@ -91,14 +91,21 @@ export function Phase6Analytics(){
   const failures=[trafficResult,analyticsResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
  };
- const handlePresetChange=next=>{
-  setPreset(next);
-  if(next==='custom')return;
-  const nextRange=getTrafficRangeForDays(next==='7d'?7:30);
-  setFromDate(nextRange.startDate);setToDate(nextRange.endDate);loadTraffic(nextRange.startDate,nextRange.endDate);
+ const handlePresetChange=days=>{
+  const nextRange=getTrafficRangeForDays(days);
+  setPreset(days+'d');
+  setFromDate(nextRange.startDate);setToDate(nextRange.endDate);
+  loadTraffic(nextRange.startDate,nextRange.endDate);
  };
- const applyCustomRange=()=>{setPreset('custom');loadTraffic(fromDate,toDate);};
- const resetTraffic=()=>handlePresetChange('30d');
+ const handleFromDateChange=value=>{
+  setPreset('custom');setFromDate(value);
+  if(value&&toDate&&value<=toDate)loadTraffic(value,toDate);
+ };
+ const handleToDateChange=value=>{
+  setPreset('custom');setToDate(value);
+  if(fromDate&&value&&fromDate<=value)loadTraffic(fromDate,value);
+ };
+ const resetTraffic=()=>handlePresetChange(30);
  useEffect(()=>{load()},[]);
  if(!d&&!traffic)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;
  return <Shell title="Analytics & Reports" icon={BarChart3} onRefresh={load}>
@@ -128,14 +135,21 @@ export function Phase6Reports(){
   const failures=[trafficResult,reportResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
  };
- const handlePresetChange=next=>{
-  setPreset(next);
-  if(next==='custom')return;
-  const nextRange=getTrafficRangeForDays(next==='7d'?7:30);
-  setFromDate(nextRange.startDate);setToDate(nextRange.endDate);loadTraffic(nextRange.startDate,nextRange.endDate);
+ const handlePresetChange=days=>{
+  const nextRange=getTrafficRangeForDays(days);
+  setPreset(days+'d');
+  setFromDate(nextRange.startDate);setToDate(nextRange.endDate);
+  loadTraffic(nextRange.startDate,nextRange.endDate);
  };
- const applyCustomRange=()=>{setPreset('custom');loadTraffic(fromDate,toDate);};
- const resetTraffic=()=>handlePresetChange('30d');
+ const handleFromDateChange=value=>{
+  setPreset('custom');setFromDate(value);
+  if(value&&toDate&&value<=toDate)loadTraffic(value,toDate);
+ };
+ const handleToDateChange=value=>{
+  setPreset('custom');setToDate(value);
+  if(fromDate&&value&&fromDate<=value)loadTraffic(fromDate,value);
+ };
+ const resetTraffic=()=>handlePresetChange(30);
  useEffect(()=>{load()},[]);
  const rows=d?.[type]||[],filtered=rows.filter(r=>JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
  const exportCsv=()=>{if(!rows.length)return;const keys=Object.keys(rows[0]);const esc=v=>`"${String(v??'').replaceAll('"','""')}"`;const csv=[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`pinkbox-${type}-report.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
