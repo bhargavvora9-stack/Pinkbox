@@ -184,6 +184,7 @@ export default function StorefrontAnalytics() {
       const label = cleanTrafficText(
         clicked.getAttribute('aria-label')
           || clicked.getAttribute('title')
+          || clicked.innerText
           || clicked.textContent
           || clicked.getAttribute('name')
           || '',
