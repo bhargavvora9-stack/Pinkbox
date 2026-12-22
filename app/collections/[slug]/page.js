@@ -19,10 +19,15 @@ async function getCollection(slug) {
   const { data: mappings } = await db.from('website_product_categories').select('product_id').eq('company_id',settings.company_id).eq('category_id',category.id);
   const ids = (mappings || []).map(x => x.product_id);
   const [productsResult, variantsResult, orderCounts, imagesResult, reviewsResult] = await Promise.all([
-    ids.length ? db.from('website_products')
-      .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,featured,is_active')
-      .eq('company_id',settings.company_id).in('id',ids).eq('is_active',true)
-      .or('sku.like.MDH-%,sku.like.BAG-%').gt('price',0).order('created_at',{ascending:false}) : Promise.resolve({data:[],error:null}),
+    ids.length ? (() => {
+      const query = db.from('website_products')
+        .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,featured,is_active')
+        .eq('company_id',settings.company_id).in('id',ids)
+        .gt('price',0).order('created_at',{ascending:false});
+      return category.slug === 'bags'
+        ? query.like('sku','BAG-%')
+        : query.eq('is_active',true).like('sku','MDH-%');
+    })() : Promise.resolve({data:[],error:null}),
     ids.length ? db.from('website_product_variants')
       .select('id,product_id,title,sku,price,compare_at_price,stock_quantity,image_url,is_active')
       .eq('company_id',settings.company_id).in('product_id',ids).eq('is_active',true) : Promise.resolve({data:[],error:null}),
@@ -39,8 +44,13 @@ async function getCollection(slug) {
   if (productsError) throw new Error(productsError.message);
   if (variantsError) throw new Error(variantsError.message);
   const sellableProductIds = new Set(filterAvailableProducts(products || [], variants || []).map((product) => product.id));
+  // Bag catalogue pages remain discoverable even when every design is temporarily inactive or out of stock.
+  // Product cards and purchase controls still display OOS and block checkout.
+  const collectionCatalogue = category.slug === 'bags'
+    ? (products || []).filter((product) => /^BAG-/i.test(product.sku || ''))
+    : filterAvailableProducts(products || [], variants || [], { includeOutOfStock: true });
   const availableProducts = sortProductsByWebsiteOrders(
-    filterAvailableProducts(products || [], variants || [], { includeOutOfStock: true }),
+    collectionCatalogue,
     orderCounts,
     sellableProductIds,
   );
@@ -127,7 +137,7 @@ export async function generateMetadata({params}) {
 }
 
 export default async function CollectionPage({params}) {
-  const {slug} = await params; const c = await getCollection(slug); if (!c || !c.products?.length) notFound();
+  const {slug} = await params; const c = await getCollection(slug); if (!c || (!c.products?.length && c.category.slug !== 'bags')) notFound();
   const isSanitary = c.category.slug === 'sanitary-pads';
   const isBabyDiapers = c.category.slug === 'baby-diapers';
   const isBags = c.category.slug === 'bags';
