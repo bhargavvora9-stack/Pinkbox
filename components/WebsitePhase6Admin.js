@@ -7,21 +7,22 @@ function Shell({title,icon:Icon,children,onRefresh}){return <div className="spac
 function Card({label,value}){return <div className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></div>}
 function Panel({title,children}){return <div className="rounded-2xl border bg-white p-5"><div className="mb-4 font-semibold">{title}</div>{children}</div>}
 function SummaryCards({stats}){const cards=[['Gross Order Value',money(stats.grossOrderValue)],['Net Sales',money(stats.sales)],['Valid Orders',stats.orders],...(Number.isFinite(Number(stats.testOrders))?[['Test Orders',stats.testOrders]]:[]),['AOV',money(stats.aov)],['Paid Sales',money(stats.paidSales)],['Outstanding',money(stats.outstandingSales)],['Discounts',money(stats.discounts)],['Shipping',money(stats.shipping)],['Tax',money(stats.tax)],['Customers',stats.customers],['Products',stats.products],['Low Stock',stats.lowStock],['Out of Stock',stats.outOfStock]];return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([k,v])=><Card key={k} label={k} value={v}/>)}</div>}
-function TrafficCards({traffic}) {
- const items=[
-  ['Visits',traffic?.unique_visitors,'Unique visitors · last 30 days'],
-  ['Page Views',traffic?.page_views,'Pages viewed · last 30 days'],
-  ['Clicks',traffic?.clicks,'Link + button clicks · last 30 days'],
-  ['Button Clicks',traffic?.button_clicks,'Buttons clicked · last 30 days'],
- ];
- return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{items.map(([label,value,detail])=><div key={label} className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{Number(value||0).toLocaleString('en-IN')}</div><div className="mt-1 text-xs text-gray-500">{detail}</div></div>)}</div>
+function TrafficCards({traffic,daily=[],range}) {
+ const items=[['Visits',traffic?.unique_visitors,'Unique visitors · last 30 days'],['Page Views',traffic?.page_views,'Pages viewed · last 30 days'],['Clicks',traffic?.clicks,'Link + button clicks · last 30 days'],['Button Clicks',traffic?.button_clicks,'Buttons clicked · last 30 days']];
+ return <div className="space-y-4">
+  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{items.map(([label,value,detail])=><div key={label} className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{Number(value||0).toLocaleString('en-IN')}</div><div className="mt-1 text-xs text-gray-500">{detail}</div></div>)}</div>
+  <div className="overflow-hidden rounded-2xl border bg-white">
+   <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5"><div><h2 className="font-semibold">Date-wise Website Traffic</h2><p className="mt-1 text-xs text-gray-500">Daily visits, page views and clicks · {range?.startDate||'Last 30 days'} {range?.endDate?('to '+range.endDate):''}</p></div><span className="text-xs text-gray-500">{daily.length} days</span></div>
+   <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{['Date','Visits','Page Views','Clicks','Link Clicks','Button Clicks'].map(x=><th key={x} className="whitespace-nowrap px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{daily.map((day,i)=><tr key={day.report_date||i}><td className="whitespace-nowrap px-4 py-3 font-medium">{day.report_date||'—'}</td><td className="px-4 py-3">{Number(day.unique_visitors||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.page_views||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.link_clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3">{Number(day.button_clicks||0).toLocaleString('en-IN')}</td></tr>)}{!daily.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No daily traffic recorded in this date range.</td></tr>}</tbody></table></div>
+  </div>
+ </div>
 }
 export function Phase6Analytics(){
- const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[err,setErr]=useState('');
+ const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[err,setErr]=useState('');
  const load=async()=>{
   setErr('');
   const [trafficResult,analyticsResult]=await Promise.allSettled([api('traffic'),api('analytics')]);
-  if(trafficResult.status==='fulfilled')setTraffic(trafficResult.value.traffic||null);
+  if(trafficResult.status==='fulfilled'){setTraffic(trafficResult.value.traffic||null);setTrafficDaily(trafficResult.value.trafficDaily||[]);setTrafficRange(trafficResult.value.trafficRange||null);}
   if(analyticsResult.status==='fulfilled')setD(analyticsResult.value);
   const failures=[trafficResult,analyticsResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
@@ -30,18 +31,18 @@ export function Phase6Analytics(){
  if(!d&&!traffic)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;
  return <Shell title="Analytics & Reports" icon={BarChart3} onRefresh={load}>
   {err&&<div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{err}</div>}
-  {traffic&&<TrafficCards traffic={traffic}/>}
+  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange}/>} 
   {d?.stats&&<SummaryCards stats={d.stats}/>}
   {!d?.stats&&<div className="rounded-xl border bg-white p-4 text-sm text-gray-600">Order analytics are temporarily unavailable. Website traffic above is loaded separately.</div>}
   {d?.stats&&<><div className="rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Net Sales, Paid Sales, AOV, Daily Sales and Top Products exclude test, cancelled, returned and refunded orders. Gross Order Value includes real orders only; test orders are shown separately.</div><div className="grid gap-5 lg:grid-cols-2"><Panel title="Daily Sales (last 90 days)">{(d.daily||[]).map(x=><div key={x.date} className="flex justify-between border-b py-2 text-sm"><span>{x.date}</span><b>{money(x.total)}</b></div>)}</Panel><Panel title="Top Products (valid orders)">{(d.topProducts||[]).map(x=><div key={x.product_id||x.product_name} className="flex justify-between border-b py-2 text-sm"><span>{x.product_name}</span><b>{x.quantity} · {money(x.sales)}</b></div>)}</Panel><Panel title="Order Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.orderStatus,null,2)}</pre></Panel><Panel title="Payment Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.paymentStatus,null,2)}</pre></Panel></div></>}
  </Shell>;
 }
 export function Phase6Reports(){
- const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState('');
+ const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState('');
  const load=async()=>{
   setErr('');
   const [trafficResult,reportResult]=await Promise.allSettled([api('traffic'),api('reports')]);
-  if(trafficResult.status==='fulfilled')setTraffic(trafficResult.value.traffic||null);
+  if(trafficResult.status==='fulfilled'){setTraffic(trafficResult.value.traffic||null);setTrafficDaily(trafficResult.value.trafficDaily||[]);setTrafficRange(trafficResult.value.trafficRange||null);}
   if(reportResult.status==='fulfilled')setD(reportResult.value);
   const failures=[trafficResult,reportResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
@@ -51,7 +52,7 @@ export function Phase6Reports(){
  const exportCsv=()=>{if(!rows.length)return;const keys=Object.keys(rows[0]);const esc=v=>`"${String(v??'').replaceAll('"','""')}"`;const csv=[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`pinkbox-${type}-report.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  return <Shell title="Reports" icon={BarChart3} onRefresh={load}>
   {err&&<div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{err}</div>}
-  {traffic&&<TrafficCards traffic={traffic}/>}
+  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange}/>} 
   {!traffic&&d?.summary?.traffic&&<TrafficCards traffic={d.summary.traffic}/>}
   {d?.summary?.stats&&<><SummaryCards stats={d.summary.stats}/><div className="mb-4 rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Reconciliation rule: report totals use the same real-order definition as Analytics and Dashboard. Test, cancelled, returned and refunded orders are excluded from sales and product totals. Test orders are counted separately.</div></>}
   <div><div className="mb-4 flex flex-wrap gap-3"><select value={type} onChange={e=>setType(e.target.value)} className="rounded-xl border bg-white px-3 py-2.5"><option value="orders">Orders</option><option value="items">Products / Sales</option><option value="products">Inventory</option></select><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search report…" className="min-w-[220px] flex-1 rounded-xl border bg-white px-3 py-2.5"/><button onClick={exportCsv} className="rounded-xl bg-gray-900 px-4 py-2.5 font-semibold text-white">Export CSV</button></div></div>
