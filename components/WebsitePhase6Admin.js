@@ -80,7 +80,7 @@ function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[]
    {detailTruncated&&<p className="border-t px-5 py-3 text-xs text-amber-700">Click detail list is limited to the latest 10,000 events. Summary cards and daily totals use database aggregates.</p>}
   </div>
   <div className="overflow-hidden rounded-2xl border bg-white">
-   <div className="border-b p-5"><h3 className="font-semibold">First-Party Traffic Sources</h3><p className="mt-1 text-xs text-gray-500">Visitors and activity recorded by PinkBox's first-party tracker.</p></div>
+   <div className="border-b p-5"><h3 className="font-semibold">First-Party Traffic Sources</h3><p className="mt-1 text-xs text-gray-500">Visitors and activity recorded by PinkBox&apos;s first-party tracker.</p></div>
    <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{['Source / Medium','Unique Visitors','Page Views','Clicks'].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y">{sourceBreakdown.map((source,i)=><tr key={source.source||i}><td className="px-4 py-3 font-medium">{source.source}</td><td className="px-4 py-3">{source.unique_visitors}</td><td className="px-4 py-3">{source.page_views}</td><td className="px-4 py-3">{source.clicks}</td></tr>)}{!sourceBreakdown.length&&<tr><td colSpan={4} className="p-8 text-center text-gray-500">No source data recorded for this date range.</td></tr>}</tbody></table></div>
   </div>
  </div>;
