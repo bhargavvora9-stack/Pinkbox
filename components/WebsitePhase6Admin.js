@@ -19,7 +19,7 @@ const buildTrafficRows=(start,end,source)=>{
  const rows=[],cursor=new Date(start+'T00:00:00Z'),stop=new Date(end+'T00:00:00Z');
  while(cursor<=stop&&rows.length<367){
   const key=cursor.toISOString().slice(0,10),item=map.get(key)||{};
-  rows.push({report_date:key,page_views:Number(item.page_views||0),unique_visitors:Number(item.unique_visitors||0),clicks:Number(item.clicks||0),link_clicks:Number(item.link_clicks||0),button_clicks:Number(item.button_clicks||0)});
+  rows.push({report_date:key,page_views:Number(item.page_views||0),unique_visitors:Number(item.unique_visitors||0),clicks:Number(item.clicks||0),link_clicks:Number(item.link_clicks||0),button_clicks:Number(item.button_clicks||0),ga4_outbound_clicks:Number(item.ga4_outbound_clicks||0)});
   cursor.setUTCDate(cursor.getUTCDate()+1);
  }
  return rows.reverse();
@@ -29,9 +29,9 @@ function Shell({title,icon:Icon,children,onRefresh}){return <div className="spac
 function Card({label,value}){return <div className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></div>}
 function Panel({title,children}){return <div className="rounded-2xl border bg-white p-5"><div className="mb-4 font-semibold">{title}</div>{children}</div>}
 function SummaryCards({stats}){const cards=[['Gross Order Value',money(stats.grossOrderValue)],['Net Sales',money(stats.sales)],['Valid Orders',stats.orders],...(Number.isFinite(Number(stats.testOrders))?[['Test Orders',stats.testOrders]]:[]),['AOV',money(stats.aov)],['Paid Sales',money(stats.paidSales)],['Outstanding',money(stats.outstandingSales)],['Discounts',money(stats.discounts)],['Shipping',money(stats.shipping)],['Tax',money(stats.tax)],['Customers',stats.customers],['Products',stats.products],['Low Stock',stats.lowStock],['Out of Stock',stats.outOfStock]];return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([k,v])=><Card key={k} label={k} value={v}/>)}</div>}
-function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[],sourceBreakdown=[],detailTruncated=false,fromDate,toDate,onFromDateChange,onToDateChange,onPresetChange,loading=false}) {
+function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[],sourceBreakdown=[],detailTruncated=false,ga4OutboundClicks=0,ga4ClickCoverage=null,fromDate,toDate,onFromDateChange,onToDateChange,onPresetChange,loading=false}) {
  const today=istDateValue();
- const items=[['Page Views',traffic?.page_views,'Total pages viewed'],['Unique Visitors',traffic?.unique_visitors,'Unique visitors'],['Total Clicks',traffic?.clicks,'Link + button clicks'],['Link Clicks',traffic?.link_clicks,'Links selected'],['Button Clicks',traffic?.button_clicks,'Buttons selected']];
+ const items=[['Page Views',traffic?.page_views,'Total pages viewed'],['Unique Visitors',traffic?.unique_visitors,'Unique visitors'],['Total Clicks',traffic?.clicks,'First-party links + buttons'],['Link Clicks',traffic?.link_clicks,'First-party links selected'],['Button Clicks',traffic?.button_clicks,'First-party buttons selected'],['GA4 Outbound Clicks',ga4OutboundClicks,'Historical Google Analytics links']];
  const dailyRows=buildTrafficRows(range?.startDate||fromDate,range?.endDate||toDate,daily);
  const maxViews=Math.max(1,...dailyRows.map(row=>Number(row.page_views||0)));
  const exportClicks=()=>{
@@ -53,13 +53,13 @@ function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[]
     </div>
    </div>
    <p className="text-xs text-gray-500">Showing {range?.startDate||fromDate} to {range?.endDate||toDate}</p>
-   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
     {items.map(([label,value,detail])=><div key={label} className="rounded-xl border border-gray-200 bg-gray-50 p-4"><div className="text-xs font-medium text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold tabular-nums text-gray-900">{loading?'…':Number(value||0).toLocaleString('en-IN')}</div><div className="mt-1 text-xs text-gray-500">{detail}</div></div>)}
    </div>
    <div className="rounded-xl border border-gray-200">
     <div className="border-b border-gray-200 px-4 py-3"><h3 className="font-semibold text-gray-900">Daily Website Activity</h3><p className="mt-1 text-xs text-gray-500">Page Views count page loads/navigation. Clicks count public website links and buttons.</p></div>
-    <div className="overflow-x-auto"><table className="min-w-[700px] w-full text-left text-sm">
-     <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500"><tr>{['Date','Page Views','Daily Visitors','Total Clicks','Link Clicks','Button Clicks'].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+    <div className="overflow-x-auto"><table className="min-w-[850px] w-full text-left text-sm">
+     <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500"><tr>{['Date','Page Views','Daily Visitors','Total Clicks','Link Clicks','Button Clicks','GA4 Outbound'].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
      <tbody className="divide-y divide-gray-100">
       {dailyRows.map((row,i)=><tr key={row.report_date||i} className="hover:bg-gray-50"><td className="whitespace-nowrap px-4 py-3 font-medium text-gray-800">{new Date((row.report_date||'')+'T00:00:00+05:30').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})}</td><td className="px-4 py-3 tabular-nums">{Number(row.page_views||0).toLocaleString('en-IN')}<div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-pink-500" style={{width:(Math.min(100,(Number(row.page_views||0)/maxViews)*100))+'%'}}/></div></td><td className="px-4 py-3 tabular-nums">{Number(row.unique_visitors||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums font-semibold">{Number(row.clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums">{Number(row.link_clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums">{Number(row.button_clicks||0).toLocaleString('en-IN')}</td></tr>)}
       {!loading&&!dailyRows.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No website activity in this date range.</td></tr>}
