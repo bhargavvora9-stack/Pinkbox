@@ -14,9 +14,96 @@ const PRODUCTION_HOST = (() => {
   }
 })();
 
+
+function createTrafficUuid() {
+  if (typeof window === 'undefined' || !window.crypto) return null;
+  if (typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, '0'));
+  return [
+    hex.slice(0, 4).join(''),
+    hex.slice(4, 6).join(''),
+    hex.slice(6, 8).join(''),
+    hex.slice(8, 10).join(''),
+    hex.slice(10, 16).join(''),
+  ].join('-');
+}
+
+function getTrafficIdentity(identityRef) {
+  if (identityRef.current) return identityRef.current;
+  try {
+    const visitorKey = 'pinkbox_visitor_id_v1';
+    const sessionKey = 'pinkbox_session_id_v1';
+    let visitorId = window.localStorage.getItem(visitorKey);
+    let sessionId = window.sessionStorage.getItem(sessionKey);
+    if (!/^[0-9a-f-]{36}$/i.test(visitorId || '')) {
+      visitorId = createTrafficUuid();
+      if (visitorId) window.localStorage.setItem(visitorKey, visitorId);
+    }
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId || '')) {
+      sessionId = createTrafficUuid();
+      if (sessionId) window.sessionStorage.setItem(sessionKey, sessionId);
+    }
+    if (!visitorId || !sessionId) return null;
+    identityRef.current = { visitorId, sessionId };
+    return identityRef.current;
+  } catch {
+    return null;
+  }
+}
+
+function cleanTrafficText(value, maxLength = 120) {
+  return String(value || '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+}
+
+function sendTrafficEvent(identityRef, eventType, pagePath, target = {}) {
+  const identity = getTrafficIdentity(identityRef);
+  if (!identity || typeof window === 'undefined') return;
+
+  let referrerHost = '';
+  try {
+    if (document.referrer) referrerHost = new URL(document.referrer).hostname.toLowerCase();
+  } catch {
+    referrerHost = '';
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const externalReferrer = referrerHost && referrerHost !== window.location.hostname.toLowerCase();
+  const source = cleanTrafficText(params.get('utm_source') || (externalReferrer ? referrerHost : 'direct'), 80)
+    .toLowerCase().replace(/[^a-z0-9_.-]/g, '') || 'direct';
+  const medium = cleanTrafficText(params.get('utm_medium') || (externalReferrer ? 'referral' : '(none)'), 80)
+    .toLowerCase().replace(/[^a-z0-9_.()-]/g, '') || '(none)';
+
+  fetch('/api/storefront/traffic', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    keepalive: true,
+    body: JSON.stringify({
+      visitor_id: identity.visitorId,
+      session_id: identity.sessionId,
+      event_type: eventType,
+      page_path: pagePath,
+      target_label: target.label || null,
+      target_path: target.path || null,
+      referrer_host: referrerHost || null,
+      source,
+      medium,
+    }),
+  }).catch(() => {});
+}
+
 export default function StorefrontAnalytics() {
   const pathname = usePathname();
   const previousPath = useRef(null);
+  const previousTrafficPath = useRef(null);
+  const trafficIdentity = useRef(null);
   const [ids, setIds] = useState(null);
   const isAdmin = pathname?.startsWith('/admin')
     || pathname?.startsWith('/website')
@@ -56,6 +143,64 @@ export default function StorefrontAnalytics() {
       previousPath.current = pathname;
     }
   }, [isAdmin, isProductionHost, ids?.ga4, pathname]);
+
+
+  useEffect(() => {
+    if (isAdmin || !isProductionHost || !pathname) {
+      previousTrafficPath.current = null;
+      return;
+    }
+    if (previousTrafficPath.current === pathname) return;
+    previousTrafficPath.current = pathname;
+    sendTrafficEvent(trafficIdentity, 'page_view', pathname);
+  }, [isAdmin, isProductionHost, pathname]);
+
+  useEffect(() => {
+    if (isAdmin || !isProductionHost) return;
+
+    const handleDocumentClick = (event) => {
+      const clicked = event.target instanceof Element
+        ? event.target.closest('a[href],button,[role="button"],input[type="submit"],input[type="button"]')
+        : null;
+      if (!clicked || clicked.disabled || clicked.getAttribute('aria-disabled') === 'true') return;
+      if (clicked.closest('[data-traffic-ignore="true"]')) return;
+
+      const isLink = clicked.tagName === 'A' && clicked.getAttribute('role') !== 'button';
+      let targetPath = null;
+      const href = clicked.getAttribute('href');
+      if (href) {
+        try {
+          const url = new URL(href, window.location.origin);
+          if (url.protocol === 'http:' || url.protocol === 'https:') {
+            targetPath = url.origin === window.location.origin
+              ? url.pathname
+              : url.hostname + url.pathname;
+          }
+        } catch {
+          targetPath = null;
+        }
+      }
+
+      const label = cleanTrafficText(
+        clicked.getAttribute('aria-label')
+          || clicked.getAttribute('title')
+          || clicked.textContent
+          || clicked.getAttribute('name')
+          || '',
+        120,
+      );
+
+      sendTrafficEvent(
+        trafficIdentity,
+        isLink ? 'link_click' : 'button_click',
+        pathname || '/',
+        { label, path: targetPath ? cleanTrafficText(targetPath, 500) : null },
+      );
+    };
+
+    document.addEventListener('click', handleDocumentClick, true);
+    return () => document.removeEventListener('click', handleDocumentClick, true);
+  }, [isAdmin, isProductionHost, pathname]);
 
   if (isAdmin || !isProductionHost || !ids || (!ids.ga4 && !ids.pixel)) return null;
 
