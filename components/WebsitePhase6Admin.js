@@ -7,7 +7,94 @@ function Shell({title,icon:Icon,children,onRefresh}){return <div className="spac
 function Card({label,value}){return <div className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></div>}
 function Panel({title,children}){return <div className="rounded-2xl border bg-white p-5"><div className="mb-4 font-semibold">{title}</div>{children}</div>}
 function SummaryCards({stats}){const cards=[['Gross Order Value',money(stats.grossOrderValue)],['Net Sales',money(stats.sales)],['Valid Orders',stats.orders],...(Number.isFinite(Number(stats.testOrders))?[['Test Orders',stats.testOrders]]:[]),['AOV',money(stats.aov)],['Paid Sales',money(stats.paidSales)],['Outstanding',money(stats.outstandingSales)],['Discounts',money(stats.discounts)],['Shipping',money(stats.shipping)],['Tax',money(stats.tax)],['Customers',stats.customers],['Products',stats.products],['Low Stock',stats.lowStock],['Out of Stock',stats.outOfStock]];return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([k,v])=><Card key={k} label={k} value={v}/>)}</div>}
-export function Phase6Analytics(){const[d,setD]=useState(null),[err,setErr]=useState('');const load=()=>api('analytics').then(setD).catch(e=>setErr(e.message));useEffect(()=>{load()},[]);if(!d)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;return <Shell title="Analytics & Reports" icon={BarChart3} onRefresh={load}>{err&&<div className="rounded-xl bg-red-50 p-4 text-red-700">{err}</div>}<SummaryCards stats={d.stats}/><div className="rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Net Sales, Paid Sales, AOV, Daily Sales and Top Products exclude test, cancelled, returned and refunded orders. Gross Order Value includes real orders only; test orders are shown separately.</div><div className="grid gap-5 lg:grid-cols-2"><Panel title="Daily Sales (last 90 days)">{d.daily.map(x=><div key={x.date} className="flex justify-between border-b py-2 text-sm"><span>{x.date}</span><b>{money(x.total)}</b></div>)}</Panel><Panel title="Top Products (valid orders)">{d.topProducts.map(x=><div key={x.product_id||x.product_name} className="flex justify-between border-b py-2 text-sm"><span>{x.product_name}</span><b>{x.quantity} · {money(x.sales)}</b></div>)}</Panel><Panel title="Order Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.orderStatus,null,2)}</pre></Panel><Panel title="Payment Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.paymentStatus,null,2)}</pre></Panel></div></Shell>}
+
+function istDateValue(date=new Date()){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+ const part=type=>parts.find(item=>item.type===type)?.value||'';
+ return `${part('year')}-${part('month')}-${part('day')}`;
+}
+function shiftIsoDate(value,days){
+ const [year,month,day]=value.split('-').map(Number);
+ return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10);
+}
+function buildTrafficRows(start,end,source){
+ if(!start||!end||start>end)return [];
+ const map=new Map((source||[]).map(row=>[String(row.report_date).slice(0,10),row]));
+ const rows=[],cursor=new Date(start+'T00:00:00Z'),stop=new Date(end+'T00:00:00Z');
+ while(cursor<=stop&&rows.length<367){
+  const key=cursor.toISOString().slice(0,10),item=map.get(key)||{};
+  rows.push({report_date:key,page_views:Number(item.page_views||0),unique_visitors:Number(item.unique_visitors||0),clicks:Number(item.clicks||0),link_clicks:Number(item.link_clicks||0),button_clicks:Number(item.button_clicks||0)});
+  cursor.setUTCDate(cursor.getUTCDate()+1);
+ }
+ return rows.reverse();
+}
+
+export function Phase6Analytics(){
+ const today=istDateValue();
+ const [d,setD]=useState(null),[err,setErr]=useState('');
+ const [traffic,setTraffic]=useState(null),[trafficError,setTrafficError]=useState(''),[trafficLoading,setTrafficLoading]=useState(true);
+ const [dateRange,setDateRange]=useState({start:shiftIsoDate(today,-29),end:today});
+ const load=()=>api('analytics').then(setD).catch(e=>setErr(e.message));
+ const loadTraffic=async(range=dateRange)=>{
+  setTrafficLoading(true);setTrafficError('');
+  try{
+   const params=new URLSearchParams({resource:'traffic',start:range.start,end:range.end});
+   const response=await fetch('/api/website/phase6?'+params.toString(),{cache:'no-store'}),result=await response.json();
+   if(!response.ok)throw new Error(result.error||'Unable to load website traffic.');
+   setTraffic(result.data||{daily:[],totals:{}});
+  }catch(error){setTraffic(null);setTrafficError(error.message||'Unable to load website traffic.')}
+  finally{setTrafficLoading(false)}
+ };
+ useEffect(()=>{load()},[]);
+ useEffect(()=>{loadTraffic(dateRange)},[dateRange.start,dateRange.end]);
+ const refresh=()=>{load();loadTraffic(dateRange)};
+ if(!d)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;
+ const totals=traffic?.totals||{},rows=buildTrafficRows(dateRange.start,dateRange.end,traffic?.daily||[]);
+ const maxViews=Math.max(1,...rows.map(row=>row.page_views));
+ const setPreset=days=>{const end=istDateValue();setDateRange({start:shiftIsoDate(end,-(days-1)),end})};
+ const formatDate=value=>new Date(value+'T00:00:00+05:30').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'});
+ return <Shell title="Analytics & Reports" icon={BarChart3} onRefresh={refresh}>
+  {err&&<div className="rounded-xl bg-red-50 p-4 text-red-700">{err}</div>}
+  <SummaryCards stats={d.stats}/>
+  <div className="rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Net Sales, Paid Sales, AOV, Daily Sales and Top Products exclude test, cancelled, returned and refunded orders. Gross Order Value includes real orders only; test orders are shown separately.</div>
+  <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+   <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div><h2 className="text-lg font-semibold text-gray-900">Website Traffic &amp; Clicks</h2><p className="mt-1 text-sm text-gray-500">Public PinkBox website activity, grouped by India date (IST).</p></div>
+    <div className="flex flex-wrap items-end gap-2">
+     <label className="text-xs font-medium text-gray-600">From<input type="date" value={dateRange.start} max={dateRange.end} onChange={event=>setDateRange(current=>({...current,start:event.target.value}))} className="mt-1 block rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900"/></label>
+     <label className="text-xs font-medium text-gray-600">To<input type="date" value={dateRange.end} min={dateRange.start} max={today} onChange={event=>setDateRange(current=>({...current,end:event.target.value}))} className="mt-1 block rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900"/></label>
+     <div className="flex gap-1 rounded-lg bg-gray-100 p-1">{[7,30,90].map(days=><button key={days} type="button" onClick={()=>setPreset(days)} className="rounded-md px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-white">{days}D</button>)}</div>
+    </div>
+   </div>
+   {trafficError&&<div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{trafficError}</div>}
+   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    {[
+     ['Page Views',totals.page_views],['Unique Visitors',totals.unique_visitors],['Total Clicks',totals.clicks],['Link Clicks',totals.link_clicks],['Button Clicks',totals.button_clicks]
+    ].map(([label,value])=><div key={label} className="rounded-xl border border-gray-200 bg-gray-50 p-4"><div className="text-xs font-medium text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold tabular-nums text-gray-900">{trafficLoading?'…':Number(value||0).toLocaleString('en-IN')}</div></div>)}
+   </div>
+   <div className="rounded-xl border border-gray-200">
+    <div className="border-b border-gray-200 px-4 py-3"><h3 className="font-semibold text-gray-900">Daily Website Activity</h3><p className="mt-1 text-xs text-gray-500">Page Views count page loads/navigation. Clicks count public website links and buttons.</p></div>
+    <div className="overflow-x-auto">
+     <table className="min-w-[700px] w-full text-left text-sm">
+      <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Page Views</th><th className="px-4 py-3">Unique Visitors</th><th className="px-4 py-3">Total Clicks</th><th className="px-4 py-3">Link Clicks</th><th className="px-4 py-3">Button Clicks</th></tr></thead>
+      <tbody className="divide-y divide-gray-100">
+       {trafficLoading?<tr><td colSpan="6" className="p-8 text-center text-gray-500">Loading website activity…</td></tr>:rows.map(row=><tr key={row.report_date} className="hover:bg-gray-50"><td className="whitespace-nowrap px-4 py-3 font-medium text-gray-800">{formatDate(row.report_date)}</td><td className="px-4 py-3 tabular-nums">{row.page_views.toLocaleString('en-IN')}<div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-pink-500" style={{width:`${Math.min(100,(row.page_views/maxViews)*100)}%`}}/></div></td><td className="px-4 py-3 tabular-nums">{row.unique_visitors.toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums font-semibold">{row.clicks.toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums">{row.link_clicks.toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums">{row.button_clicks.toLocaleString('en-IN')}</td></tr>)}
+       {!trafficLoading&&!trafficError&&!rows.length&&<tr><td colSpan="6" className="p-8 text-center text-gray-500">No website activity in this date range.</td></tr>}
+      </tbody>
+     </table>
+    </div>
+   </div>
+   <p className="text-xs text-gray-500">Only public storefront pages are tracked. Admin/account pages and Preview deployments are excluded. Anonymous random visitor IDs are used; names, phone numbers and IP addresses are not stored.</p>
+  </section>
+  <div className="grid gap-5 lg:grid-cols-2">
+   <Panel title="Daily Sales (last 90 days)">{d.daily.map(x=><div key={x.date} className="flex justify-between border-b py-2 text-sm"><span>{x.date}</span><b>{money(x.total)}</b></div>)}</Panel>
+   <Panel title="Top Products (valid orders)">{d.topProducts.map(x=><div key={x.product_id||x.product_name} className="flex justify-between border-b py-2 text-sm"><span>{x.product_name}</span><b>{x.quantity} · {money(x.sales)}</b></div>)}</Panel>
+   <Panel title="Order Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.orderStatus,null,2)}</pre></Panel>
+   <Panel title="Payment Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.paymentStatus,null,2)}</pre></Panel>
+  </div>
+ </Shell>;
+}
+
 export function Phase6Reports(){const[d,setD]=useState(null),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState('');const load=()=>api('reports').then(setD).catch(e=>setErr(e.message));useEffect(load,[]);const rows=d?.[type]||[],filtered=rows.filter(r=>JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));const exportCsv=()=>{if(!rows.length)return;const keys=Object.keys(rows[0]);const esc=v=>`"${String(v??'').replaceAll('"','""')}"`;const csv=[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`pinkbox-${type}-report.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};return <Shell title="Reports" icon={BarChart3} onRefresh={load}>{err&&<div className="rounded-xl bg-red-50 p-4 text-red-700">{err}</div>}{d?.summary?.stats&&<><SummaryCards stats={d.summary.stats}/><div className="mb-4 rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Reconciliation rule: report totals use the same real-order definition as Analytics and Dashboard. Test, cancelled, returned and refunded orders are excluded from sales and product totals. Test orders are counted separately.</div></>}<div><div className="mb-4 flex flex-wrap gap-3"><select value={type} onChange={e=>setType(e.target.value)} className="rounded-xl border bg-white px-3 py-2.5"><option value="orders">Orders</option><option value="items">Products / Sales</option><option value="products">Inventory</option></select><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search report…" className="min-w-[220px] flex-1 rounded-xl border bg-white px-3 py-2.5"/><button onClick={exportCsv} className="rounded-xl bg-gray-900 px-4 py-2.5 font-semibold text-white">Export CSV</button></div></div><div className="overflow-x-auto rounded-2xl border bg-white"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{rows[0]&&Object.keys(rows[0]).slice(0,8).map(k=><th key={k} className="px-4 py-3">{k}</th>)}</tr></thead><tbody className="divide-y">{filtered.slice(0,500).map((r,i)=><tr key={r.id||i}>{Object.keys(rows[0]||{}).slice(0,8).map(k=><td key={k} className="max-w-[320px] truncate px-4 py-3">{typeof r[k]==='object'?JSON.stringify(r[k]):String(r[k]??'')}</td>)}</tr>)}</tbody></table>{!filtered.length&&<div className="p-10 text-center text-gray-500">No records.</div>}</div></Shell>}
 const permKeys=['view','create','update','delete'];
 const roleModuleGroups=[

@@ -16,6 +16,31 @@ export async function GET(request){
  if(r==='analytics'){
   try{return Response.json({data:await getAnalytics(supabase,companyId)});}catch(e){return jsonError(e.message,500);}
  }
+
+ if(r==='traffic'){
+  const params=new URL(request.url).searchParams,start=params.get('start')||'',end=params.get('end')||'';
+  const validDate=value=>{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value};
+  if(!validDate(start)||!validDate(end)||start>end)return jsonError('Choose a valid date range.',400);
+  const days=(Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000;
+  if(days>365)return jsonError('Select a date range of 366 days or less.',400);
+  try{
+   const admin=createAdminClient();
+   const{data,error}=await admin.rpc('get_website_traffic_daily',{p_company_id:companyId,p_start_date:start,p_end_date:end});
+   if(error)throw error;
+   const daily=Array.isArray(data)?data:[];
+   const totals=daily.reduce((sum,row)=>({
+    page_views:sum.page_views+Number(row.page_views||0),
+    unique_visitors:sum.unique_visitors+Number(row.unique_visitors||0),
+    clicks:sum.clicks+Number(row.clicks||0),
+    link_clicks:sum.link_clicks+Number(row.link_clicks||0),
+    button_clicks:sum.button_clicks+Number(row.button_clicks||0)
+   }),{page_views:0,unique_visitors:0,clicks:0,link_clicks:0,button_clicks:0});
+   return Response.json({data:{start,end,daily,totals}});
+  }catch(error){
+   console.error('Website traffic report failed:',error.message);
+   return jsonError('Website traffic data is not set up yet. Apply the traffic analytics database migration first.',503);
+  }
+ }
  if(r==='reports'){
   const summary=await getAnalytics(supabase,companyId).catch(e=>null);
   const testFlagProbe=await supabase.from('website_orders').select('is_test').eq('company_id',companyId).limit(1);
