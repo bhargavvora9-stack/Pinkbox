@@ -8,7 +8,7 @@ import ProductEducationCards from '@/components/ProductEducationCards';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import { Star } from 'lucide-react';
 import { cache } from 'react';
-import { absoluteUrl, safeJsonLd, buildProductMetaDescription, sanitizePublicProductText } from '@/lib/seo';
+import { absoluteUrl, limitMetaText, safeJsonLd, buildProductMetaDescription, sanitizePublicProductText } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -17,6 +17,83 @@ export const revalidate = 0;
 const LEGACY_PRODUCT_SLUGS = {
   e: 'maxi-care-3x-320mm-sanitary-pads',
 };
+
+
+function getProductSeoKind(product) {
+  const categories = Array.isArray(product?.category_slugs) ? product.category_slugs : [];
+  if (categories.includes('baby-diapers')) return 'baby-diaper';
+  if (categories.includes('sanitary-pads') || product?.sku === 'MDH-028') return 'sanitary-pad';
+  return null;
+}
+
+function escapeRegExp(value) {
+  return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\
+const getProduct = cache(async function getProduct(slug) {');
+}
+
+function getProductSeoDetails(product) {
+  const title = sanitizePublicProductText(product?.title || '');
+  const brand = sanitizePublicProductText(product?.brand || '');
+  const size = title.match(/\\b(XXXL|XXL|XL|L|M|S)\\b/i)?.[1]?.toUpperCase() || '';
+  const pack = title.match(/(\\d+(?:\\s*\\+\\s*\\d+)?)\\s*(?:pcs?|pieces)\\b/i)?.[1]?.replace(/\\s+/g, '') || '';
+  let model = title;
+  if (brand) model = model.replace(new RegExp(escapeRegExp(brand), 'ig'), ' ');
+  model = model
+    .replace(/\\b(XXXL|XXL|XL|L|M|S)\\b/ig, ' ')
+    .replace(/\\d+(?:\\s*\\+\\s*\\d+)?\\s*(?:pcs?|pieces)\\b/ig, ' ')
+    .replace(/\\b(?:baby\\s+diapers?|diapers?|diaper|sanitary\\s+napkins?|sanitary\\s+pads?|pads?|pack|size)\\b/ig, ' ')
+    .replace(/[()|,–—-]+/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+  return { brand, model, size, pack };
+}
+
+function buildCategoryProductSeoTitle(product, kind) {
+  if (!kind) return product?.seo_title || `${product?.title || 'Product'} | ${product?.website_name || 'PinkBox'}`;
+  const { brand, model, size, pack } = getProductSeoDetails(product);
+  const productType = kind === 'baby-diaper' ? 'Baby Diapers' : 'Sanitary Pads';
+  const name = [brand, model, productType].filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim();
+  const variant = [size, pack ? `${pack} Pcs` : ''].filter(Boolean).join(' ');
+  return limitMetaText(`${name}${variant ? `, ${variant}` : ''} | PinkBox`, 60);
+}
+
+function buildCategoryProductSeoDescription(product, kind) {
+  if (!kind) return buildProductMetaDescription(product);
+  const { brand, model, size, pack } = getProductSeoDetails(product);
+  const productType = kind === 'baby-diaper' ? 'baby diapers' : 'sanitary pads';
+  const productName = [brand, model].filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim() || product?.title || 'Product';
+  const details = [
+    size ? `Size ${size}.` : '',
+    pack ? `Pack ${pack} Pcs.` : '',
+  ].filter(Boolean).join(' ');
+  const price = Number(product?.price);
+  const priceText = Number.isFinite(price) && price > 0 ? `Current price ₹${price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}.` : '';
+  return limitMetaText(`Shop ${productName} ${productType} online at PinkBox. ${details} ${priceText} Delivery across India.`, 160);
+}
+
+function buildCategoryProductImageAlt(product, kind) {
+  const { brand, model, size, pack } = getProductSeoDetails(product);
+  const type = kind === 'baby-diaper' ? 'baby diapers' : 'sanitary pads';
+  const name = [brand, model, type].filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim();
+  const variant = [size ? `size ${size}` : '', pack ? `pack of ${pack} pieces` : ''].filter(Boolean).join(', ');
+  return `${name || product?.title || 'Product'}${variant ? `, ${variant}` : ''}`;
+}
+
+function getCategoryProductKeywords(product, kind) {
+  if (!kind) return product?.seo_keywords
+    ? product.seo_keywords.split(',').map((keyword) => keyword.trim()).filter(Boolean)
+    : undefined;
+  const { brand, model, size, pack } = getProductSeoDetails(product);
+  const type = kind === 'baby-diaper' ? 'baby diapers' : 'sanitary pads';
+  const specific = [
+    brand ? `${brand} ${type}` : '',
+    model ? `${brand ? `${brand} ` : ''}${model} ${type}` : '',
+    size ? `${type} size ${size}` : '',
+    pack ? `${type} ${pack} pieces` : '',
+    kind === 'baby-diaper' ? 'disposable baby diapers online' : 'sanitary napkins online',
+  ];
+  return [...new Set(specific.map((item) => item.trim()).filter(Boolean))].slice(0, 6);
+}
 
 const getProduct = cache(async function getProduct(slug) {
   const db = createAdminClient();
@@ -100,6 +177,18 @@ const getProduct = cache(async function getProduct(slug) {
         is_primary: true,
         sort_order: 0,
       }];
+  const categorySlugs = (productCategories || []).map((category) => category.slug).filter(Boolean);
+  const productKind = getProductSeoKind({ ...product, category_slugs: categorySlugs });
+  const productImages = resolvedImages.map((image) => {
+    const existingAlt = sanitizePublicProductText(image.alt_text || '');
+    const genericAlt = existingAlt.toLowerCase() === String(product.title || '').toLowerCase();
+    return {
+      ...image,
+      alt_text: productKind && (!existingAlt || genericAlt)
+        ? buildCategoryProductImageAlt(product, productKind)
+        : (existingAlt || product.title),
+    };
+  });
 
   return {
     ...product,
@@ -118,10 +207,10 @@ const getProduct = cache(async function getProduct(slug) {
     cod_enabled: product.cod_override === true || product.cod_override === false ? product.cod_override : settings.cod_enabled,
     cod_fee: settings.cod_fee,
     online_payment_enabled: product.online_payment_override === false ? false : settings.online_payment_enabled,
-    images: resolvedImages,
+    images: productImages,
     variants: variants || [],
     reviews: reviews || [],
-    category_slugs: (productCategories || []).map((category) => category.slug).filter(Boolean),
+    category_slugs: categorySlugs,
   };
 });
 
@@ -130,16 +219,15 @@ export async function generateMetadata({ params }) {
   const p = await getProduct(slug);
   if (!p) return { title: 'Product | PinkBox' };
   const url = absoluteUrl('/products/' + encodeURIComponent(p.slug));
-  const title = p.seo_title || p.title + ' | ' + (p.website_name || 'PinkBox');
-  const description = buildProductMetaDescription(p);
+  const productKind = getProductSeoKind(p);
+  const title = buildCategoryProductSeoTitle(p, productKind);
+  const description = buildCategoryProductSeoDescription(p, productKind);
   const images = p.images.filter((image) => image.image_url).map((image) => image.image_url);
 
   return {
     title,
     description,
-    keywords: p.seo_keywords
-      ? p.seo_keywords.split(',').map((keyword) => keyword.trim()).filter(Boolean)
-      : undefined,
+    keywords: getCategoryProductKeywords(p, productKind),
     alternates: { canonical: '/products/' + encodeURIComponent(p.slug) },
     openGraph: { type: 'website', url, title, description, images },
     twitter: { card: 'summary_large_image', title, description, images },
@@ -160,7 +248,7 @@ export default async function ProductPage({ params }) {
   const p = {
     ...publicProduct,
     description: publicDescription || publicShortDescription,
-    seo_description: buildProductMetaDescription(publicProduct),
+    seo_description: buildCategoryProductSeoDescription(publicProduct, getProductSeoKind(publicProduct)),
   };
   const verifiedReviews = p.reviews.filter((review) => review.is_verified_purchase === true);
   const qualityProductComparisons = {
