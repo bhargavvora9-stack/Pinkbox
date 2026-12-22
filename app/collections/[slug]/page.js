@@ -22,7 +22,7 @@ async function getCollection(slug) {
     ids.length ? db.from('website_products')
       .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,featured,is_active')
       .eq('company_id',settings.company_id).in('id',ids).eq('is_active',true)
-      .or('sku.like.MDH-%,sku.like.BAG-%').gt('price',0).order('created_at',{ascending:false}) : Promise.resolve({data:[],error:null}),
+      .like('sku', 'MDH-%').gt('price',0).order('created_at',{ascending:false}) : Promise.resolve({data:[],error:null}),
     ids.length ? db.from('website_product_variants')
       .select('id,product_id,title,sku,price,compare_at_price,stock_quantity,image_url,is_active')
       .eq('company_id',settings.company_id).in('product_id',ids).eq('is_active',true) : Promise.resolve({data:[],error:null}),
@@ -104,6 +104,9 @@ async function getCollection(slug) {
 export async function generateMetadata({params}) {
   const {slug} = await params; const c = await getCollection(slug);
   if (!c) return { title: 'Collection | PinkBox' };
+  if (c.category.slug === 'bags') {
+    return { title: 'Collection unavailable | PinkBox', robots: { index: false, follow: false } };
+  }
   const isSanitary = c.category.slug === 'sanitary-pads';
   const isBabyDiapers = c.category.slug === 'baby-diapers';
   const isBags = c.category.slug === 'bags';
@@ -140,7 +143,7 @@ export async function generateMetadata({params}) {
 }
 
 export default async function CollectionPage({params}) {
-  const {slug} = await params; const c = await getCollection(slug); if (!c || (!c.products?.length && c.category.slug !== 'bags')) notFound();
+  const {slug} = await params; const c = await getCollection(slug); if (!c || c.category.slug === 'bags' || !c.products?.length) notFound();
   const isSanitary = c.category.slug === 'sanitary-pads';
   const isBabyDiapers = c.category.slug === 'baby-diapers';
   const isBags = c.category.slug === 'bags';
@@ -204,7 +207,7 @@ export default async function CollectionPage({params}) {
   <main className="min-h-screen bg-white text-[#171717]">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionSchema) }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(crumbs) }} />
-    <header className="border-b"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4"><Link href="/" className="font-black tracking-tight">PinkBox</Link><nav aria-label="Shop collections" className="flex max-w-[72%] flex-wrap items-center justify-end gap-x-3 gap-y-2 text-xs font-semibold sm:gap-4 sm:text-sm"><Link href="/collections/sanitary-pads">Sanitary Pads</Link><Link href="/collections/baby-diapers">Baby Diapers</Link><Link href="/collections/bags">Bags</Link><Link href="/shop">All products</Link><Link href="/account">Account</Link></nav></div></header>
+    <header className="border-b"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4"><Link href="/" className="font-black tracking-tight">PinkBox</Link><nav aria-label="Shop collections" className="flex max-w-[72%] flex-wrap items-center justify-end gap-x-3 gap-y-2 text-xs font-semibold sm:gap-4 sm:text-sm"><Link href="/collections/sanitary-pads">Sanitary Pads</Link><Link href="/collections/baby-diapers">Baby Diapers</Link><Link href="/shop">All products</Link><Link href="/account">Account</Link></nav></div></header>
     <section className="mx-auto max-w-6xl px-5 py-12"><p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">{isSanitary ? 'Sanitary Care' : isBags ? 'Bags' : 'Collection'}</p><h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">{isSanitary ? 'Sanitary Pads & Sanitary Napkins' : isBabyDiapers ? '7 Soft Baby Diaper Pants' : isBags ? 'Tote Bags, Handbags & Office Bags' : c.category.name}</h1><p className="mt-3 max-w-2xl text-gray-600">{isSanitary ? 'Shop sanitary pads and sanitary napkins online from PinkBox. Compare 320mm sanitary pads, heavy-flow protection, cottony surfaces and anti-bacterial options for everyday menstrual care.' : isBabyDiapers ? 'Shop 7 Soft baby diaper pants online at PinkBox. Compare sizes S, M, L and XL and pack counts across Jumbo, Maha Jumbo and Premium packs, then check product details and current prices before choosing a pack.' : isBags ? (c.hasSellableProducts ? 'Explore PinkBox tote bags, floral and embroidered designs, mini handbags and office bags. Browse the available styles, compare product photographs and review current prices and availability on each product page.' : c.hasActiveListings ? 'PinkBox Bags are currently out of stock. Please check again soon for availability updates, or explore other currently available products.' : 'The PinkBox Bags collection is currently unavailable while listings are being refreshed. Please check again soon for updates.') : `Explore the PinkBox ${c.category.name} collection with product details, current prices and related guides.`}</p>
 <div className="mt-10">
   {isBags && !c.hasSellableProducts ? (
