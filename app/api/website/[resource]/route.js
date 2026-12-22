@@ -9,6 +9,42 @@ const DEFAULT_STORE_NAME = 'PinkBox';
 const DEFAULT_STORE_SLUG = 'pinkbox';
 const tableFor = resource => TABLES[resource];
 
+
+function validateProductPayload(body, existing = null) {
+  const title = body.title === undefined ? existing?.title : body.title;
+  if (!String(title || '').trim()) return 'Product title is required.';
+
+  const priceRaw = body.price === undefined ? existing?.price : body.price;
+  const price = Number(priceRaw);
+  if (!Number.isFinite(price) || price < 0) return 'Selling price must be a valid non-negative number.';
+
+  const isActiveRaw = body.is_active === undefined ? existing?.is_active : body.is_active;
+  const isActive = isActiveRaw === undefined ? true : isActiveRaw === true || isActiveRaw === 'true';
+  if (isActive && price <= 0) return 'Active products must have a selling price greater than zero.';
+
+  const numericFields = [
+    ['compare_at_price', 'Compare-at price'],
+    ['cost_price', 'Cost price'],
+    ['gst_percent', 'GST percentage'],
+    ['weight', 'Weight'],
+    ['low_stock_threshold', 'Low-stock threshold'],
+    ['shipping_charge_override', 'Shipping charge override'],
+  ];
+  for (const [key, label] of numericFields) {
+    if (body[key] === undefined || body[key] === null || body[key] === '') continue;
+    const value = Number(body[key]);
+    if (!Number.isFinite(value) || value < 0) return `${label} must be a valid non-negative number.`;
+    if (key === 'gst_percent' && value > 100) return 'GST percentage cannot exceed 100.';
+  }
+
+  const compareRaw = body.compare_at_price === undefined ? existing?.compare_at_price : body.compare_at_price;
+  if (compareRaw !== undefined && compareRaw !== null && compareRaw !== '') {
+    const compareAt = Number(compareRaw);
+    if (Number.isFinite(compareAt) && compareAt < price) return 'Compare-at price cannot be lower than the selling price.';
+  }
+  return null;
+}
+
 function validateDiscountPayload(body) {
   if (body.discount_type !== undefined && !['percentage', 'fixed'].includes(body.discount_type)) return 'Discount type must be percentage or fixed.';
   if (body.value !== undefined && (!Number.isFinite(Number(body.value)) || Number(body.value) < 0)) return 'Discount value must be zero or greater.';
@@ -88,6 +124,7 @@ export async function POST(request,{params}){
   if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
   const {supabase,companyId,user}=ctx; let body; try{body=await request.json()}catch{return jsonError('Invalid JSON.')}
   if(resource==='products'&&body&&Object.prototype.hasOwnProperty.call(body,'stock_quantity'))return jsonError('Use Inventory or the bulk stock tool to change product stock.');
+  if(resource==='products'){const validationError=validateProductPayload(body);if(validationError)return jsonError(validationError,400);}
   if(resource==='inventory'){
     const productId=cleanString(body.product_id,100), change=Number(body.change_quantity);
     if(!productId||!Number.isFinite(change)||change===0)return jsonError('Product and a non-zero stock adjustment are required.');
@@ -98,7 +135,20 @@ export async function POST(request,{params}){
   const table=tableFor(resource); if(!table||resource==='customers')return jsonError('This resource is not writable here.',405);
   if(resource==='discounts'){const validationError=validateDiscountPayload(body);if(validationError)return jsonError(validationError);}
   if(resource==='settings'){
-    const payload={company_id:companyId,website_name:cleanString(body.website_name,120)||DEFAULT_STORE_NAME,slug:slugify(body.slug||body.website_name||DEFAULT_STORE_SLUG),logo_url:cleanString(body.logo_url,1000)||null,favicon_url:cleanString(body.favicon_url,1000)||null,whatsapp_number:cleanString(body.whatsapp_number,30)||null,phone:cleanString(body.phone,30)||null,email:cleanString(body.email,160)||null,address:cleanString(body.address,2000)||null,instagram_url:cleanString(body.instagram_url,1000)||null,facebook_url:cleanString(body.facebook_url,1000)||null,youtube_url:cleanString(body.youtube_url,1000)||null,announcement_text:cleanString(body.announcement_text,500)||null,gstin:cleanString(body.gstin,30)||null,currency:cleanString(body.currency,10)||'INR',timezone:cleanString(body.timezone,80)||'Asia/Kolkata',cod_enabled:body.cod_enabled!==false,online_payment_enabled:body.online_payment_enabled===true,shipping_enabled:body.shipping_enabled!==false,free_shipping_threshold:Number(body.free_shipping_threshold||0),default_shipping_charge:Number(body.default_shipping_charge||0),cod_fee:Number.isFinite(Number(body.cod_fee))?Math.max(0,Number(body.cod_fee)):99,meta_title:cleanString(body.meta_title,180)||null,meta_description:cleanString(body.meta_description,320)||null,ga4_measurement_id:cleanString(body.ga4_measurement_id,40)||null,meta_pixel_id:cleanString(body.meta_pixel_id,40)||null,status:cleanString(body.status,30)||'active',updated_at:new Date().toISOString()};
+    let codFee;
+    if (body.cod_fee === undefined) {
+      const { data: existingSettings, error: settingsError } = await supabase
+        .from('website_settings')
+        .select('cod_fee')
+        .eq('company_id', companyId)
+        .maybeSingle();
+      if (settingsError) return jsonError(settingsError.message, 500);
+      codFee = Number(existingSettings?.cod_fee ?? 0);
+    } else {
+      codFee = Number(body.cod_fee);
+    }
+    if (!Number.isFinite(codFee) || codFee < 0) return jsonError('COD fee must be a non-negative number.', 400);
+    const payload={company_id:companyId,website_name:cleanString(body.website_name,120)||DEFAULT_STORE_NAME,slug:slugify(body.slug||body.website_name||DEFAULT_STORE_SLUG),logo_url:cleanString(body.logo_url,1000)||null,favicon_url:cleanString(body.favicon_url,1000)||null,whatsapp_number:cleanString(body.whatsapp_number,30)||null,phone:cleanString(body.phone,30)||null,email:cleanString(body.email,160)||null,address:cleanString(body.address,2000)||null,instagram_url:cleanString(body.instagram_url,1000)||null,facebook_url:cleanString(body.facebook_url,1000)||null,youtube_url:cleanString(body.youtube_url,1000)||null,announcement_text:cleanString(body.announcement_text,500)||null,gstin:cleanString(body.gstin,30)||null,currency:cleanString(body.currency,10)||'INR',timezone:cleanString(body.timezone,80)||'Asia/Kolkata',cod_enabled:body.cod_enabled!==false,online_payment_enabled:body.online_payment_enabled===true,shipping_enabled:body.shipping_enabled!==false,free_shipping_threshold:Number(body.free_shipping_threshold||0),default_shipping_charge:Number(body.default_shipping_charge||0),cod_fee:codFee,meta_title:cleanString(body.meta_title,180)||null,meta_description:cleanString(body.meta_description,320)||null,ga4_measurement_id:cleanString(body.ga4_measurement_id,40)||null,meta_pixel_id:cleanString(body.meta_pixel_id,40)||null,status:cleanString(body.status,30)||'active',updated_at:new Date().toISOString()};
     const {data,error:dbError}=await supabase.from(table).upsert(payload,{onConflict:'company_id'}).select().single(); if(dbError)return jsonError(dbError.message,500); await audit(supabase,{companyId,userId:user.id,action:'settings.upsert',entityType:'website_settings',entityId:data.id,newData:data}); revalidateTag('pinkbox-home-store-data',{expire:0}); return Response.json({data},{status:201});
   }
   const payload=sanitizePayload(resource,body,companyId); if(resource==='orders')payload.order_number=payload.order_number||`PB-${Date.now().toString().slice(-9)}`; if(resource==='products'&&!payload.sku)payload.sku=`PB-${Date.now().toString().slice(-8)}`; if(resource==='products'&&!payload.slug)payload.slug=slugify(payload.title); if(resource==='categories'&&!payload.slug)payload.slug=slugify(payload.name); if(resource==='pages'&&!payload.slug)payload.slug=slugify(payload.title); if(resource==='discounts'&&payload.code)payload.code=payload.code.toUpperCase();
@@ -109,14 +159,14 @@ export async function POST(request,{params}){
 export async function PATCH(request,{params}){
   const {resource}=await params;
   if(resource==='orders')return jsonError('Use the order-status action to update an order.',405);
-  const ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const body=await request.json().catch(()=>null); if(!body?.id)return jsonError('Record id is required.'); if(resource==='products'&&Object.prototype.hasOwnProperty.call(body,'stock_quantity'))return jsonError('Use Inventory or the bulk stock tool to change product stock.'); if(resource==='customers')return jsonError('Customer master is read-only from Website admin.',405); const table=tableFor(resource); if(!table||resource==='settings')return jsonError('Invalid update resource.',405); if(resource==='discounts'){const validationError=validateDiscountPayload(body);if(validationError)return jsonError(validationError);} const {data:oldData}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',body.id).maybeSingle(); if(!oldData)return jsonError('Record not found.',404); const payload=sanitizePayload(resource,body,companyId,true); delete payload.id; delete payload.company_id; delete payload.created_at; if(resource!=='images')payload.updated_at=new Date().toISOString(); if(resource==='images'&&payload.is_primary===true){await supabase.from('website_product_images').update({is_primary:false}).eq('company_id',companyId).eq('product_id',body.product_id||oldData.product_id).neq('id',body.id)} let statusUpdate=null; if(resource==='orders'&&body.order_status&&body.order_status!==oldData.order_status){const {data:statusResult,error:statusError}=await supabase.rpc('update_website_order_status',{p_company_id:companyId,p_order_id:body.id,p_status:cleanString(body.order_status,40).toLowerCase(),p_note:cleanString(body.status_note,500)||null}); if(statusError)return jsonError(statusError.message,statusError.code==='42501'?403:statusError.code==='P0002'?404:400); statusUpdate=statusResult?.data||null; delete payload.order_status;} if(resource==='orders')delete payload.status_note; const {data,error:dbError}=await supabase.from(table).update(payload).eq('company_id',companyId).eq('id',body.id).select().single(); if(dbError)return jsonError(dbError.message,500); const finalData=data||statusUpdate; await audit(supabase,{companyId,userId:user.id,action:`${resource}.update`,entityType:table,entityId:body.id,oldData,newData:finalData}); if(['categories','banners','homepage-sections','discounts'].includes(resource))revalidateTag('pinkbox-home-store-data',{expire:0}); if(statusUpdate){try{await runWebsiteAutomations({companyId,trigger:statusUpdate.order_status,order:finalData})}catch(e){console.error('Order automation failed:',e)}} return Response.json({data:finalData});
+  const ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const body=await request.json().catch(()=>null); if(!body?.id)return jsonError('Record id is required.'); if(resource==='products'&&Object.prototype.hasOwnProperty.call(body,'stock_quantity'))return jsonError('Use Inventory or the bulk stock tool to change product stock.'); if(resource==='customers')return jsonError('Customer master is read-only from Website admin.',405); const table=tableFor(resource); if(!table||resource==='settings')return jsonError('Invalid update resource.',405); if(resource==='discounts'){const validationError=validateDiscountPayload(body);if(validationError)return jsonError(validationError);} const {data:oldData}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',body.id).maybeSingle(); if(!oldData)return jsonError('Record not found.',404); if(resource==='products'){const validationError=validateProductPayload(body,oldData);if(validationError)return jsonError(validationError,400);} const payload=sanitizePayload(resource,body,companyId,true); delete payload.id; delete payload.company_id; delete payload.created_at; if(resource!=='images')payload.updated_at=new Date().toISOString(); if(resource==='images'&&payload.is_primary===true){await supabase.from('website_product_images').update({is_primary:false}).eq('company_id',companyId).eq('product_id',body.product_id||oldData.product_id).neq('id',body.id)} let statusUpdate=null; if(resource==='orders'&&body.order_status&&body.order_status!==oldData.order_status){const {data:statusResult,error:statusError}=await supabase.rpc('update_website_order_status',{p_company_id:companyId,p_order_id:body.id,p_status:cleanString(body.order_status,40).toLowerCase(),p_note:cleanString(body.status_note,500)||null}); if(statusError)return jsonError(statusError.message,statusError.code==='42501'?403:statusError.code==='P0002'?404:400); statusUpdate=statusResult?.data||null; delete payload.order_status;} if(resource==='orders')delete payload.status_note; const {data,error:dbError}=await supabase.from(table).update(payload).eq('company_id',companyId).eq('id',body.id).select().single(); if(dbError)return jsonError(dbError.message,500); const finalData=data||statusUpdate; await audit(supabase,{companyId,userId:user.id,action:`${resource}.update`,entityType:table,entityId:body.id,oldData,newData:finalData}); if(['categories','banners','homepage-sections','discounts'].includes(resource))revalidateTag('pinkbox-home-store-data',{expire:0}); if(statusUpdate){try{await runWebsiteAutomations({companyId,trigger:statusUpdate.order_status,order:finalData})}catch(e){console.error('Order automation failed:',e)}} return Response.json({data:finalData});
 }
 
 export async function DELETE(request,{params}){const {resource}=await params,ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const id=new URL(request.url).searchParams.get('id'); if(!id)return jsonError('Record id is required.'); const table=tableFor(resource); if(!table||['settings','orders'].includes(resource))return jsonError('Delete is disabled for this resource.',405); const {data:oldData}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',id).maybeSingle(); if(!oldData)return jsonError('Record not found.',404); const {error:dbError}=await supabase.from(table).delete().eq('company_id',companyId).eq('id',id); if(dbError)return jsonError(dbError.message,500); await audit(supabase,{companyId,userId:user.id,action:`${resource}.delete`,entityType:table,entityId:id,oldData}); if(['categories','banners','homepage-sections','discounts'].includes(resource))revalidateTag('pinkbox-home-store-data',{expire:0}); return Response.json({ok:true});}
 
 function sanitizePayload(resource,b,companyId,partial=false){const payload={company_id:companyId}; const text=(k,max=5000)=>{if(!partial||b[k]!==undefined)payload[k]=cleanString(b[k],max)||null}; const num=(k,f=0)=>{if(!partial||b[k]!==undefined)payload[k]=Number.isFinite(Number(b[k]))?Number(b[k]):f}; const bool=(k,f=false)=>{if(!partial||b[k]!==undefined)payload[k]=b[k]===true||b[k]==='true'}; const nbool=(k)=>{if(!partial||b[k]!==undefined)payload[k]=(b[k]===null||b[k]===undefined||b[k]==='')?null:(b[k]===true||b[k]==='true')}; const nnum=(k)=>{if(!partial||b[k]!==undefined)payload[k]=(b[k]===null||b[k]===undefined||b[k]==='')?null:(Number.isFinite(Number(b[k]))?Number(b[k]):null)};
   if(resource==='categories'){text('name',120);text('slug',180);text('description',2000);text('parent_id',100);text('image_url',1000);num('sort_order');bool('is_active',true);text('seo_title',180);text('seo_description',320);text('seo_keywords',1000)}
-  if(resource==='products'){text('sku',100);text('title',180);text('slug',180);text('short_description',1000);text('description',10000);text('brand',120);num('price');num('compare_at_price');num('cost_price');num('gst_percent');text('hsn_code',30);text('barcode',100);num('weight');num('low_stock_threshold');bool('track_inventory',true);bool('allow_backorder',false);bool('featured',false);bool('is_active',true);text('seo_title',180);text('seo_description',320);text('seo_keywords',1000);nbool('cod_override');nbool('online_payment_override');nnum('shipping_charge_override')}
+  if(resource==='products'){text('sku',100);text('title',180);text('slug',180);text('short_description',1000);text('description',10000);text('brand',120);num('price');nnum('compare_at_price');nnum('cost_price');num('gst_percent');text('hsn_code',30);text('barcode',100);nnum('weight');num('low_stock_threshold');bool('track_inventory',true);bool('allow_backorder',false);bool('featured',false);bool('is_active',true);text('seo_title',180);text('seo_description',320);text('seo_keywords',1000);nbool('cod_override');nbool('online_payment_override');nnum('shipping_charge_override')}
   if(resource==='images'){text('product_id',100);text('image_url',1500);text('alt_text',300);num('sort_order');bool('is_primary',false)}
   if(resource==='pages'){text('title',180);text('slug',180);text('image_url',1500);payload.content=b.content&&typeof b.content==='object'?b.content:{html:cleanString(b.content,20000)};text('seo_title',180);text('seo_description',320);text('seo_keywords',1000);bool('is_published',false)}
   if(resource==='banners'){text('title',180);text('subtitle',500);text('image_url',1500);text('mobile_image_url',1500);text('button_text',100);text('button_url',1000);num('sort_order');bool('is_active',true);if(!partial||b.starts_at!==undefined)payload.starts_at=b.starts_at||null;if(!partial||b.ends_at!==undefined)payload.ends_at=b.ends_at||null}
