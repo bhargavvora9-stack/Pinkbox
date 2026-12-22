@@ -9,6 +9,8 @@ import { filterAvailableProducts } from '@/lib/product-availability';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+const LEGACY_PACKETS_SOLD_BASELINE = 437560;
+
 async function getStoreData() {
   const db = createAdminClient();
   const { data: settings } = await db
@@ -23,7 +25,7 @@ async function getStoreData() {
   const companyId = settings.company_id;
   const now = new Date().toISOString();
 
-  const [products, categories, banners, sections, menu, theme, footer, blog, images, mappings, reviews, variants] = await Promise.all([
+  const [products, categories, banners, sections, menu, theme, footer, blog, images, mappings, reviews, variants, packetsSold] = await Promise.all([
     db.from('website_products')
       .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,gst_percent,stock_quantity,low_stock_threshold,track_inventory,allow_backorder,featured,is_active,seo_title,seo_description,cod_override,online_payment_override,shipping_charge_override')
       .eq('company_id', companyId)
@@ -82,11 +84,13 @@ async function getStoreData() {
       .select('product_id,stock_quantity,is_active')
       .eq('company_id', companyId)
       .eq('is_active', true),
+    db.rpc('get_website_packets_sold', { p_company_id: companyId }),
   ]);
 
-  const results = { products, categories, banners, sections, menu, theme, footer, blog, images, mappings, reviews, variants };
+  const results = { products, categories, banners, sections, menu, theme, footer, blog, images, mappings, reviews, variants, packetsSold };
   const failed = Object.values(results).find((result) => result?.error);
   if (failed) throw new Error(failed.error.message);
+  const livePacketsSold = Math.max(0, Math.floor(Number(packetsSold.data) || 0));
 
   const activeBanners = (banners.data || []).filter(
     (banner) => (!banner.starts_at || banner.starts_at <= now) && (!banner.ends_at || banner.ends_at >= now)
@@ -141,6 +145,7 @@ async function getStoreData() {
       meta_title: settings.meta_title || null,
       meta_description: settings.meta_description || null,
     },
+    packetsSold: LEGACY_PACKETS_SOLD_BASELINE + livePacketsSold,
     products: saleableProducts,
     categories: visibleCategories,
     availableCategorySlugs: visibleCategories.map((category) => category.slug),
