@@ -49,6 +49,25 @@ export async function PATCH(request){
   const stockMode = field === 'stock_quantity' ? String(body.stock_mode || 'set') : 'set';
   if(field === 'stock_quantity' && !['set','increase','decrease'].includes(stockMode)) return jsonError('Invalid stock mode.');
 
+  const { data: selectedProducts, error: selectedProductsError } = await supabase
+    .from('website_products')
+    .select('id,price,is_active')
+    .eq('company_id', companyId)
+    .in('id', ids);
+  if (selectedProductsError) return jsonError(selectedProductsError.message, 500);
+  if ((selectedProducts || []).length !== ids.length) return jsonError('One or more selected products were not found for this company.', 404);
+
+  if (field === 'price' && value <= 0 && selectedProducts.some(product => product.is_active === true)) {
+    return jsonError('Active products must have a selling price greater than zero.');
+  }
+  if (field === 'compare_at_price' && selectedProducts.some(product => value < Number(product.price || 0))) {
+    return jsonError('Compare-at price cannot be lower than the selling price for any selected product.');
+  }
+  if (field === 'is_active' && value === true && selectedProducts.some(product => Number(product.price || 0) <= 0)) {
+    return jsonError('Products with a zero selling price cannot be activated.');
+  }
+
+
   // The authenticated company/module permission check stays on the user-scoped client.
   // The RPC is service_role-only; its database guard rechecks the assigned module/action.
   const admin = createAdminClient();
