@@ -35,8 +35,7 @@ const getProduct = cache(async function getProduct(slug) {
     .select(productFields)
     .eq('company_id', settings.company_id)
     .eq('slug', slug)
-    .eq('is_active', true)
-    .or('sku.like.MDH-%,sku.like.BAG-%')
+    .or('and(is_active.eq.true,sku.like.MDH-%),sku.like.BAG-%')
     .gt('price', 0)
     .maybeSingle();
 
@@ -47,8 +46,7 @@ const getProduct = cache(async function getProduct(slug) {
       .select(productFields)
       .eq('company_id', settings.company_id)
       .eq('slug', LEGACY_PRODUCT_SLUGS[slug])
-      .eq('is_active', true)
-      .or('sku.like.MDH-%,sku.like.BAG-%')
+      .or('and(is_active.eq.true,sku.like.MDH-%),sku.like.BAG-%')
       .gt('price', 0)
       .maybeSingle();
     product = replacement;
@@ -87,6 +85,9 @@ const getProduct = cache(async function getProduct(slug) {
         .eq('is_active', true)
         .in('id', categoryIds)
     : { data: [] };
+  const categorySlugs = (productCategories || []).map((category) => category.slug).filter(Boolean);
+  const isBagCatalogueProduct = /^BAG-/i.test(product.sku || '') && categorySlugs.includes('bags');
+  if (product.is_active !== true && !isBagCatalogueProduct) return null;
 
   const orderedImages = [...(images || [])].sort(
     (a, b) => Number(b.is_primary) - Number(a.is_primary) ||
@@ -120,7 +121,7 @@ const getProduct = cache(async function getProduct(slug) {
     images: resolvedImages,
     variants: variants || [],
     reviews: reviews || [],
-    category_slugs: (productCategories || []).map((category) => category.slug).filter(Boolean),
+    category_slugs: categorySlugs,
   };
 });
 
@@ -167,7 +168,7 @@ export default async function ProductPage({ params }) {
   const hasAvailableVariant = p.variants.length
     ? p.variants.some((variant) => Number(variant.stock_quantity || 0) > 0)
     : Number(p.stock_quantity || 0) > 0;
-  const inStock = p.track_inventory === false || hasAvailableVariant || p.allow_backorder === true;
+  const inStock = p.is_active !== false && (p.track_inventory === false || hasAvailableVariant || p.allow_backorder === true);
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
