@@ -44,7 +44,13 @@ export default function StorefrontAnalytics() {
   }, [isAdmin, isProductionHost]);
 
   useEffect(() => {
-    if (isAdmin || !isProductionHost || !ids?.ga4 || !pathname) return;
+    if (
+      isAdmin ||
+      !isProductionHost ||
+      !ids ||
+      (!ids.ga4 && !ids.pixel) ||
+      !pathname
+    ) return;
 
     if (previousPath.current === null) {
       previousPath.current = pathname;
@@ -52,15 +58,26 @@ export default function StorefrontAnalytics() {
     }
 
     if (previousPath.current !== pathname) {
-      if (typeof window.gtag === 'function') {
+      if (ids.ga4 && typeof window.gtag === 'function') {
         window.gtag('event', 'page_view', {
           page_location: window.location.href,
           page_path: pathname,
         });
       }
+
+      if (ids.pixel) {
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'PageView');
+        } else {
+          // Preserve route views until the Pixel script is ready.
+          window.__pinkboxMetaEventQueue = window.__pinkboxMetaEventQueue || [];
+          window.__pinkboxMetaEventQueue.push(['PageView', {}]);
+        }
+      }
+
       previousPath.current = pathname;
     }
-  }, [isAdmin, isProductionHost, ids?.ga4, pathname]);
+  }, [isAdmin, isProductionHost, ids?.ga4, ids?.pixel, pathname]);
 
   if (isAdmin || !isProductionHost || !ids || (!ids.ga4 && !ids.pixel)) return null;
 
