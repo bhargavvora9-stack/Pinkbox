@@ -138,9 +138,9 @@ export function Phase6Analytics(){
  </Shell>;
 }
 export function Phase6Reports(){
- const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[pageBreakdown,setPageBreakdown]=useState([]),[clickBreakdown,setClickBreakdown]=useState([]),[sourceBreakdown,setSourceBreakdown]=useState([]),[detailTruncated,setDetailTruncated]=useState(false),[preset,setPreset]=useState('30d'),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
+ const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[pageBreakdown,setPageBreakdown]=useState([]),[clickBreakdown,setClickBreakdown]=useState([]),[sourceBreakdown,setSourceBreakdown]=useState([]),[detailTruncated,setDetailTruncated]=useState(false),[ga4OutboundClicks,setGa4OutboundClicks]=useState(0),[ga4ClickCoverage,setGa4ClickCoverage]=useState(null),[preset,setPreset]=useState('30d'),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
  const[dateDefaults]=useState(getDefaultTrafficRange),[fromDate,setFromDate]=useState(dateDefaults.startDate),[toDate,setToDate]=useState(dateDefaults.endDate);
- const applyTrafficResult=result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);};
+ const applyTrafficResult=result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);setGa4OutboundClicks(Number(result.ga4OutboundClicks||0));setGa4ClickCoverage(result.ga4ClickCoverage||null);};
  const loadTraffic=async(start=fromDate,end=toDate)=>{
   if(!start||!end||start>end){setErr('Please select a valid date range.');return;}
   setTrafficLoading(true);setErr('');
