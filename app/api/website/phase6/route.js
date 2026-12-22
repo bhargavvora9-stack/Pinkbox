@@ -7,7 +7,36 @@ const orderTriggers=new Set(['order_created','order_confirmed','order_shipped','
 const clean=(v,max=5000)=>typeof v==='string'?v.trim().slice(0,max):'';
 const getAnalytics=async(supabase,companyId)=>{
  const{data,error}=await supabase.rpc('get_website_analytics',{p_company_id:companyId});
- if(error)throw new Error(error.message);return data||{};
+ if(error)throw new Error(error.message);
+
+ const dateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'});
+ const endDate=dateFormatter.format(new Date());
+ const endDateStart=new Date(endDate+'T00:00:00+05:30');
+ const startDate=dateFormatter.format(new Date(endDateStart.getTime()-29*86400000));
+ const admin=createAdminClient();
+ const [trafficSummary,trafficDaily]=await Promise.all([
+  admin.rpc('get_website_traffic_summary',{
+   p_company_id:companyId,p_start_date:startDate,p_end_date:endDate
+  }),
+  admin.rpc('get_website_traffic_daily',{
+   p_company_id:companyId,p_start_date:startDate,p_end_date:endDate
+  })
+ ]);
+ if(trafficSummary.error||trafficDaily.error){
+  throw new Error((trafficSummary.error||trafficDaily.error).message);
+ }
+ const trafficRow=Array.isArray(trafficSummary.data)
+  ? trafficSummary.data[0]
+  : trafficSummary.data;
+ return {
+  ...(data||{}),
+  traffic:{
+   page_views:0,unique_visitors:0,clicks:0,link_clicks:0,button_clicks:0,
+   ...(trafficRow||{})
+  },
+  trafficDaily:trafficDaily.data||[],
+  trafficRange:{startDate,endDate}
+ };
 };
 export async function GET(request){
  const r=new URL(request.url).searchParams.get('resource'),ctx=await getWebsiteAdminContext(request);
