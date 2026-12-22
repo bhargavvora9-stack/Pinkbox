@@ -7,8 +7,8 @@ import PinkBoxShopListing from '@/components/PinkBoxShopListing';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const SHOP_TITLE = 'Sanitary Pads, Baby Diapers & Bags Online | PinkBox';
-const SHOP_DESCRIPTION = 'Shop sanitary pads, 7 Soft baby diaper pants and tote bags at PinkBox. Compare product details, pack sizes, prices and availability online across India.';
+const SHOP_TITLE = 'Shop Sanitary Pads, Napkins & Baby Diapers | PinkBox';
+const SHOP_DESCRIPTION = 'Shop sanitary pads and 7 Soft baby diapers online at PinkBox. Compare 320mm, cottony-surface and anti-bacterial pad options with diaper sizes, pack counts, prices and availability.';
 
 export const metadata = {
   title: SHOP_TITLE,
