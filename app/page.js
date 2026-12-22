@@ -140,7 +140,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
     (category) => Number(categoryProductCounts[category.id] || 0) > 0
   );
   const visibleCategories = (categories.data || []).filter(
-    (category) => Number(categoryProductCounts[category.id] || 0) > 0 || category.slug === 'bags'
+    (category) => Number(categoryProductCounts[category.id] || 0) > 0
   );
 
   const featuredIds = (featuredProductRows.data || []).map((product) => product.id);
@@ -208,23 +208,16 @@ export async function generateMetadata() {
   const s = data?.settings || null;
   const legacyTitle = 'Sanitary Pads, Baby Diapers & Bags | PinkBox';
   const legacyDescription = 'Shop sanitary pads, baby diapers and bags at PinkBox. Explore tote bags, handbags and office bag designs together in one collection.';
-  const bagsAvailable = (data?.availableCategories || []).some((category) => category.slug === 'bags');
   const storedTitle = String(s?.meta_title || '').trim();
   const storedDescription = String(s?.meta_description || '').trim();
-  const improvedTitle = bagsAvailable
-    ? 'Sanitary Pads, Baby Diapers & Bags Online | PinkBox'
-    : 'Sanitary Pads & Baby Diapers Online in India | PinkBox';
-  const improvedDescription = bagsAvailable
-    ? 'Shop sanitary pads, 7 Soft baby diapers and tote bags online at PinkBox. Compare pack sizes and current prices, with delivery across India.'
-    : 'Shop sanitary pads and 7 Soft baby diapers online at PinkBox. Compare pack sizes, current prices and availability, with delivery across India.';
-  const title = !storedTitle || storedTitle === legacyTitle ? improvedTitle : storedTitle;
-  const configuredDescription = !storedDescription || storedDescription === legacyDescription
-    ? improvedDescription
-    : storedDescription;
+  const mentionsRemovedCategory = /\b(bags?|tote|handbags?|office bags?)\b/i;
+  const title = !storedTitle || storedTitle === legacyTitle || mentionsRemovedCategory.test(storedTitle)
+    ? 'Sanitary Pads & Baby Diapers Online in India | PinkBox'
+    : storedTitle;
   const description = limitMetaText(
-    !bagsAvailable && /\b(bags?|tote|handbags?|office bags?)\\b/i.test(configuredDescription)
-      ? 'Explore PinkBox sanitary pads and baby diapers with clear size and pack details. The Bags collection remains listed; availability is not confirmed.'
-      : configuredDescription,
+    !storedDescription || storedDescription === legacyDescription || mentionsRemovedCategory.test(storedDescription)
+      ? 'Shop sanitary pads and 7 Soft baby diapers online at PinkBox. Compare pack sizes, current prices and availability, with delivery across India.'
+      : storedDescription,
     160,
   );
   return {
