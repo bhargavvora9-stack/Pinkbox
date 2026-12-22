@@ -13,6 +13,17 @@ const shiftTrafficDate=(value,days)=>{
 };
 const getTrafficRangeForDays=(days)=>{const end=istDateValue();return{startDate:shiftTrafficDate(end,-(days-1)),endDate:end}};
 const getDefaultTrafficRange=()=>getTrafficRangeForDays(30);
+const buildTrafficRows=(start,end,source)=>{
+ if(!start||!end||start>end)return [];
+ const map=new Map((source||[]).map(row=>[String(row.report_date).slice(0,10),row]));
+ const rows=[],cursor=new Date(start+'T00:00:00Z'),stop=new Date(end+'T00:00:00Z');
+ while(cursor<=stop&&rows.length<367){
+  const key=cursor.toISOString().slice(0,10),item=map.get(key)||{};
+  rows.push({report_date:key,page_views:Number(item.page_views||0),unique_visitors:Number(item.unique_visitors||0),clicks:Number(item.clicks||0),link_clicks:Number(item.link_clicks||0),button_clicks:Number(item.button_clicks||0)});
+  cursor.setUTCDate(cursor.getUTCDate()+1);
+ }
+ return rows.reverse();
+};
 const api=async(resource,options={},query={})=>{const params=new URLSearchParams({resource,...query});const r=await fetch(`/api/website/phase6?${params.toString()}`,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return resource==='roles'?{data:j.data||[],users:j.users||[]}:resource==='staff-invite'?{data:j.data,message:j.message}:j.data};
 function Shell({title,icon:Icon,children,onRefresh}){return <div className="space-y-5"><div className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="rounded-xl bg-gray-900 p-2.5 text-white"><Icon size={18}/></div><div><h1 className="text-2xl font-semibold">{title}</h1><p className="text-sm text-gray-500"></p></div></div>{onRefresh&&<button onClick={onRefresh} className="rounded-xl border bg-white p-2.5"><RefreshCw size={17}/></button>}</div>{children}</div>}
 function Card({label,value}){return <div className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></div>}
@@ -21,7 +32,8 @@ function SummaryCards({stats}){const cards=[['Gross Order Value',money(stats.gro
 function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[],sourceBreakdown=[],detailTruncated=false,fromDate,toDate,onFromDateChange,onToDateChange,onPresetChange,loading=false}) {
  const today=istDateValue();
  const items=[['Page Views',traffic?.page_views,'Total pages viewed'],['Unique Visitors',traffic?.unique_visitors,'Unique visitors'],['Total Clicks',traffic?.clicks,'Link + button clicks'],['Link Clicks',traffic?.link_clicks,'Links selected'],['Button Clicks',traffic?.button_clicks,'Buttons selected']];
- const maxViews=Math.max(1,...daily.map(row=>Number(row.page_views||0)));
+ const dailyRows=buildTrafficRows(range?.startDate||fromDate,range?.endDate||toDate,daily);
+ const maxViews=Math.max(1,...dailyRows.map(row=>Number(row.page_views||0)));
  const exportClicks=()=>{
   if(!clickBreakdown.length)return;
   const columns=['date','page_path','target_label','target_path','click_type','clicks'];
@@ -49,8 +61,8 @@ function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[]
     <div className="overflow-x-auto"><table className="min-w-[700px] w-full text-left text-sm">
      <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500"><tr>{['Date','Page Views','Daily Visitors','Total Clicks','Link Clicks','Button Clicks'].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
      <tbody className="divide-y divide-gray-100">
-      {daily.map((row,i)=><tr key={row.report_date||i} className="hover:bg-gray-50"><td className="whitespace-nowrap px-4 py-3 font-medium text-gray-800">{new Date((row.report_date||'')+'T00:00:00+05:30').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})}</td><td className="px-4 py-3 tabular-nums">{Number(row.page_views||0).toLocaleString('en-IN')}<div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-pink-500" style={{width:(Math.min(100,(Number(row.page_views||0)/maxViews)*100))+'%'}}/></div></td><td className="px-4 py-3 tabular-nums">{Number(row.unique_visitors||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums font-semibold">{Number(row.clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums">{Number(row.link_clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums">{Number(row.button_clicks||0).toLocaleString('en-IN')}</td></tr>)}
-      {!loading&&!daily.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No website activity in this date range.</td></tr>}
+      {dailyRows.map((row,i)=><tr key={row.report_date||i} className="hover:bg-gray-50"><td className="whitespace-nowrap px-4 py-3 font-medium text-gray-800">{new Date((row.report_date||'')+'T00:00:00+05:30').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})}</td><td className="px-4 py-3 tabular-nums">{Number(row.page_views||0).toLocaleString('en-IN')}<div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-pink-500" style={{width:(Math.min(100,(Number(row.page_views||0)/maxViews)*100))+'%'}}/></div></td><td className="px-4 py-3 tabular-nums">{Number(row.unique_visitors||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums font-semibold">{Number(row.clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums">{Number(row.link_clicks||0).toLocaleString('en-IN')}</td><td className="px-4 py-3 tabular-nums">{Number(row.button_clicks||0).toLocaleString('en-IN')}</td></tr>)}
+      {!loading&&!dailyRows.length&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">No website activity in this date range.</td></tr>}
       {loading&&<tr><td colSpan={6} className="p-8 text-center text-gray-500">Loading website activity…</td></tr>}
      </tbody>
     </table></div>
