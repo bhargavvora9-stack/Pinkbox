@@ -45,7 +45,7 @@ export async function POST(request) {
       request.headers.get('x-forwarded-host')
         || request.headers.get('host')
         || requestUrl.hostname
-    ).split(',')[0].trim().toLowerCase().replace(/:\\d+$/, '');
+    ).split(',')[0].trim().toLowerCase();
     if (requestHost !== PRODUCTION_HOST) {
       return Response.json({ error: 'Invalid store host.' }, { status: 403 });
     }
