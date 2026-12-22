@@ -3,7 +3,8 @@ import {useEffect,useState} from 'react';
 import {RefreshCw,BarChart3,Shield,Workflow,HeartPulse,Trash2,Plus,CalendarDays} from 'lucide-react';
 const money=n=>`₹${Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}`;
 const localDateValue=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
-const getDefaultTrafficRange=()=>{const end=new Date(),start=new Date(end);start.setDate(start.getDate()-29);return{startDate:localDateValue(start),endDate:localDateValue(end)}};
+const getTrafficRangeForDays=(days)=>{const end=new Date(),start=new Date(end);start.setDate(start.getDate()-(days-1));return{startDate:localDateValue(start),endDate:localDateValue(end)}};
+const getDefaultTrafficRange=()=>getTrafficRangeForDays(30);
 const api=async(resource,options={},query={})=>{const params=new URLSearchParams({resource,...query});const r=await fetch(`/api/website/phase6?${params.toString()}`,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return resource==='roles'?{data:j.data||[],users:j.users||[]}:resource==='staff-invite'?{data:j.data,message:j.message}:j.data};
 function Shell({title,icon:Icon,children,onRefresh}){return <div className="space-y-5"><div className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="rounded-xl bg-gray-900 p-2.5 text-white"><Icon size={18}/></div><div><h1 className="text-2xl font-semibold">{title}</h1><p className="text-sm text-gray-500"></p></div></div>{onRefresh&&<button onClick={onRefresh} className="rounded-xl border bg-white p-2.5"><RefreshCw size={17}/></button>}</div>{children}</div>}
 function Card({label,value}){return <div className="rounded-2xl border bg-white p-5"><div className="text-sm text-gray-500">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></div>}
@@ -65,59 +66,75 @@ function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[]
  </div>;
 }
 export function Phase6Analytics(){
- const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
+ const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[pageBreakdown,setPageBreakdown]=useState([]),[clickBreakdown,setClickBreakdown]=useState([]),[sourceBreakdown,setSourceBreakdown]=useState([]),[detailTruncated,setDetailTruncated]=useState(false),[preset,setPreset]=useState('30d'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
  const[dateDefaults]=useState(getDefaultTrafficRange),[fromDate,setFromDate]=useState(dateDefaults.startDate),[toDate,setToDate]=useState(dateDefaults.endDate);
+ const applyTrafficResult=result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);};
  const loadTraffic=async(start=fromDate,end=toDate)=>{
   if(!start||!end||start>end){setErr('Please select a valid date range.');return;}
   setTrafficLoading(true);setErr('');
-  try{const result=await api('traffic',{}, {startDate:start,endDate:end});setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);}
+  try{applyTrafficResult(await api('traffic',{}, {startDate:start,endDate:end}));}
   catch(e){setErr(e.message||'Traffic report could not be loaded.');}
   finally{setTrafficLoading(false);}
  };
  const load=async()=>{
   setErr('');
   const [trafficResult,analyticsResult]=await Promise.allSettled([api('traffic',{}, {startDate:fromDate,endDate:toDate}),api('analytics')]);
-  if(trafficResult.status==='fulfilled'){setTraffic(trafficResult.value.traffic||null);setTrafficDaily(trafficResult.value.trafficDaily||[]);setTrafficRange(trafficResult.value.trafficRange||null);}
+  if(trafficResult.status==='fulfilled')applyTrafficResult(trafficResult.value);
   if(analyticsResult.status==='fulfilled')setD(analyticsResult.value);
   const failures=[trafficResult,analyticsResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
  };
- const resetTraffic=()=>{const next=getDefaultTrafficRange();setFromDate(next.startDate);setToDate(next.endDate);loadTraffic(next.startDate,next.endDate);};
+ const handlePresetChange=next=>{
+  setPreset(next);
+  if(next==='custom')return;
+  const nextRange=getTrafficRangeForDays(next==='7d'?7:30);
+  setFromDate(nextRange.startDate);setToDate(nextRange.endDate);loadTraffic(nextRange.startDate,nextRange.endDate);
+ };
+ const applyCustomRange=()=>{setPreset('custom');loadTraffic(fromDate,toDate);};
+ const resetTraffic=()=>handlePresetChange('30d');
  useEffect(()=>{load()},[]);
  if(!d&&!traffic)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;
  return <Shell title="Analytics & Reports" icon={BarChart3} onRefresh={load}>
   {err&&<div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{err}</div>}
-  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange} fromDate={fromDate} toDate={toDate} onFromDateChange={setFromDate} onToDateChange={setToDate} onApply={()=>loadTraffic()} onReset={resetTraffic} loading={trafficLoading}/>}
+  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange} pageBreakdown={pageBreakdown} clickBreakdown={clickBreakdown} sourceBreakdown={sourceBreakdown} detailTruncated={detailTruncated} preset={preset} fromDate={fromDate} toDate={toDate} onPresetChange={handlePresetChange} onFromDateChange={setFromDate} onToDateChange={setToDate} onApply={applyCustomRange} onReset={resetTraffic} loading={trafficLoading}/>}
   {d?.stats&&<SummaryCards stats={d.stats}/>}
   {!d?.stats&&<div className="rounded-xl border bg-white p-4 text-sm text-gray-600">Order analytics are temporarily unavailable. Website traffic above is loaded separately.</div>}
   {d?.stats&&<><div className="rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Net Sales, Paid Sales, AOV, Daily Sales and Top Products exclude test, cancelled, returned and refunded orders. Gross Order Value includes real orders only; test orders are shown separately.</div><div className="grid gap-5 lg:grid-cols-2"><Panel title="Daily Sales (last 90 days)">{(d.daily||[]).map(x=><div key={x.date} className="flex justify-between border-b py-2 text-sm"><span>{x.date}</span><b>{money(x.total)}</b></div>)}</Panel><Panel title="Top Products (valid orders)">{(d.topProducts||[]).map(x=><div key={x.product_id||x.product_name} className="flex justify-between border-b py-2 text-sm"><span>{x.product_name}</span><b>{x.quantity} · {money(x.sales)}</b></div>)}</Panel><Panel title="Order Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.orderStatus,null,2)}</pre></Panel><Panel title="Payment Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.paymentStatus,null,2)}</pre></Panel></div></>}
  </Shell>;
 }
 export function Phase6Reports(){
- const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
+ const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[pageBreakdown,setPageBreakdown]=useState([]),[clickBreakdown,setClickBreakdown]=useState([]),[sourceBreakdown,setSourceBreakdown]=useState([]),[detailTruncated,setDetailTruncated]=useState(false),[preset,setPreset]=useState('30d'),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
  const[dateDefaults]=useState(getDefaultTrafficRange),[fromDate,setFromDate]=useState(dateDefaults.startDate),[toDate,setToDate]=useState(dateDefaults.endDate);
+ const applyTrafficResult=result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);};
  const loadTraffic=async(start=fromDate,end=toDate)=>{
   if(!start||!end||start>end){setErr('Please select a valid date range.');return;}
   setTrafficLoading(true);setErr('');
-  try{const result=await api('traffic',{}, {startDate:start,endDate:end});setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);}
+  try{applyTrafficResult(await api('traffic',{}, {startDate:start,endDate:end}));}
   catch(e){setErr(e.message||'Traffic report could not be loaded.');}
   finally{setTrafficLoading(false);}
  };
  const load=async()=>{
   setErr('');
   const [trafficResult,reportResult]=await Promise.allSettled([api('traffic',{}, {startDate:fromDate,endDate:toDate}),api('reports')]);
-  if(trafficResult.status==='fulfilled'){setTraffic(trafficResult.value.traffic||null);setTrafficDaily(trafficResult.value.trafficDaily||[]);setTrafficRange(trafficResult.value.trafficRange||null);}
+  if(trafficResult.status==='fulfilled')applyTrafficResult(trafficResult.value);
   if(reportResult.status==='fulfilled')setD(reportResult.value);
   const failures=[trafficResult,reportResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
  };
- const resetTraffic=()=>{const next=getDefaultTrafficRange();setFromDate(next.startDate);setToDate(next.endDate);loadTraffic(next.startDate,next.endDate);};
+ const handlePresetChange=next=>{
+  setPreset(next);
+  if(next==='custom')return;
+  const nextRange=getTrafficRangeForDays(next==='7d'?7:30);
+  setFromDate(nextRange.startDate);setToDate(nextRange.endDate);loadTraffic(nextRange.startDate,nextRange.endDate);
+ };
+ const applyCustomRange=()=>{setPreset('custom');loadTraffic(fromDate,toDate);};
+ const resetTraffic=()=>handlePresetChange('30d');
  useEffect(()=>{load()},[]);
  const rows=d?.[type]||[],filtered=rows.filter(r=>JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
  const exportCsv=()=>{if(!rows.length)return;const keys=Object.keys(rows[0]);const esc=v=>`"${String(v??'').replaceAll('"','""')}"`;const csv=[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`pinkbox-${type}-report.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  return <Shell title="Reports" icon={BarChart3} onRefresh={load}>
   {err&&<div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{err}</div>}
-  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange} fromDate={fromDate} toDate={toDate} onFromDateChange={setFromDate} onToDateChange={setToDate} onApply={()=>loadTraffic()} onReset={resetTraffic} loading={trafficLoading}/>}
+  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange} pageBreakdown={pageBreakdown} clickBreakdown={clickBreakdown} sourceBreakdown={sourceBreakdown} detailTruncated={detailTruncated} preset={preset} fromDate={fromDate} toDate={toDate} onPresetChange={handlePresetChange} onFromDateChange={setFromDate} onToDateChange={setToDate} onApply={applyCustomRange} onReset={resetTraffic} loading={trafficLoading}/>}
   {d?.summary?.stats&&<><SummaryCards stats={d.summary.stats}/><div className="mb-4 rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Reconciliation rule: report totals use the same real-order definition as Analytics and Dashboard. Test, cancelled, returned and refunded orders are excluded from sales and product totals. Test orders are counted separately.</div></>}
   <div><div className="mb-4 flex flex-wrap gap-3"><select value={type} onChange={e=>setType(e.target.value)} className="rounded-xl border bg-white px-3 py-2.5"><option value="orders">Orders</option><option value="items">Products / Sales</option><option value="products">Inventory</option></select><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search report…" className="min-w-[220px] flex-1 rounded-xl border bg-white px-3 py-2.5"/><button onClick={exportCsv} className="rounded-xl bg-gray-900 px-4 py-2.5 font-semibold text-white">Export CSV</button></div></div>
   <div className="overflow-x-auto rounded-2xl border bg-white"><table className="min-w-full text-sm"><thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr>{rows[0]&&Object.keys(rows[0]).slice(0,8).map(k=><th key={k} className="px-4 py-3">{k}</th>)}</tr></thead><tbody className="divide-y">{filtered.slice(0,500).map((r,i)=><tr key={r.id||i}>{Object.keys(rows[0]||{}).slice(0,8).map(k=><td key={k} className="max-w-[320px] truncate px-4 py-3">{typeof r[k]==='object'?JSON.stringify(r[k]):String(r[k]??'')}</td>)}</tr>)}</tbody></table>{!filtered.length&&<div className="p-10 text-center text-gray-500">No records.</div>}</div>
