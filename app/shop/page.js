@@ -33,8 +33,7 @@ async function getShopData() {
     db.from('website_products')
       .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,featured,is_active')
       .eq('company_id', settings.company_id)
-      .eq('is_active', true)
-      .or('sku.like.MDH-%,sku.like.BAG-%')
+      .or('and(is_active.eq.true,sku.like.MDH-%),sku.like.BAG-%')
       .gt('price', 0)
       .order('created_at', { ascending: false }),
     db.from('website_product_variants')
@@ -51,8 +50,15 @@ async function getShopData() {
   }
 
   const sellableProductIds = new Set(filterAvailableProducts(productsResult.data, variantsResult.data || []).map((product) => product.id));
+  const activeCatalogueProducts = filterAvailableProducts(productsResult.data, variantsResult.data || [], { includeOutOfStock: true });
+  const inactiveBagProducts = productsResult.data.filter(
+    (product) => /^BAG-/i.test(product.sku || '') && product.is_active === false,
+  );
+  const visibleCatalogue = [...new Map(
+    [...activeCatalogueProducts, ...inactiveBagProducts].map((product) => [product.id, product]),
+  ).values()];
   const visibleProducts = sortProductsByWebsiteOrders(
-    filterAvailableProducts(productsResult.data, variantsResult.data || [], { includeOutOfStock: true }),
+    visibleCatalogue,
     orderCounts,
     sellableProductIds,
   );
