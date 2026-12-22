@@ -21,10 +21,12 @@ export default function ProductPurchasePanel({ product, description = '' }) {
     [product.variants],
   );
   const canSellVariant = useCallback((variant) =>
-    product.track_inventory === false ||
-    product.allow_backorder === true ||
-    Number(variant?.stock_quantity || 0) > 0,
-  [product.track_inventory, product.allow_backorder]);
+    product.is_active !== false && (
+      product.track_inventory === false ||
+      product.allow_backorder === true ||
+      Number(variant?.stock_quantity || 0) > 0
+    ),
+  [product.is_active, product.track_inventory, product.allow_backorder]);
   const preferredVariant = useMemo(
     () => variants.find(canSellVariant) || variants[0] || null,
     [variants, canSellVariant],
@@ -65,7 +67,7 @@ export default function ProductPurchasePanel({ product, description = '' }) {
   const max = tracksInventory
     ? Number(selectedVariant ? selectedVariant.stock_quantity || 0 : product.stock_quantity || 0)
     : 0;
-  const canBuy = !tracksInventory || max > 0 || product.allow_backorder === true;
+  const canBuy = product.is_active !== false && (!tracksInventory || max > 0 || product.allow_backorder === true);
   const [quantity, setQuantity] = useState(1);
   const [personalization, setPersonalization] = useState('');
   const [personalizationError, setPersonalizationError] = useState('');
