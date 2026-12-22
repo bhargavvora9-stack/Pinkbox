@@ -232,6 +232,10 @@ export async function generateMetadata() {
 export default async function HomePage(){
   const data = await getStoreData();
   const s = data?.settings || null;
+  const publicSettings = { ...(data?.settings || {}) };
+  delete publicSettings.meta_title;
+  delete publicSettings.meta_description;
+  const publicData = data ? { ...data, settings: publicSettings } : data;
   const name = s?.website_name || 'PinkBox';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mypinkbox.vercel.app';
   const jsonLd = {
@@ -282,7 +286,7 @@ export default async function HomePage(){
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }} />
-      <PinkBoxHome initialData={data} />
+      <PinkBoxHome initialData={publicData} />
     </>
   );
 }
