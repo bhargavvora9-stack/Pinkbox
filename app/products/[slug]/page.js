@@ -51,10 +51,10 @@ function buildCategoryProductSeoTitle(product, kind) {
   const { brand, model, size, pack } = getProductSeoDetails(product);
   const productType = kind === 'baby-diaper' ? 'Baby Diapers' : 'Sanitary Pads';
   const name = [brand, model, productType].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-  const variant = [size, pack ? `${pack} Pcs` : ''].filter(Boolean).join(' ');
-  return limitMetaText(`${name}${variant ? `, ${variant}` : ''} | PinkBox`, 60);
+  const base = `${name}${size ? `, ${size}` : ''}`;
+  const withPack = `${base}${pack ? ` ${pack} Pcs` : ''} | PinkBox`;
+  return withPack.length <= 60 ? withPack : limitMetaText(`${base} | PinkBox`, 60);
 }
-
 function buildCategoryProductSeoDescription(product, kind) {
   if (!kind) return buildProductMetaDescription(product);
   const { brand, model, size, pack } = getProductSeoDetails(product);
