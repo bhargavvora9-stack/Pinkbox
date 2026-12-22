@@ -1,5 +1,6 @@
 import {getWebsiteAdminContext,jsonError,audit} from '@/lib/website-admin';
 import {createAdminClient} from '@/lib/supabase-admin';
+import {legacyGa4Clicks} from '@/lib/legacy-ga4-clicks';
 const tableMap={roles:'website_roles',automations:'website_automations'};
 const allowedTriggers=new Set(['order_created','order_confirmed','order_shipped','order_delivered','low_stock','abandoned_cart']);
 const allowedActions=new Set(['create_notification','update_order']);
@@ -42,6 +43,7 @@ const getTrafficAnalytics=async(companyId,requestedStartDate,requestedEndDate)=>
  if(summary.error||daily.error||eventResult.error)throw new Error((summary.error||daily.error||eventResult.error).message);
  const row=Array.isArray(summary.data)?summary.data[0]:summary.data;
  const events=eventResult.data||[];
+ const historicalClicks=legacyGa4Clicks.filter(item=>item.date>=startDate&&item.date<=endDate);
  const pageMap=new Map();
  const clickMap=new Map();
  const sourceMap=new Map();
@@ -76,13 +78,38 @@ const getTrafficAnalytics=async(companyId,requestedStartDate,requestedEndDate)=>
   if(event.event_type==='page_view'){sourceRow.visits+=1;sourceRow.page_views+=1;}
   if(event.event_type==='link_click'||event.event_type==='button_click')sourceRow.clicks+=1;
  }
- const pageBreakdown=Array.from(pageMap.values()).map(({uniqueVisitors,...page})=>({...page,unique_visitors:uniqueVisitors.size})).sort((a,b)=>(b.page_views+b.clicks)-(a.page_views+a.clicks));
- const clickBreakdown=Array.from(clickMap.values()).sort((a,b)=>b.date.localeCompare(a.date)||b.clicks-a.clicks||a.page_path.localeCompare(b.page_path));
+ for(const item of historicalClicks){
+  let page=pageMap.get(item.page_path);
+  if(!page){
+   page={page_path:item.page_path,page_views:0,uniqueVisitors:new Set(),clicks:0,link_clicks:0,button_clicks:0,ga4_outbound_clicks:0};
+   pageMap.set(item.page_path,page);
+  }
+  page.ga4_outbound_clicks=(page.ga4_outbound_clicks||0)+Number(item.clicks||0);
+ }
+ const pageBreakdown=Array.from(pageMap.values()).map(({uniqueVisitors,...page})=>({...page,unique_visitors:uniqueVisitors.size,ga4_outbound_clicks:Number(page.ga4_outbound_clicks||0)})).sort((a,b)=>(b.page_views+b.clicks+b.ga4_outbound_clicks)-(a.page_views+a.clicks+a.ga4_outbound_clicks));
+ const firstPartyClickBreakdown=Array.from(clickMap.values()).map(item=>({...item,source:'First-party tracker'}));
+ const ga4ClickBreakdown=historicalClicks.map(item=>({
+  date:item.date,page_path:item.page_path,click_type:'outbound_click',target_label:item.target_label,
+  target_path:item.target_path,clicks:Number(item.clicks||0),source:'Google Analytics 4 (historical)'
+ }));
+ const clickBreakdown=[...firstPartyClickBreakdown,...ga4ClickBreakdown].sort((a,b)=>b.date.localeCompare(a.date)||b.clicks-a.clicks||a.page_path.localeCompare(b.page_path));
  const sourceBreakdown=Array.from(sourceMap.values()).map(({uniqueVisitors,...source})=>({...source,unique_visitors:uniqueVisitors.size})).sort((a,b)=>b.visits-a.visits);
+ const ga4DailyMap=new Map();
+ for(const item of historicalClicks)ga4DailyMap.set(item.date,(ga4DailyMap.get(item.date)||0)+Number(item.clicks||0));
+ const dailyMap=new Map((daily.data||[]).map(item=>[String(item.report_date).slice(0,10),{...item,ga4_outbound_clicks:0}]));
+ for(const [date,clicks] of ga4DailyMap){
+  const existing=dailyMap.get(date)||{report_date:date,page_views:0,unique_visitors:0,clicks:0,link_clicks:0,button_clicks:0,ga4_outbound_clicks:0};
+  existing.ga4_outbound_clicks=clicks;
+  dailyMap.set(date,existing);
+ }
+ const trafficDaily=Array.from(dailyMap.values()).sort((a,b)=>String(b.report_date).localeCompare(String(a.report_date)));
+ const ga4OutboundClicks=historicalClicks.reduce((sum,item)=>sum+Number(item.clicks||0),0);
  return {
   traffic:{page_views:0,unique_visitors:0,clicks:0,link_clicks:0,button_clicks:0,...(row||{})},
-  trafficDaily:daily.data||[],
+  trafficDaily,
   trafficRange:{startDate,endDate},
+  ga4OutboundClicks,
+  ga4ClickCoverage:{startDate:'2026-11-23',endDate:'2026-12-19',events:historicalClicks.length},
   pageBreakdown,
   clickBreakdown,
   sourceBreakdown,
