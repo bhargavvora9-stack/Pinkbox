@@ -259,7 +259,6 @@ export default async function ProductPage({ params }) {
   const productCategorySlugs = Array.isArray(p.category_slugs) ? p.category_slugs : [];
   // This Extra Soft sanitary variant is active in the catalogue but has no category mapping yet.
   const isSanitaryProduct = productCategorySlugs.includes('sanitary-pads') || p.sku === 'MDH-028';
-  const isDiaperProduct = productCategorySlugs.includes('baby-diapers');
   const educationCategorySlugs = isSanitaryProduct && !productCategorySlugs.includes('sanitary-pads')
     ? [...productCategorySlugs, 'sanitary-pads']
     : productCategorySlugs;
