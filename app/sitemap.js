@@ -106,7 +106,7 @@ export default async function sitemap() {
       .from('website_products')
       .select('id,sku,slug,is_active,updated_at,price,track_inventory,allow_backorder,stock_quantity')
       .eq('company_id', settings.company_id)
-      .eq('is_active', true)
+      .or('and(is_active.eq.true,sku.like.MDH-%),sku.like.BAG-%')
       .gt('price', 0),
     db
       .from('website_categories')
@@ -211,9 +211,18 @@ export default async function sitemap() {
   }
 
   const saleableProductIds = new Set(saleableProducts.map((product) => product.id));
+  const bagProductIds = new Set(
+    (productsResult.data || [])
+      .filter((product) => /^BAG-/i.test(product.sku || ''))
+      .map((product) => product.id),
+  );
+  const bagCategoryIds = new Set(
+    (categories.data || []).filter((category) => category.slug === 'bags').map((category) => category.id),
+  );
   const categoryProductIds = new Map();
   for (const mapping of mappings.data || []) {
-    if (!saleableProductIds.has(mapping.product_id)) continue;
+    const isKeptBagListing = bagCategoryIds.has(mapping.category_id) && bagProductIds.has(mapping.product_id);
+    if (!saleableProductIds.has(mapping.product_id) && !isKeptBagListing) continue;
     const current = categoryProductIds.get(mapping.category_id) || [];
     current.push(mapping.product_id);
     categoryProductIds.set(mapping.category_id, current);
