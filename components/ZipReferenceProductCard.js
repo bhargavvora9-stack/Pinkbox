@@ -30,7 +30,7 @@ export default function ZipReferenceProductCard({product, priority = false}){
  const reviewAverage=Number(product.review_average||0);
  const reviewCount=Number(product.review_count||0);
  const variants=Array.isArray(product.variants)?product.variants.filter((variant)=>variant?.is_active!==false):[];
- const canSellVariant=(variant)=>product.track_inventory===false||product.allow_backorder===true||Number(variant?.stock_quantity||0)>0;
+ const canSellVariant=(variant)=>product.is_active!==false&&(product.track_inventory===false||product.allow_backorder===true||Number(variant?.stock_quantity||0)>0);
  const preferredVariant=variants.find(canSellVariant)||variants[0]||null;
  const stockTracked=product.track_inventory!==false;
  const offerPrice=Number(preferredVariant?.price)>0?Number(preferredVariant.price):Number(product.price||0);
@@ -39,9 +39,9 @@ export default function ZipReferenceProductCard({product, priority = false}){
  const packMatch=packText.match(/\b(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
  const packCount=packMatch?Number(packMatch[1]):0;
  const perPiece=packCount>0?offerPrice/packCount:0;
- const available=variants.length>0
+ const available=product.is_active!==false&&(variants.length>0
   ? Boolean(preferredVariant&&canSellVariant(preferredVariant))
-  : (!stockTracked||product.allow_backorder||Number(product.stock_quantity||0)>0);
+  : (!stockTracked||product.allow_backorder||Number(product.stock_quantity||0)>0));
  async function addToCart(event,buyNow=false){
   event.preventDefault();event.stopPropagation();
   if(!available||busy)return;
