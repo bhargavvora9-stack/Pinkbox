@@ -16,6 +16,10 @@ const BLOG_SEO_OVERRIDES = {
   title: '320mm Sanitary Pads: 32cm Length & Fit | PinkBox',
   description: '320mm is 32 cm of pad length, not an absorbency rating. Compare fit and coverage, and check each pack label for absorbency and product details.',
  },
+ 'sanitary-pad-odour-control-guide': {
+  title: 'Odor Control Sanitary Pads: What to Know | PinkBox',
+  description: 'Understand odor and odour-control pad labels. Compare freshness wording, product claims and pack details before choosing sanitary pads.',
+ },
 };
 
 async function getStore(){
