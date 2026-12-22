@@ -25,7 +25,7 @@ function getTrafficId(storage,key){
  try{const value=storage.getItem(key);if(TRAFFIC_UUID.test(value||''))return value;const next=createTrafficId();if(next)storage.setItem(key,next);return next}catch{return createTrafficId()}
 }
 function isPublicTrafficPath(path){
- return typeof path==='string'&&path.startsWith('/')&&!/^\\/(admin|website|login|account|checkout|order-confirmation|order-tracking)(\\/|$)/i.test(path);
+ return typeof path==='string'&&path.startsWith('/')&&!/^\/(admin|website|login|account|checkout|order-confirmation|order-tracking)(\/|$)/i.test(path);
 }
 function getTrafficSource(){
  try{
@@ -36,8 +36,8 @@ function getTrafficSource(){
    const host=document.referrer?new URL(document.referrer).hostname.toLowerCase():'';
    if(host&&host!==window.location.hostname.toLowerCase()){
     source=host;medium='referral';
-    if(/(^|\\.)google\\./i.test(host)||/(^|\\.)bing\\./i.test(host))medium='organic';
-    if(/(^|\\.)(facebook|instagram)\\.com$/i.test(host))medium='social';
+    if(/(^|\.)google\./i.test(host)||/(^|\.)bing\./i.test(host))medium='organic';
+    if(/(^|\.)(facebook|instagram)\.com$/i.test(host))medium='social';
    }else{source='direct';medium='(none)'}
   }
   const result={source:String(source).slice(0,120),medium:String(medium||'(none)').slice(0,120)};

@@ -4,13 +4,13 @@ const UUID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 const EVENT_TYPES=new Set(['page_view','link_click','button_click']);
 function cleanText(value,max=160){
  if(typeof value!=='string')return null;
- const text=value.replace(/[\\u0000-\\u001f\\u007f]/g,' ').replace(/\\s+/g,' ').trim().slice(0,max);
+ const text=value.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
  return text||null;
 }
 function publicPath(value){
  const path=cleanText(value,300)?.split(/[?#]/)[0];
  if(!path||!path.startsWith('/')||path.startsWith('//'))return null;
- if(/^\\/(admin|website|login|account|checkout|order-confirmation|order-tracking)(\\/|$)/i.test(path))return null;
+ if(/^\/(admin|website|login|account|checkout|order-confirmation|order-tracking)(\/|$)/i.test(path))return null;
  return path;
 }
 export async function POST(request){
