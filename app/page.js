@@ -274,11 +274,11 @@ export async function generateMetadata() {
   const improvedDescription = 'Shop sanitary pads and napkins, plus 7 Soft baby diapers online at PinkBox. Compare sizes, pack counts and current prices, with delivery across India.';
   const storedTitle = String(s?.meta_title || '').trim();
   const storedDescription = String(s?.meta_description || '').trim();
-  const title = !storedTitle || storedTitle === legacyTitle || /\\b(bags?|tote|handbags?|office bags?)\\b/i.test(storedTitle)
+  const title = !storedTitle || storedTitle === legacyTitle || /\b(bags?|tote|handbags?|office bags?)\b/i.test(storedTitle)
     ? improvedTitle
     : storedTitle;
   const description = limitMetaText(
-    !storedDescription || storedDescription === legacyDescription || /\\b(bags?|tote|handbags?|office bags?)\\b/i.test(storedDescription)
+    !storedDescription || storedDescription === legacyDescription || /\b(bags?|tote|handbags?|office bags?)\b/i.test(storedDescription)
       ? improvedDescription
       : storedDescription,
     160,
