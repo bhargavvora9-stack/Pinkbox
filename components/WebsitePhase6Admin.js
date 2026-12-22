@@ -118,14 +118,6 @@ export function Phase6Analytics(){
   setFromDate(nextRange.startDate);setToDate(nextRange.endDate);
   loadTraffic(nextRange.startDate,nextRange.endDate);
  };
- const handleFromDateChange=value=>{
-  setPreset('custom');setFromDate(value);
-  if(value&&toDate&&value<=toDate)loadTraffic(value,toDate);
- };
- const handleToDateChange=value=>{
-  setPreset('custom');setToDate(value);
-  if(fromDate&&value&&fromDate<=value)loadTraffic(fromDate,value);
- };
  const resetTraffic=()=>handlePresetChange(30);
  useEffect(()=>{load()},[]);
  if(!d&&!traffic)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;
@@ -169,14 +161,6 @@ export function Phase6Reports(){
   setPreset(days+'d');
   setFromDate(nextRange.startDate);setToDate(nextRange.endDate);
   loadTraffic(nextRange.startDate,nextRange.endDate);
- };
- const handleFromDateChange=value=>{
-  setPreset('custom');setFromDate(value);
-  if(value&&toDate&&value<=toDate)loadTraffic(value,toDate);
- };
- const handleToDateChange=value=>{
-  setPreset('custom');setToDate(value);
-  if(fromDate&&value&&fromDate<=value)loadTraffic(fromDate,value);
  };
  const resetTraffic=()=>handlePresetChange(30);
  useEffect(()=>{load()},[]);
