@@ -69,7 +69,8 @@ const getAnalytics=async(supabase,companyId)=>{
  };
 };
 export async function GET(request){
- const params=new URL(request.url).searchParams;\n const r=params.get('resource'),ctx=await getWebsiteAdminContext(request);
+ const params=new URL(request.url).searchParams;
+ const r=params.get('resource'),ctx=await getWebsiteAdminContext(request);
  if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
  const{supabase,companyId}=ctx;
  if(r==='traffic'){
