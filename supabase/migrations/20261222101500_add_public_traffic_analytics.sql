@@ -22,7 +22,7 @@ grant all on table public.website_traffic_events to service_role;
 
 create or replace function public.get_website_traffic_daily(p_company_id uuid,p_start_date date,p_end_date date)
 returns table(report_date date,page_views bigint,unique_visitors bigint,clicks bigint,link_clicks bigint,button_clicks bigint)
-language sql stable security invoker set search_path=public
+language sql stable security invoker set search_path=''
 as $function$
  select
   (event.created_at at time zone 'Asia/Kolkata')::date,
