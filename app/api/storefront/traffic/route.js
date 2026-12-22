@@ -9,8 +9,8 @@ const EVENT_TYPES = new Set(['page_view', 'link_click', 'button_click']);
 
 function cleanText(value, maxLength = 500) {
   return String(value || '')
-    .replace(/[\\u0000-\\u001f\\u007f]/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLength);
 }
