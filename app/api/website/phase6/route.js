@@ -16,6 +16,36 @@ export async function GET(request){
  if(r==='analytics'){
   try{return Response.json({data:await getAnalytics(supabase,companyId)});}catch(e){return jsonError(e.message,500);}
  }
+
+ if(r==='traffic'){
+  const params=new URL(request.url).searchParams,start=params.get('start')||'',end=params.get('end')||'';
+  const validDate=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value};
+  if(!validDate(start)||!validDate(end)||start>end)return jsonError('Choose a valid date range.',400);
+  const days=(Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000;
+  if(days>365)return jsonError('Select a date range of 366 days or less.',400);
+  try{
+   const admin=createAdminClient();
+   const[dailyResult,summaryResult]=await Promise.all([
+    admin.rpc('get_website_traffic_daily',{p_company_id:companyId,p_start_date:start,p_end_date:end}),
+    admin.rpc('get_website_traffic_summary',{p_company_id:companyId,p_start_date:start,p_end_date:end})
+   ]);
+   if(dailyResult.error)throw dailyResult.error;
+   if(summaryResult.error)throw summaryResult.error;
+   const daily=Array.isArray(dailyResult.data)?dailyResult.data:[];
+   const summary=Array.isArray(summaryResult.data)?summaryResult.data[0]||{}:{};
+   const totals={
+    page_views:Number(summary.page_views||0),
+    unique_visitors:Number(summary.unique_visitors||0),
+    clicks:Number(summary.clicks||0),
+    link_clicks:Number(summary.link_clicks||0),
+    button_clicks:Number(summary.button_clicks||0)
+   };
+   return Response.json({data:{start,end,daily,totals}});
+  }catch(error){
+   console.error('Website traffic report failed:',error.message);
+   return jsonError('Website traffic data is not available. Please verify the analytics database migration.',503);
+  }
+ }
  if(r==='reports'){
   const summary=await getAnalytics(supabase,companyId).catch(e=>null);
   const testFlagProbe=await supabase.from('website_orders').select('is_test').eq('company_id',companyId).limit(1);
