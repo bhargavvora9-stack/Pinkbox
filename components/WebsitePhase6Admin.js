@@ -86,9 +86,9 @@ function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[]
  </div>;
 }
 export function Phase6Analytics(){
- const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[pageBreakdown,setPageBreakdown]=useState([]),[clickBreakdown,setClickBreakdown]=useState([]),[sourceBreakdown,setSourceBreakdown]=useState([]),[detailTruncated,setDetailTruncated]=useState(false),[preset,setPreset]=useState('30d'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
+ const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[pageBreakdown,setPageBreakdown]=useState([]),[clickBreakdown,setClickBreakdown]=useState([]),[sourceBreakdown,setSourceBreakdown]=useState([]),[detailTruncated,setDetailTruncated]=useState(false),[ga4OutboundClicks,setGa4OutboundClicks]=useState(0),[ga4ClickCoverage,setGa4ClickCoverage]=useState(null),[preset,setPreset]=useState('30d'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
  const[dateDefaults]=useState(getDefaultTrafficRange),[fromDate,setFromDate]=useState(dateDefaults.startDate),[toDate,setToDate]=useState(dateDefaults.endDate);
- const applyTrafficResult=result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);};
+ const applyTrafficResult=result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);setGa4OutboundClicks(Number(result.ga4OutboundClicks||0));setGa4ClickCoverage(result.ga4ClickCoverage||null);};
  const loadTraffic=async(start=fromDate,end=toDate)=>{
   if(!start||!end||start>end){setErr('Please select a valid date range.');return;}
   setTrafficLoading(true);setErr('');
@@ -103,6 +103,14 @@ export function Phase6Analytics(){
   if(analyticsResult.status==='fulfilled')setD(analyticsResult.value);
   const failures=[trafficResult,analyticsResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
+ };
+ const handleFromDateChange=value=>{
+  setPreset('custom');setFromDate(value);
+  if(value&&toDate&&value<=toDate)loadTraffic(value,toDate);
+ };
+ const handleToDateChange=value=>{
+  setPreset('custom');setToDate(value);
+  if(fromDate&&value&&fromDate<=value)loadTraffic(fromDate,value);
  };
  const handlePresetChange=days=>{
   const nextRange=getTrafficRangeForDays(days);
@@ -123,7 +131,7 @@ export function Phase6Analytics(){
  if(!d&&!traffic)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;
  return <Shell title="Analytics & Reports" icon={BarChart3} onRefresh={load}>
   {err&&<div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{err}</div>}
-  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange} pageBreakdown={pageBreakdown} clickBreakdown={clickBreakdown} sourceBreakdown={sourceBreakdown} detailTruncated={detailTruncated} preset={preset} fromDate={fromDate} toDate={toDate} onPresetChange={handlePresetChange} onFromDateChange={setFromDate} onToDateChange={setToDate} onApply={applyCustomRange} onReset={resetTraffic} loading={trafficLoading}/>}
+  {traffic&&<TrafficCards traffic={traffic} daily={trafficDaily} range={trafficRange} pageBreakdown={pageBreakdown} clickBreakdown={clickBreakdown} sourceBreakdown={sourceBreakdown} detailTruncated={detailTruncated} ga4OutboundClicks={ga4OutboundClicks} ga4ClickCoverage={ga4ClickCoverage} preset={preset} fromDate={fromDate} toDate={toDate} onPresetChange={handlePresetChange} onFromDateChange={setFromDate} onToDateChange={setToDate} onApply={applyCustomRange} onReset={resetTraffic} loading={trafficLoading}/>}
   {d?.stats&&<SummaryCards stats={d.stats}/>}
   {!d?.stats&&<div className="rounded-xl border bg-white p-4 text-sm text-gray-600">Order analytics are temporarily unavailable. Website traffic above is loaded separately.</div>}
   {d?.stats&&<><div className="rounded-2xl border bg-blue-50 p-4 text-sm text-blue-800">Net Sales, Paid Sales, AOV, Daily Sales and Top Products exclude test, cancelled, returned and refunded orders. Gross Order Value includes real orders only; test orders are shown separately.</div><div className="grid gap-5 lg:grid-cols-2"><Panel title="Daily Sales (last 90 days)">{(d.daily||[]).map(x=><div key={x.date} className="flex justify-between border-b py-2 text-sm"><span>{x.date}</span><b>{money(x.total)}</b></div>)}</Panel><Panel title="Top Products (valid orders)">{(d.topProducts||[]).map(x=><div key={x.product_id||x.product_name} className="flex justify-between border-b py-2 text-sm"><span>{x.product_name}</span><b>{x.quantity} · {money(x.sales)}</b></div>)}</Panel><Panel title="Order Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.orderStatus,null,2)}</pre></Panel><Panel title="Payment Status"><pre className="whitespace-pre-wrap text-sm">{JSON.stringify(d.paymentStatus,null,2)}</pre></Panel></div></>}
@@ -147,6 +155,14 @@ export function Phase6Reports(){
   if(reportResult.status==='fulfilled')setD(reportResult.value);
   const failures=[trafficResult,reportResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
+ };
+ const handleFromDateChange=value=>{
+  setPreset('custom');setFromDate(value);
+  if(value&&toDate&&value<=toDate)loadTraffic(value,toDate);
+ };
+ const handleToDateChange=value=>{
+  setPreset('custom');setToDate(value);
+  if(fromDate&&value&&fromDate<=value)loadTraffic(fromDate,value);
  };
  const handlePresetChange=days=>{
   const nextRange=getTrafficRangeForDays(days);
