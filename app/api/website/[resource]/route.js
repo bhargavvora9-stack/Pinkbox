@@ -21,7 +21,9 @@ function validateProductPayload(body, existing = null) {
 
   const isActiveRaw = body.is_active === undefined ? existing?.is_active : body.is_active;
   const isActive = isActiveRaw === undefined ? true : isActiveRaw === true || isActiveRaw === 'true';
-  if (isActive && price <= 0) return 'Active products must have a selling price greater than zero.';
+  const bulkOnlyRaw = body.bulk_enquiry_only === undefined ? existing?.bulk_enquiry_only : body.bulk_enquiry_only;
+  const isBulkOnly = bulkOnlyRaw === true || String(bulkOnlyRaw).toLowerCase() === 'true';
+  if (isActive && price <= 0 && !isBulkOnly) return 'Active retail products must have a selling price greater than zero.';
 
   const numericFields = [
     ['compare_at_price', 'Compare-at price'],
