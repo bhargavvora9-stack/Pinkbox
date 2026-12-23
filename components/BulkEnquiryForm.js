@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 const initial = { name: '', company_name: '', phone: '', email: '', organisation_type: '', quantity: '', message: '' };
 
-export default function BulkEnquiryForm() {
+export default function BulkEnquiryForm({ product = null } = {}) {
   const [form, setForm] = useState(initial);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -16,10 +16,18 @@ export default function BulkEnquiryForm() {
     setBusy(true);
     setStatus('');
     try {
+      const productContext = product
+        ? [
+            `Product: ${product.title}`,
+            product.sku ? `SKU: ${product.sku}` : '',
+            product.url ? `Product page: ${product.url}` : '',
+          ].filter(Boolean).join('\\n')
+        : '';
+      const message = [productContext, form.message.trim()].filter(Boolean).join('\\n\\n');
       const response = await fetch('/api/storefront/bulk-enquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, message }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to submit enquiry.');
