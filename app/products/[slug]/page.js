@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase-admin';
 import ProductPurchasePanel from '@/components/ProductPurchasePanel';
+import BulkEnquiryForm from '@/components/BulkEnquiryForm';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import CartLink from '@/components/CartLink';
 import { Star } from 'lucide-react';
@@ -21,7 +22,7 @@ async function getProduct(slug) {
   const db = createAdminClient();
   const { data: settings } = await db.from('website_settings').select('company_id,website_name,logo_url,whatsapp_number,free_shipping_threshold,default_shipping_charge,cod_enabled,online_payment_enabled').eq('slug', 'pinkbox').eq('status', 'active').maybeSingle();
   if (!settings) return null;
-  const productFields = 'id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,seo_title,seo_description,seo_keywords,is_active,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label';
+  const productFields = 'id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,seo_title,seo_description,seo_keywords,is_active,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label,bulk_enquiry_only';
   const { data: matchedProduct } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', slug).eq('is_active', true).gt('price', 0).maybeSingle();
   let product = matchedProduct;
   // If an old slug no longer exists, load its mapped destination so the page can issue a permanent redirect.
@@ -83,21 +84,23 @@ export default async function ProductPage({ params }) {
     brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
     image: imageUrls.length ? imageUrls : undefined,
     url,
-    offers: {
-      '@type': 'Offer',
-      url,
-      priceCurrency: 'INR',
-      price: Number(p.price || 0).toFixed(2),
-      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-      seller: {
-        '@type': 'Organization',
-        '@id': absoluteUrl('/#organization'),
-        name: p.website_name || 'PinkBox',
-        url: absoluteUrl('/'),
-        ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {})
-      },
-    }
+    ...(!p.bulk_enquiry_only ? {
+      offers: {
+        '@type': 'Offer',
+        url,
+        priceCurrency: 'INR',
+        price: Number(p.price || 0).toFixed(2),
+        availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: {
+          '@type': 'Organization',
+          '@id': absoluteUrl('/#organization'),
+          name: p.website_name || 'PinkBox',
+          url: absoluteUrl('/'),
+          ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {})
+        },
+      }
+    } : {})
   };
   if (p.reviews.length) {
     const averageRating = p.reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / p.reviews.length;
@@ -162,15 +165,26 @@ export default async function ProductPage({ params }) {
           <p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">{p.brand || p.sku || 'PinkBox'}</p>
           <h1 className="mt-4 text-4xl font-black tracking-[-.04em] md:text-5xl">{p.title}</h1>
           {p.short_description && <p className="mt-5 text-base leading-7 text-gray-600">{p.short_description}</p>}
-          <div className="mt-6"><ProductPurchasePanel product={{ ...p, images: p.images, image_url: p.images[0]?.image_url || null, variants: p.variants }} /></div>
+          <div className="mt-6">
+            {p.bulk_enquiry_only ? (
+              <section className="rounded-3xl border border-[#f1c7d5] bg-[#fff8fa] p-5 sm:p-6">
+                <span className="inline-flex rounded-full bg-[#fce7ef] px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-[#b42355]">Bulk Enquiry Only</span>
+                <h2 className="mt-3 text-2xl font-black">Bulk pricing on request</h2>
+                <p className="mt-2 text-sm leading-6 text-gray-600">This pack is available for wholesale / bulk requirements. Share your quantity and delivery city and PinkBox will contact you with a suitable quote.</p>
+                <div className="mt-5"><BulkEnquiryForm product={{ title: p.title, sku: p.sku, url }} /></div>
+              </section>
+            ) : (
+              <ProductPurchasePanel product={{ ...p, images: p.images, image_url: p.images[0]?.image_url || null, variants: p.variants }} />
+            )}
+          </div>
           <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold">
             {Number(p.free_shipping_threshold || 0) > 0 && <span className="rounded-full bg-[#fff3f6] px-3 py-2 text-[#c36f83]">Free shipping above ₹{Number(p.free_shipping_threshold).toLocaleString('en-IN')}</span>}
-            {p.cod_enabled && <span className="rounded-full bg-[#f7f8ff] px-3 py-2 text-[#5b5d85]">COD available</span>}
-            {p.online_payment_enabled && <span className="rounded-full bg-[#f3fbf6] px-3 py-2 text-[#3e7a5a]">UPI / online payment</span>}
+            {!p.bulk_enquiry_only && p.cod_enabled && <span className="rounded-full bg-[#f7f8ff] px-3 py-2 text-[#5b5d85]">COD available</span>}
+            {!p.bulk_enquiry_only && p.online_payment_enabled && <span className="rounded-full bg-[#f3fbf6] px-3 py-2 text-[#3e7a5a]">UPI / online payment</span>}
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">Quality checked</b><p className="mt-1 text-xs text-gray-500">Product information stays transparent.</p></div>
-            <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">₹49 shipping below ₹499</b><p className="mt-1 text-xs text-gray-500">Free standard shipping from ₹499.</p></div>
+            {!p.bulk_enquiry_only && <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">₹49 shipping below ₹499</b><p className="mt-1 text-xs text-gray-500">Free standard shipping from ₹499.</p></div>}
             <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">Easy support</b><p className="mt-1 text-xs text-gray-500">Questions? Chat with PinkBox on WhatsApp.</p></div>
           </div>
           {waHref && <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-bold text-white">Ask a question on WhatsApp</a>}
