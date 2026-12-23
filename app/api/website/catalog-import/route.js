@@ -81,16 +81,40 @@ async function cleanupProductImageObjects(images, companyId) {
 
   const admin = createAdminClient();
   const imageUrls = [...new Set(candidates.map(candidate => candidate.imageUrl))];
-  const { data: remainingReferences, error: referenceError } = await admin
-    .from('website_product_images')
-    .select('image_url')
-    .eq('company_id', companyId)
-    .in('image_url', imageUrls);
-  if (referenceError) {
-    return [`Could not verify remaining image references; no files were removed: ${referenceError.message}`];
+  const referenceColumns = [
+    ['website_product_images', 'image_url'],
+    ['website_product_variants', 'image_url'],
+    ['website_banners', 'image_url'],
+    ['website_banners', 'mobile_image_url'],
+    ['website_blog_posts', 'cover_image_url'],
+    ['website_brands', 'logo_url'],
+    ['website_categories', 'image_url'],
+    ['website_collections', 'image_url'],
+    ['website_pages', 'image_url'],
+    ['website_settings', 'logo_url'],
+    ['website_settings', 'favicon_url'],
+  ];
+
+  const referenceChecks = await Promise.all(referenceColumns.map(([table, column]) =>
+    admin
+      .from(table)
+      .select(column)
+      .eq('company_id', companyId)
+      .in(column, imageUrls)
+  ));
+  const failedCheck = referenceChecks.find(result => result.error);
+  if (failedCheck) {
+    return [`Could not verify every shared image reference; no files were removed: ${failedCheck.error.message}`];
   }
 
-  const inUse = new Set((remainingReferences || []).map(row => row.image_url));
+  const inUse = new Set();
+  referenceChecks.forEach((result, index) => {
+    const column = referenceColumns[index][1];
+    (result.data || []).forEach(row => {
+      if (row[column]) inUse.add(row[column]);
+    });
+  });
+
   const objectsByBucket = new Map();
   for (const candidate of candidates) {
     if (inUse.has(candidate.imageUrl)) continue;
