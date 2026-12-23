@@ -40,8 +40,8 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
  const emailDomain=(emailParts[1]||'').toLowerCase();
  const email= emailParts.length===2
   && /^[^\\s@]+$/.test(emailParts[0])
-  && /^[^\\s@]+\\.[^\\s@]+$/.test(emailDomain)
-  && !/(^|\\.)vercel\\.app$/.test(emailDomain)
+  && /^[^\s@]+\.[^\s@]+$/.test(emailDomain)
+  && !/(^|\.)vercel\.app$/.test(emailDomain)
   && emailDomain!=='example.com'
   ? storedEmail
   : '';
