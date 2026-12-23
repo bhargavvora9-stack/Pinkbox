@@ -3,7 +3,7 @@ import './responsive-layout.css';
 import './zip-design-system.css';
 import StorefrontAnalytics from '@/components/StorefrontAnalytics';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { getSiteUrl } from '@/lib/seo';
+import { getSiteUrl, limitMetaText } from '@/lib/seo';
 import { Fraunces, Manrope } from 'next/font/google';
 
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap' });
@@ -35,8 +35,17 @@ export async function generateMetadata() {
     // Use safe site-level metadata if the store settings are temporarily unavailable.
   }
 
-  const title = settings?.meta_title || defaultTitle;
-  const description = settings?.meta_description || defaultDescription;
+  const mentionsRemovedCategory = /\b(bags?|tote|handbags?|office bags?)\b/i;
+  const storedTitle = String(settings?.meta_title || '').trim();
+  const storedDescription = String(settings?.meta_description || '').trim();
+  const title = limitMetaText(
+    storedTitle && !mentionsRemovedCategory.test(storedTitle) ? storedTitle : defaultTitle,
+    60,
+  );
+  const description = limitMetaText(
+    storedDescription && !mentionsRemovedCategory.test(storedDescription) ? storedDescription : defaultDescription,
+    160,
+  );
   const siteName = settings?.website_name || 'PinkBox';
 
   return {
