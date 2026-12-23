@@ -14,6 +14,7 @@ export const revalidate = 0;
 // Preserve old product URLs when a product slug is improved for SEO.
 const LEGACY_PRODUCT_SLUGS = {
   e: 'maxi-care-3x-320mm-sanitary-pads',
+  'soft-ultra-cottony-care-xxl-320-mm': '7-soft-ultra-cottony-xxl-40-pcs',
 };
 
 async function getProduct(slug) {
