@@ -1,10 +1,123 @@
 import {getWebsiteAdminContext,jsonError,audit} from '@/lib/website-admin';
 import {createAdminClient} from '@/lib/supabase-admin';
+import {legacyGa4Clicks} from '@/lib/legacy-ga4-clicks';
 const tableMap={roles:'website_roles',automations:'website_automations'};
 const allowedTriggers=new Set(['order_created','order_confirmed','order_shipped','order_delivered','low_stock','abandoned_cart']);
 const allowedActions=new Set(['create_notification','update_order']);
 const orderTriggers=new Set(['order_created','order_confirmed','order_shipped','order_delivered']);
 const clean=(v,max=5000)=>typeof v==='string'?v.trim().slice(0,max):'';
+const isDateOnly=(value)=>{
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const parsed=new Date(value+'T00:00:00.000Z');
+ return !Number.isNaN(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
+};
+const getTrafficAnalytics=async(companyId,requestedStartDate,requestedEndDate)=>{
+ const dateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'});
+ const today=dateFormatter.format(new Date());
+ const todayStart=new Date(today+'T00:00:00+05:30');
+ const defaultStart=dateFormatter.format(new Date(todayStart.getTime()-29*86400000));
+ let startDate=requestedStartDate||defaultStart;
+ let endDate=requestedEndDate||today;
+ if(requestedStartDate&&!requestedEndDate)endDate=requestedStartDate;
+ if(requestedEndDate&&!requestedStartDate)startDate=requestedEndDate;
+ if(!isDateOnly(startDate)||!isDateOnly(endDate))throw new Error('Select valid start and end dates.');
+ if(startDate>endDate)throw new Error('Start date must be on or before end date.');
+ if(endDate>today)throw new Error('Future dates are not available yet.');
+ const rangeEndStart=new Date(endDate+'T00:00:00+05:30');
+ rangeEndStart.setDate(rangeEndStart.getDate()+1);
+ const exclusiveEndDate=dateFormatter.format(rangeEndStart);
+ const rangeStartIso=startDate+'T00:00:00+05:30';
+ const rangeEndIso=exclusiveEndDate+'T00:00:00+05:30';
+ const admin=createAdminClient();
+ const [summary,daily,eventResult]=await Promise.all([
+  admin.rpc('get_website_traffic_summary',{p_company_id:companyId,p_start_date:startDate,p_end_date:endDate}),
+  admin.rpc('get_website_traffic_daily',{p_company_id:companyId,p_start_date:startDate,p_end_date:endDate}),
+  admin.from('website_traffic_events')
+   .select('created_at,visitor_id,event_type,page_path,target_label,target_path,source,medium,referrer_host')
+   .eq('company_id',companyId)
+   .gte('created_at',rangeStartIso)
+   .lt('created_at',rangeEndIso)
+   .order('created_at',{ascending:false})
+   .limit(10000)
+ ]);
+ if(summary.error||daily.error||eventResult.error)throw new Error((summary.error||daily.error||eventResult.error).message);
+ const row=Array.isArray(summary.data)?summary.data[0]:summary.data;
+ const events=eventResult.data||[];
+ const historicalClicks=legacyGa4Clicks.filter(item=>item.date>=startDate&&item.date<=endDate);
+ const pageMap=new Map();
+ const clickMap=new Map();
+ const sourceMap=new Map();
+ for(const event of events){
+  const eventDate=dateFormatter.format(new Date(event.created_at));
+  const pagePath=event.page_path||'/';
+  let page=pageMap.get(pagePath);
+  if(!page){
+   page={page_path:pagePath,page_views:0,uniqueVisitors:new Set(),clicks:0,link_clicks:0,button_clicks:0};
+   pageMap.set(pagePath,page);
+  }
+  page.uniqueVisitors.add(event.visitor_id);
+  if(event.event_type==='page_view')page.page_views+=1;
+  if(event.event_type==='link_click'||event.event_type==='button_click'){
+   page.clicks+=1;
+   if(event.event_type==='link_click')page.link_clicks+=1;
+   if(event.event_type==='button_click')page.button_clicks+=1;
+   const label=event.target_label||'(Unlabelled click)';
+   const targetPath=event.target_path||'(No destination)';
+   const clickKey=[eventDate,pagePath,event.event_type,label,targetPath].join('::');
+   let click=clickMap.get(clickKey);
+   if(!click){
+    click={date:eventDate,page_path:pagePath,click_type:event.event_type,target_label:label,target_path:targetPath,clicks:0};
+    clickMap.set(clickKey,click);
+   }
+   click.clicks+=1;
+  }
+  const source=(event.source||'direct')+' / '+(event.medium||'(none)');
+  let sourceRow=sourceMap.get(source);
+  if(!sourceRow){sourceRow={source,visits:0,page_views:0,clicks:0,uniqueVisitors:new Set()};sourceMap.set(source,sourceRow);}
+  sourceRow.uniqueVisitors.add(event.visitor_id);
+  if(event.event_type==='page_view'){sourceRow.visits+=1;sourceRow.page_views+=1;}
+  if(event.event_type==='link_click'||event.event_type==='button_click')sourceRow.clicks+=1;
+ }
+ for(const item of historicalClicks){
+  let page=pageMap.get(item.page_path);
+  if(!page){
+   page={page_path:item.page_path,page_views:0,uniqueVisitors:new Set(),clicks:0,link_clicks:0,button_clicks:0,ga4_outbound_clicks:0};
+   pageMap.set(item.page_path,page);
+  }
+  page.ga4_outbound_clicks=(page.ga4_outbound_clicks||0)+Number(item.clicks||0);
+ }
+ const pageBreakdown=Array.from(pageMap.values()).map(({uniqueVisitors,...page})=>({...page,unique_visitors:uniqueVisitors.size,ga4_outbound_clicks:Number(page.ga4_outbound_clicks||0)})).sort((a,b)=>(b.page_views+b.clicks+b.ga4_outbound_clicks)-(a.page_views+a.clicks+a.ga4_outbound_clicks));
+ const firstPartyClickBreakdown=Array.from(clickMap.values()).map(item=>({...item,source:'First-party tracker'}));
+ const ga4ClickBreakdown=historicalClicks.map(item=>({
+  date:item.date,page_path:item.page_path,click_type:'outbound_click',target_label:item.target_label,
+  target_path:item.target_path,clicks:Number(item.clicks||0),source:'Google Analytics 4 (historical)'
+ }));
+ const clickBreakdown=[...firstPartyClickBreakdown,...ga4ClickBreakdown].sort((a,b)=>b.date.localeCompare(a.date)||b.clicks-a.clicks||a.page_path.localeCompare(b.page_path));
+ const sourceBreakdown=Array.from(sourceMap.values()).map(({uniqueVisitors,...source})=>({...source,unique_visitors:uniqueVisitors.size})).sort((a,b)=>b.visits-a.visits);
+ const ga4DailyMap=new Map();
+ for(const item of historicalClicks)ga4DailyMap.set(item.date,(ga4DailyMap.get(item.date)||0)+Number(item.clicks||0));
+ const dailyMap=new Map((daily.data||[]).map(item=>[String(item.report_date).slice(0,10),{...item,ga4_outbound_clicks:0}]));
+ for(const [date,clicks] of ga4DailyMap){
+  const existing=dailyMap.get(date)||{report_date:date,page_views:0,unique_visitors:0,clicks:0,link_clicks:0,button_clicks:0,ga4_outbound_clicks:0};
+  existing.ga4_outbound_clicks=clicks;
+  dailyMap.set(date,existing);
+ }
+ const trafficDaily=Array.from(dailyMap.values()).sort((a,b)=>String(b.report_date).localeCompare(String(a.report_date)));
+ const ga4OutboundClicks=historicalClicks.reduce((sum,item)=>sum+Number(item.clicks||0),0);
+ return {
+  traffic:{page_views:0,unique_visitors:0,clicks:0,link_clicks:0,button_clicks:0,...(row||{})},
+  trafficDaily,
+  trafficRange:{startDate,endDate},
+  ga4OutboundClicks,
+  ga4ClickCoverage:{startDate:'2026-11-23',endDate:'2026-12-19',events:historicalClicks.length},
+  pageBreakdown,
+  clickBreakdown,
+  sourceBreakdown,
+  detailRows:events.length,
+  detailTruncated:events.length===10000
+ };
+};
+
 const getAnalytics=async(supabase,companyId)=>{
  const{data,error}=await supabase.rpc('get_website_analytics',{p_company_id:companyId});
  if(error)throw new Error(error.message);return data||{};
@@ -13,6 +126,12 @@ export async function GET(request){
  const r=new URL(request.url).searchParams.get('resource'),ctx=await getWebsiteAdminContext(request);
  if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
  const{supabase,companyId}=ctx;
+ if(r==='traffic'){
+  const params=new URL(request.url).searchParams;
+  const startDate=params.get('startDate')||params.get('start');
+  const endDate=params.get('endDate')||params.get('end');
+  try{return Response.json({data:await getTrafficAnalytics(companyId,startDate,endDate)});}catch(e){return jsonError(e.message,400);}
+ }
  // The request is already authorized for the requested Phase 6 resource above.
  // Privileged reads below are server-only and are always constrained to this user's company.
  if(r==='analytics'){
