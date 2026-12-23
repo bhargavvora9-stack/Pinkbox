@@ -35,7 +35,16 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
  },[settings]);
  const currentSettings=siteSettings||settings||{};
  const phone=String(currentSettings.phone||'').trim();
- const email=String(currentSettings.email||'').trim();
+ const storedEmail=String(currentSettings.email||'').trim();
+ const emailParts=storedEmail.split('@');
+ const emailDomain=(emailParts[1]||'').toLowerCase();
+ const email= emailParts.length===2
+  && /^[^\\s@]+$/.test(emailParts[0])
+  && /^[^\\s@]+\\.[^\\s@]+$/.test(emailDomain)
+  && !/(^|\\.)vercel\\.app$/.test(emailDomain)
+  && emailDomain!=='example.com'
+  ? storedEmail
+  : '';
  const address=String(currentSettings.address||'').trim();
  const name=currentSettings.website_name||'PinkBox';
  const whatsappRaw=String(currentSettings.whatsapp_number||currentSettings.phone||'').replace(/\D/g,'');
