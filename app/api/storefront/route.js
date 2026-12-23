@@ -48,7 +48,13 @@ export async function GET(request){
   const imageMap={}; const imageListMap={};
   (images.data||[]).forEach(x=>{if(!imageListMap[x.product_id])imageListMap[x.product_id]=[];imageListMap[x.product_id].push(x);if(!imageMap[x.product_id]||x.is_primary)imageMap[x.product_id]=x.image_url;});
   const catMap={};(mappings.data||[]).forEach(x=>{if(!catMap[x.product_id])catMap[x.product_id]=x.category_id});
-  const productData=(products.data||[]).map(p=>({...p,image_url:imageMap[p.id]||null,images:imageListMap[p.id]||[],category_id:catMap[p.id]||null}));
+  const productData=(products.data||[]).map(p=>({
+   ...p,
+   ...(p.bulk_enquiry_only?{price:null,compare_at_price:null,gst_percent:null}:{}),
+   image_url:imageMap[p.id]||null,
+   images:imageListMap[p.id]||[],
+   category_id:catMap[p.id]||null
+  }));
   const url=new URL(request.url),slug=url.searchParams.get('product');
   const selectedProduct=slug?productData.find(p=>p.slug===slug)||null:null;
   const productReviews=slug&&selectedProduct?(reviews.data||[]).filter(r=>r.product_id===selectedProduct.id):null;
