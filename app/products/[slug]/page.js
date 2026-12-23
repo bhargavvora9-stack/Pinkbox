@@ -176,7 +176,9 @@ export default async function ProductPage({ params }) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: p.title,
-    description: buildProductMetaDescription(p),
+    description: p.bulk_enquiry_only
+      ? `Available for wholesale / bulk requirements. Contact ${p.website_name || 'PinkBox'} for product pricing and a quote.`
+      : buildProductMetaDescription(p),
     sku: p.sku || undefined,
     brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
     image: imageUrls.length ? imageUrls : undefined,
