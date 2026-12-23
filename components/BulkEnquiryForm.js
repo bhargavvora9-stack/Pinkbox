@@ -56,7 +56,7 @@ export default function BulkEnquiryForm({ product = null }) {
           value={form[name]}
           onChange={update}
           placeholder={placeholder}
-          required={required}
+          required={required || (Boolean(product) && name === 'quantity')}
           type={name === 'email' ? 'email' : 'text'}
           className="rounded-2xl border border-[#eadfd9] bg-white px-4 py-3 text-sm outline-none focus:border-[#d9295f]"
         />
