@@ -20,7 +20,7 @@ async function getCollection(slug) {
   const ids = (mappings || []).map(x => x.product_id);
   const [productsResult, variantsResult, orderCounts, imagesResult, reviewsResult] = await Promise.all([
     ids.length ? db.from('website_products')
-      .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,featured,is_active')
+      .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,bulk_enquiry_only,featured,is_active')
       .eq('company_id',settings.company_id).in('id',ids).eq('is_active',true)
       .like('sku', 'MDH-%').gt('price',0).order('created_at',{ascending:false}) : Promise.resolve({data:[],error:null}),
     ids.length ? db.from('website_product_variants')
