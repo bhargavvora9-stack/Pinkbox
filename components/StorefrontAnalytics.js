@@ -107,7 +107,9 @@ export default function StorefrontAnalytics() {
   const [ids, setIds] = useState(null);
   const isAdmin = pathname?.startsWith('/admin')
     || pathname?.startsWith('/website')
-    || pathname?.startsWith('/login');
+    || pathname?.startsWith('/login')
+    || pathname === '/account'
+    || pathname?.startsWith('/account/');
   const isProductionHost = typeof window !== 'undefined'
     && window.location.hostname.toLowerCase() === PRODUCTION_HOST;
 
