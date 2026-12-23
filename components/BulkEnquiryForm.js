@@ -21,9 +21,9 @@ export default function BulkEnquiryForm({ product = null } = {}) {
             `Product: ${product.title}`,
             product.sku ? `SKU: ${product.sku}` : '',
             product.url ? `Product page: ${product.url}` : '',
-          ].filter(Boolean).join('\\n')
+          ].filter(Boolean).join(String.fromCharCode(10))
         : '';
-      const message = [productContext, form.message.trim()].filter(Boolean).join('\\n\\n');
+      const message = [productContext, form.message.trim()].filter(Boolean).join(String.fromCharCode(10) + String.fromCharCode(10));
       const response = await fetch('/api/storefront/bulk-enquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
