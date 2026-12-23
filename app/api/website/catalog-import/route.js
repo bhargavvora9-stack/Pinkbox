@@ -50,7 +50,7 @@ function normalizeRow(row) {
   if (out.price === undefined) throw Error(`Price is required for SKU ${sku}.`);
   const active = out.is_active === undefined ? true : out.is_active;
   if (active && out.price <= 0) throw Error(`Active product ${sku} must have a selling price greater than zero.`);
-  if (out.compare_at_price !== undefined && out.compare_at_price < out.price) {
+  if (out.compare_at_price !== undefined && out.compare_at_price > 0 && out.compare_at_price < out.price) {
     throw Error(`Compare-at price for SKU ${sku} cannot be lower than the selling price.`);
   }
   out.title = cleanString(out.title, 180);
