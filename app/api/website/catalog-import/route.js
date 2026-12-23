@@ -63,7 +63,7 @@ function getCompanyStorageObject(imageUrl, companyId) {
     const url = new URL(imageUrl);
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (!supabaseUrl || url.origin !== new URL(supabaseUrl).origin) return null;
-    const match = url.pathname.match(/^\\/storage\\/v1\\/object\\/public\\/(product-images|website-images)\\/(.+)$/);
+    const match = url.pathname.match(/^\/storage\/v1\/object\/public\/(product-images|website-images)\/(.+)$/);
     if (!match) return null;
     const path = decodeURIComponent(match[2]);
     if (!path.startsWith(`${companyId}/`)) return null;
