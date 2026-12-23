@@ -9,6 +9,43 @@ const DEFAULT_STORE_NAME = 'PinkBox';
 const DEFAULT_STORE_SLUG = 'pinkbox';
 const tableFor = resource => TABLES[resource];
 
+function validateProductPayload(body, existing = null) {
+  const title = body.title === undefined ? existing?.title : body.title;
+  if (!String(title || '').trim()) return 'Product title is required.';
+
+  const priceRaw = body.price === undefined ? existing?.price : body.price;
+  const price = Number(priceRaw);
+  if (!Number.isFinite(price) || price < 0) return 'Selling price must be a valid non-negative number.';
+
+  const isActiveRaw = body.is_active === undefined ? existing?.is_active : body.is_active;
+  const isActive = isActiveRaw === undefined ? true : isActiveRaw === true || isActiveRaw === 'true';
+  if (isActive && price <= 0) return 'Active products must have a selling price greater than zero.';
+
+  const numericFields = [
+    ['compare_at_price', 'Compare-at price'],
+    ['cost_price', 'Cost price'],
+    ['gst_percent', 'GST percentage'],
+    ['weight', 'Weight'],
+    ['low_stock_threshold', 'Low-stock threshold'],
+    ['shipping_charge_override', 'Shipping charge override'],
+  ];
+  for (const [key, label] of numericFields) {
+    if (body[key] === undefined || body[key] === null || body[key] === '') continue;
+    const value = Number(body[key]);
+    if (!Number.isFinite(value) || value < 0) return `${label} must be a valid non-negative number.`;
+    if (key === 'gst_percent' && value > 100) return 'GST percentage cannot exceed 100.';
+  }
+
+  const compareRaw = body.compare_at_price === undefined ? existing?.compare_at_price : body.compare_at_price;
+  if (compareRaw !== undefined && compareRaw !== null && compareRaw !== '') {
+    const compareAt = Number(compareRaw);
+    if (Number.isFinite(compareAt) && compareAt < price) {
+      return 'Compare-at price cannot be lower than the selling price.';
+    }
+  }
+  return null;
+}
+
 
 function getCompanyStorageObject(imageUrl, companyId) {
   try {
@@ -112,6 +149,7 @@ export async function POST(request,{params}){
   if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
   const {supabase,companyId,user}=ctx; let body; try{body=await request.json()}catch{return jsonError('Invalid JSON.')}
   if(resource==='products'&&body&&Object.prototype.hasOwnProperty.call(body,'stock_quantity'))return jsonError('Use Inventory or the bulk stock tool to change product stock.');
+  if(resource==='products'){const validationError=validateProductPayload(body);if(validationError)return jsonError(validationError,400);}
   if(resource==='inventory'){
     const productId=cleanString(body.product_id,100), change=Number(body.change_quantity);
     if(!productId||!Number.isFinite(change)||change===0)return jsonError('Product and a non-zero stock adjustment are required.');
@@ -132,7 +170,7 @@ export async function POST(request,{params}){
 export async function PATCH(request,{params}){
   const {resource}=await params;
   if(resource==='orders')return jsonError('Use the order-status action to update an order.',405);
-  const ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const body=await request.json().catch(()=>null); if(!body?.id)return jsonError('Record id is required.'); if(resource==='products'&&Object.prototype.hasOwnProperty.call(body,'stock_quantity'))return jsonError('Use Inventory or the bulk stock tool to change product stock.'); if(resource==='customers')return jsonError('Customer master is read-only from Website admin.',405); const table=tableFor(resource); if(!table||resource==='settings')return jsonError('Invalid update resource.',405); const {data:oldData}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',body.id).maybeSingle(); if(!oldData)return jsonError('Record not found.',404); const payload=sanitizePayload(resource,body,companyId,true); delete payload.id; delete payload.company_id; delete payload.created_at; if(resource!=='images')payload.updated_at=new Date().toISOString(); if(resource==='images'&&payload.is_primary===true){await supabase.from('website_product_images').update({is_primary:false}).eq('company_id',companyId).eq('product_id',body.product_id||oldData.product_id).neq('id',body.id)} let statusUpdate=null; if(resource==='orders'&&body.order_status&&body.order_status!==oldData.order_status){const {data:statusResult,error:statusError}=await supabase.rpc('update_website_order_status',{p_company_id:companyId,p_order_id:body.id,p_status:cleanString(body.order_status,40).toLowerCase(),p_note:cleanString(body.status_note,500)||null}); if(statusError)return jsonError(statusError.message,statusError.code==='42501'?403:statusError.code==='P0002'?404:400); statusUpdate=statusResult?.data||null; delete payload.order_status;} if(resource==='orders')delete payload.status_note; const {data,error:dbError}=await supabase.from(table).update(payload).eq('company_id',companyId).eq('id',body.id).select().single(); if(dbError)return jsonError(dbError.message,500); const finalData=data||statusUpdate; await audit(supabase,{companyId,userId:user.id,action:`${resource}.update`,entityType:table,entityId:body.id,oldData,newData:finalData}); if(statusUpdate){try{await runWebsiteAutomations({companyId,trigger:statusUpdate.order_status,order:finalData})}catch(e){console.error('Order automation failed:',e)}} return Response.json({data:finalData});
+  const ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const body=await request.json().catch(()=>null); if(!body?.id)return jsonError('Record id is required.'); if(resource==='products'&&Object.prototype.hasOwnProperty.call(body,'stock_quantity'))return jsonError('Use Inventory or the bulk stock tool to change product stock.'); if(resource==='customers')return jsonError('Customer master is read-only from Website admin.',405); const table=tableFor(resource); if(!table||resource==='settings')return jsonError('Invalid update resource.',405); const {data:oldData,error:readError}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',body.id).maybeSingle(); if(readError)return jsonError(readError.message,500); if(!oldData)return jsonError('Record not found.',404); if(resource==='products'){const validationError=validateProductPayload(body,oldData);if(validationError)return jsonError(validationError,400);} const payload=sanitizePayload(resource,body,companyId,true); delete payload.id; delete payload.company_id; delete payload.created_at; if(resource!=='images')payload.updated_at=new Date().toISOString(); if(resource==='images'&&payload.is_primary===true){await supabase.from('website_product_images').update({is_primary:false}).eq('company_id',companyId).eq('product_id',body.product_id||oldData.product_id).neq('id',body.id)} let statusUpdate=null; if(resource==='orders'&&body.order_status&&body.order_status!==oldData.order_status){const {data:statusResult,error:statusError}=await supabase.rpc('update_website_order_status',{p_company_id:companyId,p_order_id:body.id,p_status:cleanString(body.order_status,40).toLowerCase(),p_note:cleanString(body.status_note,500)||null}); if(statusError)return jsonError(statusError.message,statusError.code==='42501'?403:statusError.code==='P0002'?404:400); statusUpdate=statusResult?.data||null; delete payload.order_status;} if(resource==='orders')delete payload.status_note; const {data,error:dbError}=await supabase.from(table).update(payload).eq('company_id',companyId).eq('id',body.id).select().single(); if(dbError)return jsonError(dbError.message,500); const finalData=data||statusUpdate; await audit(supabase,{companyId,userId:user.id,action:`${resource}.update`,entityType:table,entityId:body.id,oldData,newData:finalData}); if(statusUpdate){try{await runWebsiteAutomations({companyId,trigger:statusUpdate.order_status,order:finalData})}catch(e){console.error('Order automation failed:',e)}} return Response.json({data:finalData});
 }
 
 export async function DELETE(request, { params }) {
