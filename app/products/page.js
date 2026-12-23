@@ -19,7 +19,7 @@ async function getProducts() {
 
   const { data: products, error: productsError } = await db
     .from('website_products')
-    .select('id,sku,title,slug,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,is_active')
+    .select('id,sku,title,slug,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,bulk_enquiry_only,is_active')
     .eq('company_id', settings.company_id)
     .eq('is_active', true)
     .or('sku.like.MDH-%,sku.like.BAG-%')
