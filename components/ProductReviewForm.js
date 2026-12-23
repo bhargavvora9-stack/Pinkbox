@@ -37,6 +37,7 @@ export default function ProductReviewForm({ productId }) {
   return (
     <form onSubmit={submit} className="rounded-2xl border bg-[#fff9fb] p-5">
       <b className="text-sm">Write a review</b>
+      <p className="mt-1 text-xs leading-5 text-gray-600">Please share your honest experience with this product. Reviews are checked before they appear publicly.</p>
       <div className="mt-3 flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <button type="button" key={n} onClick={() => setRating(n)} onMouseEnter={() => setHoverRating(n)} onMouseLeave={() => setHoverRating(0)} aria-label={`${n} star`}>
