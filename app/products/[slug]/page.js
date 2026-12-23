@@ -52,7 +52,9 @@ export async function generateMetadata({ params }) {
   if (!p) return { title: 'Product | PinkBox' };
   const url = absoluteUrl(`/products/${encodeURIComponent(p.slug)}`);
   const title = p.seo_title || `${p.title} | ${p.website_name || 'PinkBox'}`;
-  const description = p.seo_description || p.short_description || p.description || '';
+  const description = p.bulk_enquiry_only
+    ? `Wholesale enquiries for ${p.title} at ${p.website_name || 'PinkBox'}. Share your required quantity and delivery city to receive a bulk quote.`
+    : (p.seo_description || p.short_description || p.description || '');
   const images = p.images.filter(x => x.image_url).map(x => x.image_url);
   return {
     title,
@@ -79,7 +81,9 @@ export default async function ProductPage({ params }) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: p.title,
-    description: p.seo_description || p.short_description || p.description || undefined,
+    description: p.bulk_enquiry_only
+      ? `Available for wholesale / bulk requirements. Contact ${p.website_name || 'PinkBox'} for product pricing and a quote.`
+      : (p.seo_description || p.short_description || p.description || undefined),
     sku: p.sku || undefined,
     brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
     image: imageUrls.length ? imageUrls : undefined,
