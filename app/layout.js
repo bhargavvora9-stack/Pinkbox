@@ -1,9 +1,13 @@
 import './globals.css';
 import './responsive-layout.css';
+import './zip-design-system.css';
 import StorefrontAnalytics from '@/components/StorefrontAnalytics';
-import WebsiteImageDisplayFix from '@/components/WebsiteImageDisplayFix';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { getSiteUrl } from '@/lib/seo';
+import { getSiteUrl, limitMetaText } from '@/lib/seo';
+import { Fraunces, Manrope } from 'next/font/google';
+
+const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap' });
+const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
 
 const defaultTitle = 'Sanitary Pads & Baby Diapers Online | PinkBox';
 const defaultDescription = 'Shop sanitary pads, sanitary napkins and baby diapers online at PinkBox. Compare 320mm and everyday hygiene products, check current prices and order for delivery across India.';
@@ -31,8 +35,17 @@ export async function generateMetadata() {
     // Use safe site-level metadata if the store settings are temporarily unavailable.
   }
 
-  const title = settings?.meta_title || defaultTitle;
-  const description = settings?.meta_description || defaultDescription;
+  const mentionsRemovedCategory = /\b(bags?|tote|handbags?|office bags?)\b/i;
+  const storedTitle = String(settings?.meta_title || '').trim();
+  const storedDescription = String(settings?.meta_description || '').trim();
+  const title = limitMetaText(
+    storedTitle && !mentionsRemovedCategory.test(storedTitle) ? storedTitle : defaultTitle,
+    60,
+  );
+  const description = limitMetaText(
+    storedDescription && !mentionsRemovedCategory.test(storedDescription) ? storedDescription : defaultDescription,
+    160,
+  );
   const siteName = settings?.website_name || 'PinkBox';
 
   return {
@@ -57,5 +70,5 @@ export async function generateMetadata() {
 }
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body><StorefrontAnalytics /><WebsiteImageDisplayFix />{children}</body></html>;
+  return <html lang="en" className={`${fraunces.variable} ${manrope.variable}`}><body><StorefrontAnalytics />{children}</body></html>;
 }
