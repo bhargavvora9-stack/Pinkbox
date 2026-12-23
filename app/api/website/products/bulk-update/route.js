@@ -63,13 +63,12 @@ export async function PATCH(request){
     return jsonError('Active products must have a selling price greater than zero.');
   }
   if (field === 'price' && selectedProducts.some(product =>
-    product.compare_at_price !== null &&
-    product.compare_at_price !== undefined &&
+    Number(product.compare_at_price || 0) > 0 &&
     Number(product.compare_at_price) < value
   )) {
     return jsonError('Selling price cannot exceed the compare-at price. Update the compare-at price first.');
   }
-  if (field === 'compare_at_price' && selectedProducts.some(product => value < Number(product.price || 0))) {
+  if (field === 'compare_at_price' && value > 0 && selectedProducts.some(product => value < Number(product.price || 0))) {
     return jsonError('Compare-at price cannot be lower than the selling price for any selected product.');
   }
   if (field === 'is_active' && value === true && selectedProducts.some(product => Number(product.price || 0) <= 0)) {
