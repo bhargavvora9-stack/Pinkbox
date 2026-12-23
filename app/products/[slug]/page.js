@@ -39,7 +39,7 @@ const getProduct = cache(async function getProduct(slug) {
     .eq('slug', slug)
     .eq('is_active', true)
     .or('sku.like.MDH-%,sku.like.BAG-%')
-    .gt('price', 0)
+    .or('bulk_enquiry_only.eq.true,price.gt.0')
     .maybeSingle();
 
   let product = matchedProduct;
@@ -51,7 +51,7 @@ const getProduct = cache(async function getProduct(slug) {
       .eq('slug', LEGACY_PRODUCT_SLUGS[slug])
       .eq('is_active', true)
       .or('sku.like.MDH-%,sku.like.BAG-%')
-      .gt('price', 0)
+      .or('bulk_enquiry_only.eq.true,price.gt.0')
       .maybeSingle();
     product = replacement;
   }
