@@ -23,7 +23,7 @@ const LEGACY_PRODUCT_SLUGS = {
 // structured data and product UI remain the source of current pricing.
 function getProductSeoDescription(product) {
   const description = String(product?.seo_description || product?.short_description || product?.description || '').trim();
-  if (/(?:₹|rs\\.?|inr)\\s*[\\d,]+(?:\\.\\d{1,2})?/i.test(description)) {
+  if (/(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?/i.test(description)) {
     return `Shop ${product.title} online at PinkBox. Check pack size, product details and availability. Delivery across India.`;
   }
   return description || `Shop ${product.title} online at PinkBox. Check product details and availability, with delivery across India.`;
