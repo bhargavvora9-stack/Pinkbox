@@ -72,3 +72,5 @@
   .website-admin .pb-admin-navigation { padding: .5rem; }
   .website-admin table { display: block; overflow-x: auto; }
 }
+
+/* Keep the light PinkBox Admin visual system scoped to .website-admin. */
