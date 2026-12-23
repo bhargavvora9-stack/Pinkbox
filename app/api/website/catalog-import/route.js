@@ -109,6 +109,33 @@ async function cleanupProductImageObjects(images, companyId) {
     return [`Could not verify every shared image reference; no files were removed: ${failedCheck.error.message}`];
   }
 
+  const contentColumns = [
+    ['website_pages', 'content'],
+    ['website_pages', 'seo_description'],
+    ['website_blog_posts', 'content'],
+    ['website_blog_posts', 'seo_description'],
+    ['website_homepage_sections', 'settings'],
+    ['website_theme_settings', 'settings'],
+    ['website_products', 'description'],
+    ['website_products', 'short_description'],
+    ['website_products', 'seo_description'],
+    ['website_categories', 'description'],
+    ['website_categories', 'seo_description'],
+    ['website_collections', 'description'],
+    ['website_brands', 'description'],
+  ];
+  const contentChecks = await Promise.all(contentColumns.map(([table, column]) =>
+    admin
+      .from(table)
+      .select(column)
+      .eq('company_id', companyId)
+      .limit(5000)
+  ));
+  const failedContentCheck = contentChecks.find(result => result.error);
+  if (failedContentCheck) {
+    return [`Could not verify rich-text image references; no files were removed: ${failedContentCheck.error.message}`];
+  }
+
   const inUse = new Set();
   referenceChecks.forEach((result, index) => {
     const column = referenceColumns[index][1];
@@ -116,6 +143,17 @@ async function cleanupProductImageObjects(images, companyId) {
       if (row[column]) inUse.add(row[column]);
     });
   });
+  const contentSnapshots = contentChecks.map((result, index) => ({
+    column: contentColumns[index][1],
+    data: result.data || [],
+  }));
+  for (const candidate of candidates) {
+    const url = candidate.imageUrl;
+    const embeddedReference = contentSnapshots.some(snapshot =>
+      snapshot.data.some(row => String(JSON.stringify(row[snapshot.column] ?? '')).includes(url))
+    );
+    if (embeddedReference) inUse.add(url);
+  }
 
   const objectsByBucket = new Map();
   for (const candidate of candidates) {
