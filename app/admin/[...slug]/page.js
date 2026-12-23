@@ -24,6 +24,9 @@ export default async function AdminModulePage({ params }) {
   if (key === 'orders') return <Phase3Orders />;
   if (key === 'inventory') return <WebsiteInventory />;
   if (key === 'customers') return <WebsiteCustomersPhase3 />;
+  if (key === 'b2b-enquiries') return <WebsiteResourceManager3 resource="bulk-enquiries" />;
+  if (key === 'invoices') return <Phase3Orders />;
+  if (key === 'products/bulk-edit') return <WebsiteProductsManagerWizard />;
   if (key === 'audit-log') return <WebsiteAuditLog />;
   if (key === 'products') return <WebsiteProductsManagerWizard />;
   if (key === 'products/categories') return <ProductCategoryMapping />;
