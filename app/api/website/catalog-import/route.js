@@ -103,6 +103,7 @@ async function cleanupProductImageObjects(images, companyId) {
       .select(column)
       .eq('company_id', companyId)
       .in(column, imageUrls)
+      .limit(5000)
   ));
   const failedCheck = referenceChecks.find(result => result.error);
   if (failedCheck) {
@@ -134,6 +135,10 @@ async function cleanupProductImageObjects(images, companyId) {
   const failedContentCheck = contentChecks.find(result => result.error);
   if (failedContentCheck) {
     return [`Could not verify rich-text image references; no files were removed: ${failedContentCheck.error.message}`];
+  }
+  if (referenceChecks.some(result => (result.data || []).length >= 5000)
+      || contentChecks.some(result => (result.data || []).length >= 5000)) {
+    return ['Image reference scan reached its safety limit; no files were removed.'];
   }
 
   const inUse = new Set();
