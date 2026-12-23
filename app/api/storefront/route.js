@@ -58,7 +58,7 @@ export async function GET(request){
   const catMap={};(mappings.data||[]).forEach(x=>{if(!catMap[x.product_id])catMap[x.product_id]=x.category_id});
   const productData=(products.data||[]).map(p=>{const fallback=p.sku?.startsWith('MDH-')?`/catalog-products/${p.sku.toLowerCase()}.webp`:null;const productImages=imageListMap[p.id]?.length?imageListMap[p.id]:(fallback?[{image_url:fallback,alt_text:p.title,is_primary:true,sort_order:0}]:[]);return {...p,...(p.bulk_enquiry_only?{price:null,compare_at_price:null,gst_percent:null}:{}),image_url:imageMap[p.id]||fallback,images:productImages,category_id:catMap[p.id]||null};});
   const saleableProducts=filterAvailableProducts(productData,variants.data||[],{includeOutOfStock:true});
-  const publicProducts=saleableProducts.map(product=>({...product,seo_description:buildProductMetaDescription({...product,variants:(variants.data||[]).filter(variant=>variant.product_id===product.id)})}));
+  const publicProducts=saleableProducts.map(product=>({...product,seo_description:product.bulk_enquiry_only?`Wholesale enquiries for ${product.title} at PinkBox. Share your required quantity and delivery city to receive a bulk quote.`:buildProductMetaDescription({...product,variants:(variants.data||[]).filter(variant=>variant.product_id===product.id)})}));
   const saleableProductIds=new Set(saleableProducts.map(product=>product.id));
   const visibleCategoryIds=new Set((mappings.data||[]).filter(mapping=>saleableProductIds.has(mapping.product_id)).map(mapping=>mapping.category_id));
   const visibleCategories=(categories.data||[]).filter(category=>visibleCategoryIds.has(category.id)||category.slug==='bags');
