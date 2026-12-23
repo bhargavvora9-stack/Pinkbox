@@ -137,21 +137,21 @@ export default function ZipReferenceProductCard({product, priority = false}){
      {!bulkOnly&&!available&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Currently out of stock</p>}
     </div>
    </Link>
-   <div className="px-4 pb-4">
-    {bulkOnly ? (
+   {bulkOnly ? (
+    <div className="px-4 pb-4">
      <Link href={'/products/'+product.slug} className="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90">Request Bulk Quote</Link>
-    ) : (
-     <div className="grid grid-cols-2 gap-2">
-      <button type="button" onClick={(event)=>addToCart(event,false)} disabled={busy||!available} className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-md border border-primary bg-background px-2 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/5 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
-       {busy&&<Loader2 className="h-4 w-4 animate-spin"/>}{busy?'Adding…':available?'Add to Cart':'Out of stock'}
-      </button>
-      <button type="button" onClick={(event)=>addToCart(event,true)} disabled={busy||!available} className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-md bg-primary px-2 py-2 text-xs font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
-       {busy&&<Loader2 className="h-4 w-4 animate-spin"/>}{busy?'Please wait…':'Buy Now'}
-      </button>
-     </div>
-    )}
-    {message&&<p className="mt-2 text-center text-xs text-muted-foreground" role="status">{message}</p>}
-   </div>
+    </div>
+   ) : (
+    <div className="grid grid-cols-2 gap-2 px-4 pb-4">
+     <button type="button" onClick={(event)=>addToCart(event,false)} disabled={busy||!available} className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-md border border-primary bg-background px-2 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/5 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
+      {busy&&<Loader2 className="h-4 w-4 animate-spin"/>}{busy?'Adding…':available?'Add to Cart':'Out of stock'}
+     </button>
+     <button type="button" onClick={(event)=>addToCart(event,true)} disabled={busy||!available} className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-md bg-primary px-2 py-2 text-xs font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
+      {busy&&<Loader2 className="h-4 w-4 animate-spin"/>}{busy?'Please wait…':'Buy Now'}
+     </button>
+     {message&&<p className="mt-2 text-center text-xs text-muted-foreground" role="status">{message}</p>}
+    </div>
+   )}
   </article>
  );
 }
