@@ -84,7 +84,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
       .eq('is_active', true)
       .gt('price', 0),
     db.from('website_products')
-      .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,featured,is_active')
+      .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,bulk_enquiry_only,featured,is_active')
       .eq('company_id', companyId)
       .eq('is_active', true)
       .gt('price', 0)
@@ -151,7 +151,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
       ])
     : [{ data: [], error: null }, { data: [], error: null }];
   if (featuredVariantsResult.error || featuredImagesResult.error) throw new Error(featuredVariantsResult.error?.message || featuredImagesResult.error?.message);
-  const sellableProductIds = new Set(filterAvailableProducts(featuredProductRows.data || [], featuredVariantsResult.data || []).map((product) => product.id));
+  const sellableProductIds = new Set(filterAvailableProducts(featuredProductRows.data || [], featuredVariantsResult.data || [], { includeBulkEnquiryOnly: false }).map((product) => product.id));
   const rankedFeaturedRows = sortProductsByWebsiteOrders(featuredProductRows.data || [], orderCounts, sellableProductIds);
   const selectedFeaturedRows = selectAlternatingCategoryProducts(
     rankedFeaturedRows,
