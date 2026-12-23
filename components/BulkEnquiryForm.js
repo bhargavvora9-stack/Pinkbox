@@ -48,7 +48,7 @@ export default function BulkEnquiryForm({ product = null } = {}) {
         ['phone', 'Phone / WhatsApp', true],
         ['email', 'Email', false],
         ['organisation_type', 'Retailer / School / NGO / Other', false],
-        ['quantity', 'Approx. monthly quantity', false],
+        ['quantity', product ? 'Required quantity / packs' : 'Approx. monthly quantity', false],
       ].map(([name, placeholder, required]) => (
         <input
           key={name}
@@ -56,7 +56,7 @@ export default function BulkEnquiryForm({ product = null } = {}) {
           value={form[name]}
           onChange={update}
           placeholder={placeholder}
-          required={required}
+          required={required || (Boolean(product) && name === 'quantity')}
           type={name === 'email' ? 'email' : 'text'}
           className="rounded-2xl border border-[#eadfd9] bg-white px-4 py-3 text-sm outline-none focus:border-[#d9295f]"
         />
@@ -65,7 +65,7 @@ export default function BulkEnquiryForm({ product = null } = {}) {
         name="message"
         value={form.message}
         onChange={update}
-        placeholder="Tell us what products / pack sizes you need"
+        placeholder={product ? "Add pack-size mix, delivery city or any other requirement" : "Tell us what products / pack sizes you need"}
         rows="4"
         className="sm:col-span-2 rounded-2xl border border-[#eadfd9] bg-white px-4 py-3 text-sm outline-none focus:border-[#d9295f]"
       />
@@ -73,7 +73,7 @@ export default function BulkEnquiryForm({ product = null } = {}) {
         <button disabled={busy} className="rounded-full bg-[#d9295f] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
           {busy ? 'Submitting…' : 'Send bulk enquiry'}
         </button>
-        {status && <span className="text-sm font-semibold text-[#7c6265]">{status}</span>}
+        {status && <span role="status" className="text-sm font-semibold text-[#7c6265]">{status}</span>}
       </div>
     </form>
   );
