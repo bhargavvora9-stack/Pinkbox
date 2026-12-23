@@ -32,9 +32,10 @@ export async function GET() {
 
   const { data: products, error } = await db
     .from('website_products')
-    .select('id,sku,title,slug,short_description,description,brand,price,stock_quantity,allow_backorder,is_active')
+    .select('id,sku,title,slug,short_description,description,brand,price,stock_quantity,allow_backorder,bulk_enquiry_only,is_active')
     .eq('company_id', settings.company_id)
     .eq('is_active', true)
+    .eq('bulk_enquiry_only', false)
     .gt('price', 0)
     .order('created_at', { ascending: false });
 
