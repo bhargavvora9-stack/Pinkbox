@@ -42,6 +42,12 @@ function safeSignatureEqual(expected, received) {
 
 export async function POST(request) {
   try {
+    // Preview deployments share production Supabase orders and payment credentials.
+    // Fail closed rather than creating or verifying payments against the live Razorpay account.
+    if (process.env.VERCEL_ENV === 'preview') {
+      return Response.json({ error: 'Online payments are disabled on Preview deployments. Use the production PinkBox website.' }, { status: 503 });
+    }
+
     const db = createAdminClient();
     const settings = await getSettings(db);
     if (!settings) return Response.json({ error: 'PinkBox store is not configured.' }, { status: 404 });

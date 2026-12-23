@@ -113,6 +113,7 @@ export default function CartPage() {
   }, [items, store]);
 
   const onlineEnabled = useMemo(() => {
+    if (store?.online_payment_forced_off) return false;
     const base = Boolean(store?.online_payment_enabled);
     return items.every((x) => x.online_payment_override === true || x.online_payment_override === false ? x.online_payment_override : base);
   }, [items, store]);

@@ -9,6 +9,12 @@ import { runWebsiteAutomations } from '@/lib/website-automation';
 
 export async function POST(request) {
   try {
+    // Preview deployments share the production order database and must not
+    // process webhooks signed with production credentials.
+    if (process.env.VERCEL_ENV === 'preview') {
+      return Response.json({ error: 'Razorpay webhooks are disabled on Preview deployments.' }, { status: 503 });
+    }
+
     const db = createAdminClient();
     const { data: settings } = await db
       .from('website_settings')
