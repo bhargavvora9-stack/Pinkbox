@@ -18,6 +18,30 @@ const LEGACY_PRODUCT_SLUGS = {
   'soft-ultra-cottony-care-xxl-320-mm': '7-soft-ultra-cottony-xxl-40-pcs',
 };
 
+
+// Never publish an outdated price copied into product SEO text. The live Offer
+// structured data and product UI remain the source of current pricing.
+function getProductSeoDescription(product) {
+  const description = String(product?.seo_description || product?.short_description || product?.description || '').trim();
+  if (/(?:₹|rs\\.?|inr)\\s*[\\d,]+(?:\\.\\d{1,2})?/i.test(description)) {
+    return `Shop ${product.title} online at PinkBox. Check pack size, product details and availability. Delivery across India.`;
+  }
+  return description || `Shop ${product.title} online at PinkBox. Check product details and availability, with delivery across India.`;
+}
+
+function getShippingHighlight(product) {
+  const override = product?.shipping_charge_override;
+  if (override !== null && override !== undefined && Number.isFinite(Number(override))) {
+    return Number(override) === 0
+      ? 'Free shipping for this product'
+      : `Shipping shown at checkout (from ₹${Number(override).toLocaleString('en-IN')})`;
+  }
+  const threshold = Number(product?.free_shipping_threshold || 0);
+  if (threshold > 0) return `Free shipping above ₹${threshold.toLocaleString('en-IN')}`;
+  if (Number(product?.default_shipping_charge || 0) === 0) return 'Free standard shipping on every order';
+  return 'Shipping charges shown at checkout';
+}
+
 async function getProduct(slug) {
   const db = createAdminClient();
   const { data: settings } = await db.from('website_settings').select('company_id,website_name,logo_url,whatsapp_number,free_shipping_threshold,default_shipping_charge,cod_enabled,online_payment_enabled').eq('slug', 'pinkbox').eq('status', 'active').maybeSingle();
@@ -54,7 +78,7 @@ export async function generateMetadata({ params }) {
   const title = p.seo_title || `${p.title} | ${p.website_name || 'PinkBox'}`;
   const description = p.bulk_enquiry_only
     ? `Wholesale enquiries for ${p.title} at ${p.website_name || 'PinkBox'}. Share your required quantity and delivery city to receive a bulk quote.`
-    : (p.seo_description || p.short_description || p.description || '');
+    : getProductSeoDescription(p);
   const images = p.images.filter(x => x.image_url).map(x => x.image_url);
   return {
     title,
@@ -83,7 +107,7 @@ export default async function ProductPage({ params }) {
     name: p.title,
     description: p.bulk_enquiry_only
       ? `Available for wholesale / bulk requirements. Contact ${p.website_name || 'PinkBox'} for product pricing and a quote.`
-      : (p.seo_description || p.short_description || p.description || undefined),
+      : getProductSeoDescription(p),
     sku: p.sku || undefined,
     brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
     image: imageUrls.length ? imageUrls : undefined,
@@ -188,7 +212,7 @@ export default async function ProductPage({ params }) {
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">Quality checked</b><p className="mt-1 text-xs text-gray-500">Product information stays transparent.</p></div>
-            {!p.bulk_enquiry_only && <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">₹49 shipping below ₹499</b><p className="mt-1 text-xs text-gray-500">Free standard shipping from ₹499.</p></div>}
+            {!p.bulk_enquiry_only && <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">{getShippingHighlight(p)}</b><p className="mt-1 text-xs text-gray-500">Your final delivery charge is confirmed in the checkout summary.</p></div>}
             <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">Easy support</b><p className="mt-1 text-xs text-gray-500">Questions? Chat with PinkBox on WhatsApp.</p></div>
           </div>
           {waHref && <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-bold text-white">Ask a question on WhatsApp</a>}
@@ -206,18 +230,22 @@ export default async function ProductPage({ params }) {
         </div>
       </section>}
       <div className="mx-auto max-w-3xl px-5 pb-20">
-        {p.reviews.length > 0 && <>
+        <section>
           <h2 className="text-2xl font-black">Customer reviews <span className="text-base font-semibold text-gray-500">({p.reviews.length})</span></h2>
-          <div className="mt-6 space-y-4">{p.reviews.map(r => (
-            <div key={r.id} className="rounded-2xl border p-5">
-              <div className="flex gap-0.5 text-[#d9295f]">{Array.from({ length: 5 }).map((_, i) => <Star key={i} size={14} fill={i < r.rating ? "currentColor" : "none"} />)}</div>
-              {r.title && <b className="mt-2 block text-sm">{r.title}</b>}
-              <p className="mt-1 text-sm text-gray-600">{r.review_text}</p>
-              <p className="mt-2 text-xs font-semibold text-gray-400">{r.customer_name}</p>
-            </div>
-          ))}</div>
-        </>}
-        <div className={p.reviews.length > 0 ? "mt-10" : ""}>
+          {p.reviews.length > 0 ? (
+            <div className="mt-6 space-y-4">{p.reviews.map(r => (
+              <div key={r.id} className="rounded-2xl border p-5">
+                <div className="flex gap-0.5 text-[#d9295f]">{Array.from({ length: 5 }).map((_, i) => <Star key={i} size={14} fill={i < r.rating ? "currentColor" : "none"} />)}</div>
+                {r.title && <b className="mt-2 block text-sm">{r.title}</b>}
+                <p className="mt-1 text-sm text-gray-600">{r.review_text}</p>
+                <p className="mt-2 text-xs font-semibold text-gray-400">{r.customer_name}</p>
+              </div>
+            ))}</div>
+          ) : (
+            <p className="mt-2 rounded-2xl border border-dashed p-5 text-sm text-gray-600">No approved reviews yet. Have used this product? Share your honest experience below.</p>
+          )}
+        </section>
+        <div className="mt-8">
           <ProductReviewForm productId={p.id} />
         </div>
       </div>
