@@ -2,7 +2,6 @@ import './globals.css';
 import './responsive-layout.css';
 import './zip-design-system.css';
 import StorefrontAnalytics from '@/components/StorefrontAnalytics';
-import WebsiteImageDisplayFix from '@/components/WebsiteImageDisplayFix';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { getSiteUrl } from '@/lib/seo';
 import { Fraunces, Manrope } from 'next/font/google';
@@ -62,5 +61,5 @@ export async function generateMetadata() {
 }
 
 export default function RootLayout({ children }) {
-  return <html lang="en" className={`${fraunces.variable} ${manrope.variable}`}><body><StorefrontAnalytics /><WebsiteImageDisplayFix />{children}</body></html>;
+  return <html lang="en" className={`${fraunces.variable} ${manrope.variable}`}><body><StorefrontAnalytics />{children}</body></html>;
 }
