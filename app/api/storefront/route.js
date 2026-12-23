@@ -6,6 +6,10 @@ async function getStore(){
  const {data:settings}=await db.from('website_settings').select('*').eq('slug','pinkbox').eq('status','active').maybeSingle();
  if(!settings)return {db,settings:null,onlinePaymentReady:false};
 
+ // Preview deployments share PinkBox's production Supabase database. Never
+ // read the production Razorpay credentials or enable checkout in that runtime.
+ if(process.env.VERCEL_ENV==='preview')return {db,settings,onlinePaymentReady:false};
+
  const {data:razorpay}=await db
   .from('website_payment_methods')
   .select('config')
