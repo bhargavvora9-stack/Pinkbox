@@ -93,7 +93,8 @@ export default async function OrderPage({ params, searchParams }) {
   // snapshot is older than five minutes. A failed API call never hides saved data.
   if (order.shiprocket_shipment_id && order.shiprocket_awb_code) {
     const lastSynced = order.shiprocket_synced_at ? new Date(order.shiprocket_synced_at).getTime() : 0;
-    const stale = !Number.isFinite(lastSynced) || Date.now() - lastSynced > 5 * 60 * 1000;
+    // This force-dynamic server page checks a real-time upstream tracking cache on each request.
+    const stale = !Number.isFinite(lastSynced) || Date.now() - lastSynced > 5 * 60 * 1000; // eslint-disable-line react-hooks/purity -- request-time cache expiry requires the wall clock
     if (stale) {
       try {
         const tracking = await getShiprocketTracking(order.shiprocket_shipment_id);
