@@ -44,6 +44,7 @@ export default function ZipReferenceProductCard({product, priority = false}){
  const router=useRouter();
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const image=product.image_url||product.images?.[0]?.image_url||null;
+ const bulkOnly=product.bulk_enquiry_only===true;
  const description=getCardDescription(product);
  const reviewAverage=Number(product.review_average||0);
  const reviewCount=Number(product.review_count||0);
@@ -57,12 +58,12 @@ export default function ZipReferenceProductCard({product, priority = false}){
  const packMatch=packText.match(/\b(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
  const packCount=packMatch?Number(packMatch[1]):0;
  const perPiece=packCount>0?offerPrice/packCount:0;
- const available=variants.length>0
+ const available=!bulkOnly&&(variants.length>0
   ? Boolean(preferredVariant&&canSellVariant(preferredVariant))
-  : (!stockTracked||product.allow_backorder||Number(product.stock_quantity||0)>0);
+  : (!stockTracked||product.allow_backorder||Number(product.stock_quantity||0)>0));
  async function addToCart(event,buyNow=false){
   event.preventDefault();event.stopPropagation();
-  if(!available||busy)return;
+  if(bulkOnly||!available||busy)return;
   setBusy(true);setMessage('');
   try{
    const stored=JSON.parse(localStorage.getItem('pinkbox_cart')||'[]');
@@ -120,22 +121,35 @@ export default function ZipReferenceProductCard({product, priority = false}){
        <span className="text-muted-foreground">({reviewCount.toLocaleString('en-IN')} PinkBox reviews)</span>
       </div>
      )}
-     <div className="mt-2 flex flex-wrap items-baseline gap-2">
-      <p className="text-lg font-bold text-foreground">{money(offerPrice)}</p>
-      {listPrice>offerPrice&&<><p className="text-sm text-muted-foreground line-through">MRP {money(listPrice)}</p><span className="text-xs font-semibold text-primary">{Math.round((1-offerPrice/listPrice)*100)}% off</span></>}
-     </div>
+     {bulkOnly ? (
+      <div className="mt-2 rounded-lg bg-primary/5 p-3">
+       <p className="text-sm font-bold text-primary">Bulk Enquiry Only</p>
+       <p className="mt-1 text-xs text-muted-foreground">Bulk pricing on request</p>
+      </div>
+     ) : (
+      <div className="mt-2 flex flex-wrap items-baseline gap-2">
+       <p className="text-lg font-bold text-foreground">{money(offerPrice)}</p>
+       {listPrice>offerPrice&&<><p className="text-sm text-muted-foreground line-through">MRP {money(listPrice)}</p><span className="text-xs font-semibold text-primary">{Math.round((1-offerPrice/listPrice)*100)}% off</span></>}
+      </div>
+     )}
      {description&&<p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground">{description}</p>}
-     {packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount}-piece pack · {money(perPiece)} per piece</p>}
-     {!available&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Currently out of stock</p>}
+     {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount}-piece pack · {money(perPiece)} per piece</p>}
+     {!bulkOnly&&!available&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Currently out of stock</p>}
     </div>
    </Link>
-   <div className="grid grid-cols-2 gap-2 px-4 pb-4">
-    <button type="button" onClick={(event)=>addToCart(event,false)} disabled={busy||!available} className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-md border border-primary bg-background px-2 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/5 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
-     {busy&&<Loader2 className="h-4 w-4 animate-spin"/>}{busy?'Adding…':available?'Add to Cart':'Out of stock'}
-    </button>
-    <button type="button" onClick={(event)=>addToCart(event,true)} disabled={busy||!available} className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-md bg-primary px-2 py-2 text-xs font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
-     {busy&&<Loader2 className="h-4 w-4 animate-spin"/>}{busy?'Please wait…':'Buy Now'}
-    </button>
+   <div className="px-4 pb-4">
+    {bulkOnly ? (
+     <Link href={'/products/'+product.slug} className="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90">Request Bulk Quote</Link>
+    ) : (
+     <div className="grid grid-cols-2 gap-2">
+      <button type="button" onClick={(event)=>addToCart(event,false)} disabled={busy||!available} className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-md border border-primary bg-background px-2 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/5 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
+       {busy&&<Loader2 className="h-4 w-4 animate-spin"/>}{busy?'Adding…':available?'Add to Cart':'Out of stock'}
+      </button>
+      <button type="button" onClick={(event)=>addToCart(event,true)} disabled={busy||!available} className="inline-flex h-10 w-full items-center justify-center gap-1 rounded-md bg-primary px-2 py-2 text-xs font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
+       {busy&&<Loader2 className="h-4 w-4 animate-spin"/>}{busy?'Please wait…':'Buy Now'}
+      </button>
+     </div>
+    )}
     {message&&<p className="mt-2 text-center text-xs text-muted-foreground" role="status">{message}</p>}
    </div>
   </article>

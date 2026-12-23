@@ -19,7 +19,7 @@ async function getProducts() {
 
   const { data: products, error: productsError } = await db
     .from('website_products')
-    .select('id,sku,title,slug,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,is_active')
+    .select('id,sku,title,slug,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,bulk_enquiry_only,is_active')
     .eq('company_id', settings.company_id)
     .eq('is_active', true)
     .order('created_at', { ascending: false });
@@ -98,7 +98,7 @@ export default async function ProductsPage() {
         <header className="mt-10">
           <p className="text-xs font-bold uppercase tracking-[.22em] text-[#c36f83]">PinkBox</p>
           <h1 className="mt-2 text-5xl font-semibold tracking-tight">Our products</h1>
-          <p className="mt-3 max-w-2xl text-[#846f70]">Browse the current PinkBox range. Select a product to view details, images and ordering options.</p>
+          <p className="mt-3 max-w-2xl text-[#846f70]">Browse PinkBox products for retail orders and bulk enquiries. Select a product to view its details and available options.</p>
         </header>
 
         {!products.length ? (
@@ -128,15 +128,20 @@ export default async function ProductsPage() {
                 </div>
                 <p className="mt-3 text-xs text-[#a08488]">{product.brand || product.sku || 'PinkBox'}</p>
                 <h2 className="mt-1 font-bold text-[#5f4649]">{product.title}</h2>
-                <div className="mt-2 flex items-center justify-between">
-                  <div className="font-black">
-                    {money(product.price)}
-                    {Number(product.compare_at_price) > Number(product.price || 0) && (
-                      <del className="ml-1 text-xs font-normal text-gray-400">{money(product.compare_at_price)}</del>
-                    )}
-                  </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  {product.bulk_enquiry_only ? (
+                    <span className="rounded-full bg-[#fff0f5] px-3 py-2 text-xs font-bold text-[#d9295f]">Bulk pricing on enquiry</span>
+                  ) : (
+                    <div className="font-black">
+                      {money(product.price)}
+                      {Number(product.compare_at_price) > Number(product.price || 0) && (
+                        <del className="ml-1 text-xs font-normal text-gray-400">{money(product.compare_at_price)}</del>
+                      )}
+                    </div>
+                  )}
                   <span className="rounded-full bg-[#fff0f5] p-2 text-[#d9295f]">→</span>
                 </div>
+                {product.bulk_enquiry_only && <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-[#c36f83]">Bulk Enquiry Only · Request a quote</p>}
               </Link>
             ))}
           </div>
