@@ -76,7 +76,7 @@ export async function POST(request) {
     const visitorId = cleanText(body.visitor_id, 36);
     const sessionId = cleanText(body.session_id, 36);
     const eventType = cleanText(body.event_type, 30);
-    const pagePath = cleanPath(body.page_path);
+    const pagePath = cleanPath(body.page_path, 300);
 
     if (!UUID_PATTERN.test(visitorId) || !UUID_PATTERN.test(sessionId)) {
       return Response.json({ error: 'Invalid visitor session.' }, { status: 400 });
@@ -88,11 +88,13 @@ export async function POST(request) {
       pagePath.toLowerCase().startsWith('/admin')
       || pagePath.toLowerCase().startsWith('/website')
       || pagePath.toLowerCase().startsWith('/login')
+      || pagePath.toLowerCase() === '/account'
+      || pagePath.toLowerCase().startsWith('/account/')
     ) {
       return Response.json({ ok: true, ignored: true }, { status: 202 });
     }
 
-    const targetPath = body.target_path ? cleanText(body.target_path, 500).split(/[?#]/, 1)[0] : null;
+    const targetPath = body.target_path ? cleanText(body.target_path, 300).split(/[?#]/, 1)[0] : null;
     const targetLabel = body.target_label ? cleanText(body.target_label, 120) : null;
     const referrerHost = cleanReferrerHost(body.referrer_host);
     const source = cleanAttribution(body.source, 'direct');
