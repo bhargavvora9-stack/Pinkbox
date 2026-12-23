@@ -124,7 +124,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
     db.rpc('get_website_packets_sold', { p_company_id: companyId }),
   ]);
 
-  const results = { products, featuredProductRows, homepageReviews, categories, banners, mappings, discounts, homepageSections };
+  const results = { products, featuredProductRows, homepageReviews, categories, banners, mappings, discounts, homepageSections, packetsSoldResult };
   const failed = Object.values(results).find((result) => result?.error);
   if (failed) throw new Error(failed.error.message);
 
