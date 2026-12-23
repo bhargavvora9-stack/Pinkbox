@@ -23,7 +23,7 @@ async function getProducts() {
     .eq('company_id', settings.company_id)
     .eq('is_active', true)
     .or('sku.like.MDH-%,sku.like.BAG-%')
-    .gt('price', 0)
+    .or('bulk_enquiry_only.eq.true,price.gt.0')
     .order('created_at', { ascending: false });
 
   if (productsError) throw new Error(productsError.message);
