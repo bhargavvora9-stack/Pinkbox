@@ -1,9 +1,14 @@
 import './globals.css';
 import './responsive-layout.css';
+import './zip-design-system.css';
 import StorefrontAnalytics from '@/components/StorefrontAnalytics';
 import WebsiteImageDisplayFix from '@/components/WebsiteImageDisplayFix';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { getSiteUrl } from '@/lib/seo';
+import { Fraunces, Manrope } from 'next/font/google';
+
+const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap' });
+const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
 
 const defaultTitle = 'Sanitary Pads & Baby Diapers Online | PinkBox';
 const defaultDescription = 'Shop sanitary pads, sanitary napkins and baby diapers online at PinkBox. Compare 320mm and everyday hygiene products, check current prices and order for delivery across India.';
@@ -57,5 +62,5 @@ export async function generateMetadata() {
 }
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body><StorefrontAnalytics /><WebsiteImageDisplayFix />{children}</body></html>;
+  return <html lang="en" className={`${fraunces.variable} ${manrope.variable}`}><body><StorefrontAnalytics /><WebsiteImageDisplayFix />{children}</body></html>;
 }
