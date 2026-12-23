@@ -70,7 +70,6 @@ async function cleanupProductImageObjects(images, companyId) {
   if (!candidates.length) return [];
 
   const admin = createAdminClient();
-  const imageUrls = [...new Set(candidates.map(candidate => candidate.imageUrl))];
   const referenceColumns = [
     ['website_product_images', 'image_url'],
     ['website_product_variants', 'image_url'],
@@ -84,20 +83,6 @@ async function cleanupProductImageObjects(images, companyId) {
     ['website_settings', 'logo_url'],
     ['website_settings', 'favicon_url'],
   ];
-
-  const referenceChecks = await Promise.all(referenceColumns.map(([table, column]) =>
-    admin
-      .from(table)
-      .select(column)
-      .eq('company_id', companyId)
-      .in(column, imageUrls)
-      .limit(5000)
-  ));
-  const failedCheck = referenceChecks.find(result => result.error);
-  if (failedCheck) {
-    return [`Could not verify every shared image reference; no files were removed: ${failedCheck.error.message}`];
-  }
-
   const contentColumns = [
     ['website_pages', 'content'],
     ['website_pages', 'seo_description'],
@@ -113,44 +98,49 @@ async function cleanupProductImageObjects(images, companyId) {
     ['website_collections', 'description'],
     ['website_brands', 'description'],
   ];
-  const contentChecks = await Promise.all(contentColumns.map(([table, column]) =>
-    admin
-      .from(table)
-      .select(column)
-      .eq('company_id', companyId)
-      .limit(5000)
-  ));
-  const failedContentCheck = contentChecks.find(result => result.error);
-  if (failedContentCheck) {
-    return [`Could not verify rich-text image references; no files were removed: ${failedContentCheck.error.message}`];
+
+  const [referenceChecks, contentChecks] = await Promise.all([
+    Promise.all(referenceColumns.map(([table, column]) =>
+      admin.from(table).select(column).eq('company_id', companyId).limit(5000)
+    )),
+    Promise.all(contentColumns.map(([table, column]) =>
+      admin.from(table).select(column).eq('company_id', companyId).limit(5000)
+    )),
+  ]);
+
+  const failedCheck = [...referenceChecks, ...contentChecks].find(result => result.error);
+  if (failedCheck) {
+    return [`Could not verify every shared image reference; no files were removed: ${failedCheck.error.message}`];
   }
-  if (referenceChecks.some(result => (result.data || []).length >= 5000)
-      || contentChecks.some(result => (result.data || []).length >= 5000)) {
+  if ([...referenceChecks, ...contentChecks].some(result => (result.data || []).length >= 5000)) {
     return ['Image reference scan reached its safety limit; no files were removed.'];
   }
 
-  const inUse = new Set();
+  const inUseObjects = new Set();
   referenceChecks.forEach((result, index) => {
     const column = referenceColumns[index][1];
     (result.data || []).forEach(row => {
-      if (row[column]) inUse.add(row[column]);
+      const referenced = getCompanyStorageObject(row[column], companyId);
+      if (referenced) inUseObjects.add(`${referenced.bucket}/${referenced.path}`);
     });
   });
-  const contentSnapshots = contentChecks.map((result, index) => ({
-    column: contentColumns[index][1],
-    data: result.data || [],
-  }));
+
   for (const candidate of candidates) {
-    const url = candidate.imageUrl;
-    const embeddedReference = contentSnapshots.some(snapshot =>
-      snapshot.data.some(row => String(JSON.stringify(row[snapshot.column] ?? '')).includes(url))
-    );
-    if (embeddedReference) inUse.add(url);
+    const pathVariants = [candidate.path, encodeURI(candidate.path)];
+    const embeddedReference = contentChecks.some((result, index) => {
+      const column = contentColumns[index][1];
+      return (result.data || []).some(row => {
+        const serialized = JSON.stringify(row[column] ?? '');
+        return pathVariants.some(value => serialized.includes(value));
+      });
+    });
+    if (embeddedReference) inUseObjects.add(`${candidate.bucket}/${candidate.path}`);
   }
 
   const objectsByBucket = new Map();
   for (const candidate of candidates) {
-    if (inUse.has(candidate.imageUrl)) continue;
+    const objectKey = `${candidate.bucket}/${candidate.path}`;
+    if (inUseObjects.has(objectKey)) continue;
     if (!objectsByBucket.has(candidate.bucket)) objectsByBucket.set(candidate.bucket, []);
     objectsByBucket.get(candidate.bucket).push(candidate.path);
   }
