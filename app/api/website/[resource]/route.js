@@ -64,18 +64,37 @@ function getCompanyStorageObject(imageUrl, companyId) {
 }
 
 async function cleanupProductImageObjects(images, companyId) {
-  const objectsByBucket = new Map();
+  const candidates = [];
   for (const image of images || []) {
     const object = getCompanyStorageObject(image.image_url, companyId);
-    if (!object) continue;
-    if (!objectsByBucket.has(object.bucket)) objectsByBucket.set(object.bucket, []);
-    objectsByBucket.get(object.bucket).push(object.path);
+    if (object) candidates.push({ ...object, imageUrl: image.image_url });
   }
 
-  if (!objectsByBucket.size) return [];
+  if (!candidates.length) return [];
   const failures = [];
   try {
     const admin = createAdminClient();
+    const imageUrls = [...new Set(candidates.map(candidate => candidate.imageUrl))];
+
+    // A storage object may be reused by another product in the same company.
+    // Only remove files that no remaining image row references.
+    const { data: remainingReferences, error: referenceError } = await admin
+      .from('website_product_images')
+      .select('image_url')
+      .eq('company_id', companyId)
+      .in('image_url', imageUrls);
+    if (referenceError) {
+      return [`Could not verify remaining image references; no files were removed: ${referenceError.message}`];
+    }
+
+    const inUse = new Set((remainingReferences || []).map(row => row.image_url));
+    const objectsByBucket = new Map();
+    for (const candidate of candidates) {
+      if (inUse.has(candidate.imageUrl)) continue;
+      if (!objectsByBucket.has(candidate.bucket)) objectsByBucket.set(candidate.bucket, []);
+      objectsByBucket.get(candidate.bucket).push(candidate.path);
+    }
+
     for (const [bucket, paths] of objectsByBucket) {
       const { error } = await admin.storage.from(bucket).remove([...new Set(paths)]);
       if (error) failures.push(`${bucket}: ${error.message}`);
