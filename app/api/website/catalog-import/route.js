@@ -1,26 +1,98 @@
 import { getWebsiteAdminContext, cleanString, slugify, jsonError, audit } from '@/lib/website-admin';
+import { createAdminClient } from '@/lib/supabase-admin';
 
 const MAX_ROWS = 1000;
 const columns = ['sku','title','slug','brand','short_description','description','price','compare_at_price','cost_price','gst_percent','hsn_code','barcode','weight','low_stock_threshold','track_inventory','allow_backorder','featured','is_active','seo_title','seo_description','seo_keywords'];
 const moneyFields = new Set(['price','compare_at_price','cost_price','gst_percent','weight','low_stock_threshold']);
 const boolFields = new Set(['track_inventory','allow_backorder','featured','is_active','delete']);
-const optionalText = new Set(['slug','brand','short_description','description','hsn_code','barcode','seo_title','seo_description','seo_keywords']);
 
 function csvEscape(value){const s=String(value ?? ''); return /[",\n\r]/.test(s) ? `"${s.replaceAll('"','""')}"` : s;}
-function normalizeRow(row){
-  const out={};
-  for(const key of columns){
-    const v=row?.[key];
-    if(moneyFields.has(key)){ if(v===''||v===null||v===undefined) continue; const n=Number(v); if(!Number.isFinite(n)) throw Error(`${key} must be numeric.`); out[key]=n; continue; }
-    if(boolFields.has(key)){ if(v===undefined||v==='') continue; out[key]=v===true||String(v).toLowerCase()==='true'||String(v)==='1'; continue; }
-    if(v!==undefined&&v!==null&&String(v).trim()!=='') out[key]=cleanString(String(v), key==='description'?10000:key.startsWith('seo_')?1000:2000);
+function normalizeBoolean(value) {
+  if (value === true || value === false) return value;
+  const normalized = String(value ?? '').trim().toLowerCase();
+  if (!normalized) return undefined;
+  if (['true', '1', 'yes', 'y', 'on'].includes(normalized)) return true;
+  if (['false', '0', 'no', 'n', 'off'].includes(normalized)) return false;
+  throw Error('Boolean fields must use true or false values.');
+}
+
+function normalizeRow(row) {
+  const sku = cleanString(String(row?.sku ?? ''), 100);
+  if (!sku) throw Error('SKU is required.');
+
+  const isDelete = normalizeBoolean(row?.delete) === true;
+  if (isDelete) return { sku, delete: true };
+
+  const out = { sku };
+  for (const key of columns) {
+    if (key === 'sku') continue;
+    const value = row?.[key];
+    if (moneyFields.has(key)) {
+      if (value === '' || value === null || value === undefined) continue;
+      const number = Number(String(value).replace(/,/g, ''));
+      if (!Number.isFinite(number) || number < 0) throw Error(`${key} must be a non-negative number.`);
+      if (key === 'gst_percent' && number > 100) throw Error('gst_percent cannot exceed 100.');
+      out[key] = number;
+      continue;
+    }
+    if (boolFields.has(key)) {
+      if (key === 'delete') continue;
+      const parsed = normalizeBoolean(value);
+      if (parsed !== undefined) out[key] = parsed;
+      continue;
+    }
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      out[key] = cleanString(String(value), key === 'description' ? 10000 : key.startsWith('seo_') ? 1000 : 2000);
+    }
   }
-  if(!out.sku) throw Error('SKU is required.');
-  if(!out.title) throw Error(`Title is required for SKU ${out.sku}.`);
-  out.sku=cleanString(out.sku,100);
-  out.title=cleanString(out.title,180);
-  out.slug=slugify(out.slug||out.title);
+
+  if (!out.title) throw Error(`Title is required for SKU ${sku}.`);
+  if (out.price === undefined) throw Error(`Price is required for SKU ${sku}.`);
+  const active = out.is_active === undefined ? true : out.is_active;
+  if (active && out.price <= 0) throw Error(`Active product ${sku} must have a selling price greater than zero.`);
+  if (out.compare_at_price !== undefined && out.compare_at_price < out.price) {
+    throw Error(`Compare-at price for SKU ${sku} cannot be lower than the selling price.`);
+  }
+  out.slug = slugify(out.slug || out.title);
   return out;
+}
+
+function getCompanyStorageObject(imageUrl, companyId) {
+  try {
+    const url = new URL(imageUrl);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl || url.origin !== new URL(supabaseUrl).origin) return null;
+    const match = url.pathname.match(/^\/storage\/v1\/object\/public\/(product-images|website-images)\/(.+)$/);
+    if (!match) return null;
+    const path = decodeURIComponent(match[2]);
+    if (!path.startsWith(`${companyId}/`)) return null;
+    return { bucket: match[1], path };
+  } catch {
+    return null;
+  }
+}
+
+async function cleanupProductImageObjects(images, companyId) {
+  const objectsByBucket = new Map();
+  for (const image of images || []) {
+    const object = getCompanyStorageObject(image.image_url, companyId);
+    if (!object) continue;
+    if (!objectsByBucket.has(object.bucket)) objectsByBucket.set(object.bucket, []);
+    objectsByBucket.get(object.bucket).push(object.path);
+  }
+
+  if (!objectsByBucket.size) return [];
+  const failures = [];
+  try {
+    const admin = createAdminClient();
+    for (const [bucket, paths] of objectsByBucket) {
+      const { error } = await admin.storage.from(bucket).remove([...new Set(paths)]);
+      if (error) failures.push(`${bucket}: ${error.message}`);
+    }
+  } catch (error) {
+    failures.push(error?.message || 'Storage cleanup could not be completed.');
+  }
+  return failures;
 }
 
 export async function GET(request){
@@ -58,19 +130,49 @@ export async function POST(request){
     }
   }catch(e){return jsonError(e.message||'Invalid CSV row.');}
 
-  let deleted=[];
-  if(deleteSkus.length){
-    const {data,error}=await supabase
+  let deleted = [];
+  let storageCleanupWarnings = [];
+  if (deleteSkus.length) {
+    const { data: productsToDelete, error: productsReadError } = await supabase
+      .from('website_products')
+      .select('id,sku')
+      .eq('company_id', companyId)
+      .in('sku', deleteSkus);
+    if (productsReadError) return jsonError(productsReadError.message, 500);
+
+    const productIds = (productsToDelete || []).map(product => product.id);
+    let images = [];
+    if (productIds.length) {
+      const { data: imageRows, error: imagesError } = await supabase
+        .from('website_product_images')
+        .select('image_url')
+        .eq('company_id', companyId)
+        .in('product_id', productIds);
+      if (imagesError) return jsonError(imagesError.message, 500);
+      images = imageRows || [];
+    }
+
+    const { data, error } = await supabase
       .from('website_products')
       .delete()
-      .eq('company_id',companyId)
-      .in('sku',deleteSkus)
-      .select('sku');
-    if(error)return jsonError(error.message,500);
-    deleted=data||[];
-    await audit(supabase,{
-      companyId,userId:user.id,action:'products.bulk_delete',entityType:'website_products',entityId:null,
-      newData:{count:deleted.length,skus:deleted.map(x=>x.sku)}
+      .eq('company_id', companyId)
+      .in('sku', deleteSkus)
+      .select('id,sku');
+    if (error) return jsonError(error.message, 500);
+    deleted = data || [];
+    storageCleanupWarnings = await cleanupProductImageObjects(images, companyId);
+
+    await audit(supabase, {
+      companyId,
+      userId: user.id,
+      action: 'products.bulk_delete',
+      entityType: 'website_products',
+      entityId: null,
+      newData: {
+        count: deleted.length,
+        skus: deleted.map(product => product.sku),
+        storage_cleanup_failures: storageCleanupWarnings,
+      },
     });
   }
 
@@ -85,14 +187,18 @@ export async function POST(request){
     });
   }
 
-  const deletedSet=new Set(deleted.map(x=>String(x.sku).toLowerCase()));
-  const missingDeleteSkus=deleteSkus.filter(s=>!deletedSet.has(String(s).toLowerCase()));
-  const ignoredStockRows=body.rows.filter(row=>row?.stock_quantity!==undefined&&String(row.stock_quantity).trim()!=='').length;
+  const deletedSet = new Set(deleted.map(product => String(product.sku).toLowerCase()));
+  const missingDeleteSkus = deleteSkus.filter(sku => !deletedSet.has(String(sku).toLowerCase()));
+  const ignoredStockRows = body.rows.filter(row => row?.stock_quantity !== undefined && String(row.stock_quantity).trim() !== '').length;
+  const warnings = [];
+  if (ignoredStockRows) warnings.push(`${ignoredStockRows} row(s) contained stock values; stock was not imported. Use Inventory to adjust stock.`);
+  if (storageCleanupWarnings.length) warnings.push('One or more deleted product image files could not be removed from storage.');
+
   return Response.json({
-    count:imported.length+deleted.length,
-    imported:imported.length,
-    deleted:deleted.length,
-    missing_delete_skus:missingDeleteSkus,
-    warnings:ignoredStockRows?[`${ignoredStockRows} row(s) contained stock values; stock was not imported. Use Inventory to adjust stock.`]:[]
+    count: imported.length + deleted.length,
+    imported: imported.length,
+    deleted: deleted.length,
+    missing_delete_skus: missingDeleteSkus,
+    warnings,
   });
 }
