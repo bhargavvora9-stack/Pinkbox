@@ -38,13 +38,21 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
  const storedEmail=String(currentSettings.email||'').trim();
  const emailParts=storedEmail.split('@');
  const emailDomain=(emailParts[1]||'').toLowerCase();
- const email=emailParts.length===2
-  && /^[^\\s@]+$/.test(emailParts[0])
-  && /^[^\\s@]+\\.[^\\s@]+$/.test(emailDomain)
-  && !/(^|\\.)vercel\\.app$/.test(emailDomain)
-  && emailDomain!=='example.com'
-  ? storedEmail
-  : '';
+ const emailLocal=emailParts[0]||'';
+ const emailLabels=emailDomain.split('.');
+ const validEmail=storedEmail.length<=254
+  && emailParts.length===2
+  && emailLocal.length>0
+  && emailLocal.length<=64
+  && !emailLocal.includes(' ')
+  && emailDomain.length>3
+  && emailLabels.length>=2
+  && emailLabels.every(label=>label.length>0&&!label.startsWith('-')&&!label.endsWith('-'))
+  && !emailDomain.includes(' ')
+  && emailDomain!=='vercel.app'
+  && !emailDomain.endsWith('.vercel.app')
+  && emailDomain!=='example.com';
+ const email=validEmail?storedEmail:'';
  const address=String(currentSettings.address||'').trim();
  const name=currentSettings.website_name||'PinkBox';
  const whatsappRaw=String(currentSettings.whatsapp_number||currentSettings.phone||'').replace(/\D/g,'');
