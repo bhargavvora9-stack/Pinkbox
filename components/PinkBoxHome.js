@@ -117,12 +117,21 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   );
 }
 
-function CouponStrip({ coupons = [] }) {
+function CouponStrip({ coupons = [], packetsSold = 437560 }) {
   const [copied, setCopied] = useState(null);
-  if (!coupons.length) return null;
+  const packetsSoldLabel = Math.max(437560, Math.floor(Number(packetsSold) || 0)).toLocaleString('en-IN');
   return (
     <section className="border-y border-border bg-secondary/40">
       <div className="container mx-auto grid gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          aria-label="PinkBox packets sold and customer trust"
+          className="rounded-2xl border border-primary/30 bg-background p-4"
+        >
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Customer trust</p>
+          <p className="mt-1 text-xs text-muted-foreground">Packets sold</p>
+          <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground">{packetsSoldLabel}+</p>
+          <p className="mt-1 text-xs text-muted-foreground">A growing journey of customer trust</p>
+        </div>
         {coupons.map((coupon) => (
           <div key={coupon.id} className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-primary/40 bg-background p-4">
             <div>
@@ -387,7 +396,7 @@ export default function PinkBoxHome({ initialData }) {
       <ZipReferenceHeader settings={settings}/>
       <main>
         <Hero banner={banners} featuredProducts={data.featuredProducts || []} categories={data.categories || []}/>
-        <CouponStrip coupons={coupons}/>
+        <CouponStrip coupons={coupons} packetsSold={data.packetsSold}/>
         <FeaturedProducts products={data.featuredProducts || []} hasBestSellers={Boolean(data.hasBestSellers)}/>
         {orderedSections.map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
         <BrandReelSection />
