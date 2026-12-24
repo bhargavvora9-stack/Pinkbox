@@ -11,7 +11,7 @@ CREATE OR REPLACE FUNCTION public.adjust_website_stock(
 RETURNS public.website_inventory_transactions
 LANGUAGE plpgsql
 SECURITY INVOKER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_product public.website_products;
@@ -87,9 +87,9 @@ CREATE OR REPLACE FUNCTION public.adjust_website_variant_stock(
 )
 RETURNS public.website_inventory_transactions
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
+SECURITY INVOKER
+SET search_path = ''
+AS $
 DECLARE
   v_variant public.website_product_variants;
   v_track_inventory boolean;
