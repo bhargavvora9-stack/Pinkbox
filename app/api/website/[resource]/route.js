@@ -20,7 +20,9 @@ function validateProductPayload(body, existing = null) {
 
   const isActiveRaw = body.is_active === undefined ? existing?.is_active : body.is_active;
   const isActive = isActiveRaw === undefined ? true : isActiveRaw === true || isActiveRaw === 'true';
-  if (isActive && price <= 0) return 'Active products must have a selling price greater than zero.';
+  const bulkOnlyRaw = body.bulk_enquiry_only === undefined ? existing?.bulk_enquiry_only : body.bulk_enquiry_only;
+  const isBulkOnly = bulkOnlyRaw === true || String(bulkOnlyRaw ?? '').trim().toLowerCase() === 'true';
+  if (isActive && price <= 0 && !isBulkOnly) return 'Active retail products must have a selling price greater than zero.';
 
   const numericFields = [
     ['compare_at_price', 'Compare-at price'],
@@ -64,47 +66,105 @@ function getCompanyStorageObject(imageUrl, companyId) {
 }
 
 async function cleanupProductImageObjects(images, companyId) {
-  const candidates = [];
-  for (const image of images || []) {
-    const object = getCompanyStorageObject(image.image_url, companyId);
-    if (object) candidates.push({ ...object, imageUrl: image.image_url });
-  }
-
+  const candidates = (images || [])
+    .map((image) => {
+      const object = getCompanyStorageObject(image.image_url, companyId);
+      return object ? { ...object, imageUrl: image.image_url } : null;
+    })
+    .filter(Boolean);
   if (!candidates.length) return [];
-  const failures = [];
+
   try {
     const admin = createAdminClient();
-    const imageUrls = [...new Set(candidates.map(candidate => candidate.imageUrl))];
+    const referenceColumns = [
+      ['website_product_images', 'image_url'],
+      ['website_product_variants', 'image_url'],
+      ['website_banners', 'image_url'],
+      ['website_banners', 'mobile_image_url'],
+      ['website_blog_posts', 'cover_image_url'],
+      ['website_brands', 'logo_url'],
+      ['website_categories', 'image_url'],
+      ['website_collections', 'image_url'],
+      ['website_pages', 'image_url'],
+      ['website_settings', 'logo_url'],
+      ['website_settings', 'favicon_url'],
+    ];
+    const contentColumns = [
+      ['website_pages', 'content'],
+      ['website_pages', 'seo_description'],
+      ['website_blog_posts', 'content'],
+      ['website_blog_posts', 'seo_description'],
+      ['website_homepage_sections', 'settings'],
+      ['website_theme_settings', 'settings'],
+      ['website_products', 'description'],
+      ['website_products', 'short_description'],
+      ['website_products', 'seo_description'],
+      ['website_categories', 'description'],
+      ['website_categories', 'seo_description'],
+      ['website_collections', 'description'],
+      ['website_brands', 'description'],
+    ];
 
-    // A storage object may be reused by another product in the same company.
-    // Only remove files that no remaining image row references.
-    const { data: remainingReferences, error: referenceError } = await admin
-      .from('website_product_images')
-      .select('image_url')
-      .eq('company_id', companyId)
-      .in('image_url', imageUrls);
-    if (referenceError) {
-      return [`Could not verify remaining image references; no files were removed: ${referenceError.message}`];
+    const [referenceChecks, contentChecks] = await Promise.all([
+      Promise.all(referenceColumns.map(([table, column]) =>
+        admin.from(table).select(column).eq('company_id', companyId).limit(5000)
+      )),
+      Promise.all(contentColumns.map(([table, column]) =>
+        admin.from(table).select(column).eq('company_id', companyId).limit(5000)
+      )),
+    ]);
+    const checks = [...referenceChecks, ...contentChecks];
+    const failedCheck = checks.find((result) => result.error);
+    if (failedCheck) {
+      return [`Could not verify every shared image reference; no files were removed: ${failedCheck.error.message}`];
+    }
+    if (checks.some((result) => (result.data || []).length >= 5000)) {
+      return ['Image reference scan reached its safety limit; no files were removed.'];
     }
 
-    const inUse = new Set((remainingReferences || []).map(row => row.image_url));
+    const inUseObjects = new Set();
+    referenceChecks.forEach((result, index) => {
+      const column = referenceColumns[index][1];
+      (result.data || []).forEach((row) => {
+        const referenced = getCompanyStorageObject(row[column], companyId);
+        if (referenced) inUseObjects.add(`${referenced.bucket}/${referenced.path}`);
+      });
+    });
+
+    for (const candidate of candidates) {
+      const pathVariants = [
+        candidate.path,
+        encodeURI(candidate.path),
+        encodeURIComponent(candidate.path),
+      ];
+      const embeddedReference = contentChecks.some((result, index) => {
+        const column = contentColumns[index][1];
+        return (result.data || []).some((row) => {
+          const serialized = JSON.stringify(row[column] ?? '');
+          return pathVariants.some((value) => serialized.includes(value));
+        });
+      });
+      if (embeddedReference) inUseObjects.add(`${candidate.bucket}/${candidate.path}`);
+    }
+
     const objectsByBucket = new Map();
     for (const candidate of candidates) {
-      if (inUse.has(candidate.imageUrl)) continue;
+      const objectKey = `${candidate.bucket}/${candidate.path}`;
+      if (inUseObjects.has(objectKey)) continue;
       if (!objectsByBucket.has(candidate.bucket)) objectsByBucket.set(candidate.bucket, []);
       objectsByBucket.get(candidate.bucket).push(candidate.path);
     }
 
+    const failures = [];
     for (const [bucket, paths] of objectsByBucket) {
       const { error } = await admin.storage.from(bucket).remove([...new Set(paths)]);
       if (error) failures.push(`${bucket}: ${error.message}`);
     }
+    return failures;
   } catch (error) {
-    failures.push(error?.message || 'Storage cleanup could not be completed.');
+    return [error?.message || 'Storage cleanup could not be completed; no confirmed cleanup was performed.'];
   }
-  return failures;
 }
-
 export async function GET(request,{params}){
   const {resource}=await params;
   const {supabase,companyId,error}=await getWebsiteAdminContext(request);

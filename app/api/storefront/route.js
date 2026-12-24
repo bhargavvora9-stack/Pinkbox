@@ -54,7 +54,7 @@ export async function GET(request){
   const catMap={};(mappings.data||[]).forEach(x=>{if(!catMap[x.product_id])catMap[x.product_id]=x.category_id});
   const productData=(products.data||[]).map(p=>({
    ...p,
-   ...(p.bulk_enquiry_only?{price:null,compare_at_price:null,gst_percent:null}:{}),
+   ...(p.bulk_enquiry_only?{price:null,compare_at_price:null,gst_percent:null,seo_description:`Wholesale enquiries for ${p.title} at PinkBox. Share your required quantity and delivery city to receive a bulk quote.`}:{}),
    image_url:imageMap[p.id]||null,
    images:imageListMap[p.id]||[],
    category_id:catMap[p.id]||null

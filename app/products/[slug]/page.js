@@ -47,11 +47,11 @@ async function getProduct(slug) {
   const { data: settings } = await db.from('website_settings').select('company_id,website_name,logo_url,whatsapp_number,free_shipping_threshold,default_shipping_charge,cod_enabled,online_payment_enabled').eq('slug', 'pinkbox').eq('status', 'active').maybeSingle();
   if (!settings) return null;
   const productFields = 'id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,seo_title,seo_description,seo_keywords,is_active,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label,bulk_enquiry_only';
-  const { data: matchedProduct } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', slug).eq('is_active', true).gt('price', 0).maybeSingle();
+  const { data: matchedProduct } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', slug).eq('is_active', true).or('price.gt.0,bulk_enquiry_only.eq.true').maybeSingle();
   let product = matchedProduct;
   // If an old slug no longer exists, load its mapped destination so the page can issue a permanent redirect.
   if (!product && LEGACY_PRODUCT_SLUGS[slug]) {
-    const { data: replacement } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', LEGACY_PRODUCT_SLUGS[slug]).eq('is_active', true).gt('price', 0).maybeSingle();
+    const { data: replacement } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', LEGACY_PRODUCT_SLUGS[slug]).eq('is_active', true).or('price.gt.0,bulk_enquiry_only.eq.true').maybeSingle();
     product = replacement;
   }
   if (!product) return null;

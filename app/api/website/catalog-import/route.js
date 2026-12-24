@@ -2,9 +2,9 @@ import { getWebsiteAdminContext, cleanString, slugify, jsonError, audit } from '
 import { createAdminClient } from '@/lib/supabase-admin';
 
 const MAX_ROWS = 1000;
-const columns = ['sku','title','slug','brand','short_description','description','price','compare_at_price','cost_price','gst_percent','hsn_code','barcode','weight','low_stock_threshold','track_inventory','allow_backorder','featured','is_active','seo_title','seo_description','seo_keywords'];
+const columns = ['sku','title','slug','brand','short_description','description','price','compare_at_price','cost_price','gst_percent','hsn_code','barcode','weight','low_stock_threshold','track_inventory','allow_backorder','bulk_enquiry_only','featured','is_active','seo_title','seo_description','seo_keywords'];
 const moneyFields = new Set(['price','compare_at_price','cost_price','gst_percent','weight','low_stock_threshold']);
-const boolFields = new Set(['track_inventory','allow_backorder','featured','is_active','delete']);
+const boolFields = new Set(['track_inventory','allow_backorder','bulk_enquiry_only','featured','is_active','delete']);
 
 function csvEscape(value){const s=String(value ?? ''); return /[",\n\r]/.test(s) ? `"${s.replaceAll('"','""')}"` : s;}
 function normalizeBoolean(value) {
@@ -47,9 +47,12 @@ function normalizeRow(row) {
   }
 
   if (!out.title) throw Error(`Title is required for SKU ${sku}.`);
-  if (out.price === undefined) throw Error(`Price is required for SKU ${sku}.`);
+  if (out.price === undefined) {
+    if (out.bulk_enquiry_only === true) out.price = 0;
+    else throw Error(`Price is required for SKU ${sku}.`);
+  }
   const active = out.is_active === undefined ? true : out.is_active;
-  if (active && out.price <= 0) throw Error(`Active product ${sku} must have a selling price greater than zero.`);
+  if (active && out.price <= 0 && out.bulk_enquiry_only !== true) throw Error(`Active retail product ${sku} must have a selling price greater than zero.`);
   if (out.compare_at_price !== undefined && out.compare_at_price < out.price) {
     throw Error(`Compare-at price for SKU ${sku} cannot be lower than the selling price.`);
   }
@@ -73,28 +76,105 @@ function getCompanyStorageObject(imageUrl, companyId) {
 }
 
 async function cleanupProductImageObjects(images, companyId) {
-  const objectsByBucket = new Map();
-  for (const image of images || []) {
-    const object = getCompanyStorageObject(image.image_url, companyId);
-    if (!object) continue;
-    if (!objectsByBucket.has(object.bucket)) objectsByBucket.set(object.bucket, []);
-    objectsByBucket.get(object.bucket).push(object.path);
-  }
+  const candidates = (images || [])
+    .map((image) => {
+      const object = getCompanyStorageObject(image.image_url, companyId);
+      return object ? { ...object, imageUrl: image.image_url } : null;
+    })
+    .filter(Boolean);
+  if (!candidates.length) return [];
 
-  if (!objectsByBucket.size) return [];
-  const failures = [];
   try {
     const admin = createAdminClient();
+    const referenceColumns = [
+      ['website_product_images', 'image_url'],
+      ['website_product_variants', 'image_url'],
+      ['website_banners', 'image_url'],
+      ['website_banners', 'mobile_image_url'],
+      ['website_blog_posts', 'cover_image_url'],
+      ['website_brands', 'logo_url'],
+      ['website_categories', 'image_url'],
+      ['website_collections', 'image_url'],
+      ['website_pages', 'image_url'],
+      ['website_settings', 'logo_url'],
+      ['website_settings', 'favicon_url'],
+    ];
+    const contentColumns = [
+      ['website_pages', 'content'],
+      ['website_pages', 'seo_description'],
+      ['website_blog_posts', 'content'],
+      ['website_blog_posts', 'seo_description'],
+      ['website_homepage_sections', 'settings'],
+      ['website_theme_settings', 'settings'],
+      ['website_products', 'description'],
+      ['website_products', 'short_description'],
+      ['website_products', 'seo_description'],
+      ['website_categories', 'description'],
+      ['website_categories', 'seo_description'],
+      ['website_collections', 'description'],
+      ['website_brands', 'description'],
+    ];
+
+    const [referenceChecks, contentChecks] = await Promise.all([
+      Promise.all(referenceColumns.map(([table, column]) =>
+        admin.from(table).select(column).eq('company_id', companyId).limit(5000)
+      )),
+      Promise.all(contentColumns.map(([table, column]) =>
+        admin.from(table).select(column).eq('company_id', companyId).limit(5000)
+      )),
+    ]);
+    const checks = [...referenceChecks, ...contentChecks];
+    const failedCheck = checks.find((result) => result.error);
+    if (failedCheck) {
+      return [`Could not verify every shared image reference; no files were removed: ${failedCheck.error.message}`];
+    }
+    if (checks.some((result) => (result.data || []).length >= 5000)) {
+      return ['Image reference scan reached its safety limit; no files were removed.'];
+    }
+
+    const inUseObjects = new Set();
+    referenceChecks.forEach((result, index) => {
+      const column = referenceColumns[index][1];
+      (result.data || []).forEach((row) => {
+        const referenced = getCompanyStorageObject(row[column], companyId);
+        if (referenced) inUseObjects.add(`${referenced.bucket}/${referenced.path}`);
+      });
+    });
+
+    for (const candidate of candidates) {
+      const pathVariants = [
+        candidate.path,
+        encodeURI(candidate.path),
+        encodeURIComponent(candidate.path),
+      ];
+      const embeddedReference = contentChecks.some((result, index) => {
+        const column = contentColumns[index][1];
+        return (result.data || []).some((row) => {
+          const serialized = JSON.stringify(row[column] ?? '');
+          return pathVariants.some((value) => serialized.includes(value));
+        });
+      });
+      if (embeddedReference) inUseObjects.add(`${candidate.bucket}/${candidate.path}`);
+    }
+
+    const objectsByBucket = new Map();
+    for (const candidate of candidates) {
+      const objectKey = `${candidate.bucket}/${candidate.path}`;
+      if (inUseObjects.has(objectKey)) continue;
+      if (!objectsByBucket.has(candidate.bucket)) objectsByBucket.set(candidate.bucket, []);
+      objectsByBucket.get(candidate.bucket).push(candidate.path);
+    }
+
+    const failures = [];
     for (const [bucket, paths] of objectsByBucket) {
       const { error } = await admin.storage.from(bucket).remove([...new Set(paths)]);
       if (error) failures.push(`${bucket}: ${error.message}`);
     }
+    return failures;
   } catch (error) {
-    failures.push(error?.message || 'Storage cleanup could not be completed.');
+    return [error?.message || 'Storage cleanup could not be completed; no confirmed cleanup was performed.'];
   }
-  return failures;
 }
-
 export async function GET(request){
   const ctx=await getWebsiteAdminContext(request);
   if(ctx.error)return jsonError('Access denied.',403);

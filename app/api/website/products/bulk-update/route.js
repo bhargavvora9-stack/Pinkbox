@@ -51,7 +51,7 @@ export async function PATCH(request){
 
   const { data: selectedProducts, error: selectedProductsError } = await supabase
     .from('website_products')
-    .select('id,price,compare_at_price,is_active')
+    .select('id,price,compare_at_price,is_active,bulk_enquiry_only')
     .eq('company_id', companyId)
     .in('id', ids);
   if (selectedProductsError) return jsonError(selectedProductsError.message, 500);
@@ -59,8 +59,10 @@ export async function PATCH(request){
     return jsonError('One or more selected products were not found for this company.', 404);
   }
 
-  if (field === 'price' && value <= 0 && selectedProducts.some(product => product.is_active === true)) {
-    return jsonError('Active products must have a selling price greater than zero.');
+  if (field === 'price' && value <= 0 && selectedProducts.some(product =>
+    product.is_active === true && product.bulk_enquiry_only !== true
+  )) {
+    return jsonError('Active retail products must have a selling price greater than zero.');
   }
   if (field === 'price' && selectedProducts.some(product =>
     product.compare_at_price !== null &&
@@ -69,10 +71,10 @@ export async function PATCH(request){
   )) {
     return jsonError('Selling price cannot exceed the compare-at price. Update the compare-at price first.');
   }
-  if (field === 'compare_at_price' && selectedProducts.some(product => value < Number(product.price || 0))) {
+  if (field === 'compare_at_price' && value > 0 && selectedProducts.some(product => value < Number(product.price || 0))) {
     return jsonError('Compare-at price cannot be lower than the selling price for any selected product.');
   }
-  if (field === 'is_active' && value === true && selectedProducts.some(product => Number(product.price || 0) <= 0)) {
+  if (field === 'is_active' && value === true && selectedProducts.some(product => Number(product.price || 0) <= 0 && product.bulk_enquiry_only !== true)) {
     return jsonError('Products with a zero selling price cannot be activated.');
   }
 
