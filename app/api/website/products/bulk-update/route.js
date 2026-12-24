@@ -22,6 +22,7 @@ function validateValue(field, value){
   if(numericFields.has(field)){
     const n = Number(value);
     if(!Number.isFinite(n) || n < 0) throw new Error(`${field} must be a non-negative number.`);
+    if(field === 'stock_quantity' && !Number.isSafeInteger(n)) throw new Error('Stock quantity must be a whole number.');
     return n;
   }
   if(field === 'brand'){
