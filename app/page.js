@@ -9,6 +9,8 @@ import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } fro
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+const LEGACY_PACKETS_SOLD_BASELINE = 437560;
+
 function selectAlternatingCategoryProducts(products, categories, mappings, limit = 4) {
   const categoriesByProduct = new Map();
 
@@ -77,7 +79,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
   // The homepage only renders collection tiles, hero banners and coupon offers.
   // Fetch only the IDs needed to decide which collections have products; avoid
   // loading full product descriptions, variants, image rows, blog bodies and reviews.
-  const [products, featuredProductRows, homepageReviews, categories, banners, mappings, discounts, homepageSections, orderCounts] = await Promise.all([
+  const [products, featuredProductRows, homepageReviews, categories, banners, mappings, discounts, homepageSections, orderCounts, packetsSoldResult] = await Promise.all([
     db.from('website_products')
       .select('id')
       .eq('company_id', companyId)
@@ -119,11 +121,13 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
       .eq('company_id', companyId)
       .order('sort_order'),
     getWebsiteProductOrderCounts(companyId),
+    db.rpc('get_website_packets_sold', { p_company_id: companyId }),
   ]);
 
-  const results = { products, featuredProductRows, homepageReviews, categories, banners, mappings, discounts, homepageSections };
+  const results = { products, featuredProductRows, homepageReviews, categories, banners, mappings, discounts, homepageSections, packetsSoldResult };
   const failed = Object.values(results).find((result) => result?.error);
   if (failed) throw new Error(failed.error.message);
+  const livePacketsSold = Math.max(0, Math.floor(Number(packetsSoldResult.data) || 0));
 
   const activeBanners = (banners.data || []).filter(
     (banner) => (!banner.starts_at || banner.starts_at <= now) && (!banner.ends_at || banner.ends_at >= now)
@@ -184,6 +188,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
     availableCategories,
     featuredProducts: homepageFeaturedProducts,
     hasBestSellers,
+    packetsSold: LEGACY_PACKETS_SOLD_BASELINE + livePacketsSold,
     reviews: homepageReviews.data || [],
     banners: activeBanners,
     homepageSections: homepageSections.data || [],
