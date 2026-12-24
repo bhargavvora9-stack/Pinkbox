@@ -4,6 +4,7 @@ import ProductImageGallery from '@/components/ProductImageGallery';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase-admin';
 import ProductPurchasePanel from '@/components/ProductPurchasePanel';
+import BulkEnquiryForm from '@/components/BulkEnquiryForm';
 import ProductEducationCards from '@/components/ProductEducationCards';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import LegacyBrandTestimonials from '@/components/LegacyBrandTestimonials';
@@ -30,7 +31,7 @@ const getProduct = cache(async function getProduct(slug) {
     .maybeSingle();
   if (!settings) return null;
 
-  const productFields = 'id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,seo_title,seo_description,seo_keywords,is_active,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label';
+  const productFields = 'id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,seo_title,seo_description,seo_keywords,is_active,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label,bulk_enquiry_only';
   const { data: matchedProduct } = await db
     .from('website_products')
     .select(productFields)
@@ -38,7 +39,7 @@ const getProduct = cache(async function getProduct(slug) {
     .eq('slug', slug)
     .eq('is_active', true)
     .or('sku.like.MDH-%,sku.like.BAG-%')
-    .gt('price', 0)
+    .or('bulk_enquiry_only.eq.true,price.gt.0')
     .maybeSingle();
 
   let product = matchedProduct;
@@ -50,7 +51,7 @@ const getProduct = cache(async function getProduct(slug) {
       .eq('slug', LEGACY_PRODUCT_SLUGS[slug])
       .eq('is_active', true)
       .or('sku.like.MDH-%,sku.like.BAG-%')
-      .gt('price', 0)
+      .or('bulk_enquiry_only.eq.true,price.gt.0')
       .maybeSingle();
     product = replacement;
   }
@@ -131,7 +132,9 @@ export async function generateMetadata({ params }) {
   if (!p) return { title: 'Product | PinkBox' };
   const url = absoluteUrl('/products/' + encodeURIComponent(p.slug));
   const title = p.seo_title || p.title + ' | ' + (p.website_name || 'PinkBox');
-  const description = buildProductMetaDescription(p);
+  const description = p.bulk_enquiry_only
+    ? `Wholesale enquiries for ${p.title} at ${p.website_name || 'PinkBox'}. Share your required quantity and delivery city to receive a bulk quote.`
+    : buildProductMetaDescription(p);
   const images = p.images.filter((image) => image.image_url).map((image) => image.image_url);
 
   return {
@@ -173,26 +176,30 @@ export default async function ProductPage({ params }) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: p.title,
-    description: buildProductMetaDescription(p),
+    description: p.bulk_enquiry_only
+      ? `Available for wholesale / bulk requirements. Contact ${p.website_name || 'PinkBox'} for product pricing and a quote.`
+      : buildProductMetaDescription(p),
     sku: p.sku || undefined,
     brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
     image: imageUrls.length ? imageUrls : undefined,
     url,
-    offers: {
-      '@type': 'Offer',
-      url,
-      priceCurrency: 'INR',
-      price: Number(p.price || 0).toFixed(2),
-      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-      seller: {
-        '@type': 'Organization',
-        '@id': absoluteUrl('/#organization'),
-        name: p.website_name || 'PinkBox',
-        url: absoluteUrl('/'),
-        ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {}),
+    ...(!p.bulk_enquiry_only ? {
+      offers: {
+        '@type': 'Offer',
+        url,
+        priceCurrency: 'INR',
+        price: Number(p.price || 0).toFixed(2),
+        availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: {
+          '@type': 'Organization',
+          '@id': absoluteUrl('/#organization'),
+          name: p.website_name || 'PinkBox',
+          url: absoluteUrl('/'),
+          ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {}),
+        },
       },
-    },
+    } : {}),
   };
 
   if (p.reviews.length) {
@@ -245,15 +252,22 @@ export default async function ProductPage({ params }) {
                 <span>{averageRating.toFixed(1)} / 5 · {p.reviews.length} {p.reviews.length === 1 ? 'customer review' : 'customer reviews'}</span>
               </div>
             )}
-            <ProductPurchasePanel
-              product={{
-                ...p,
-                images: p.images,
-                image_url: p.images[0]?.image_url || null,
-                variants: p.variants,
-              }}
-              description={p.description || p.short_description || ''}
-            />
+            {p.bulk_enquiry_only ? (
+              <div className="mt-6 space-y-3">
+                <p className="text-sm font-semibold text-primary">Bulk pricing available on request</p>
+                <BulkEnquiryForm product={{ title: p.title, sku: p.sku, url }} />
+              </div>
+            ) : (
+              <ProductPurchasePanel
+                product={{
+                  ...p,
+                  images: p.images,
+                  image_url: p.images[0]?.image_url || null,
+                  variants: p.variants,
+                }}
+                description={p.description || p.short_description || ''}
+              />
+            )}
           </section>
         </div>
 

@@ -1,4 +1,5 @@
 import { getWebsiteAdminContext, cleanString, slugify, audit, jsonError } from '@/lib/website-admin';
+import { createAdminClient } from '@/lib/supabase-admin';
 import { runWebsiteAutomations } from '@/lib/website-automation';
 import { revalidateTag } from 'next/cache';
 
@@ -20,7 +21,9 @@ function validateProductPayload(body, existing = null) {
 
   const isActiveRaw = body.is_active === undefined ? existing?.is_active : body.is_active;
   const isActive = isActiveRaw === undefined ? true : isActiveRaw === true || isActiveRaw === 'true';
-  if (isActive && price <= 0) return 'Active products must have a selling price greater than zero.';
+  const bulkOnlyRaw = body.bulk_enquiry_only === undefined ? existing?.bulk_enquiry_only : body.bulk_enquiry_only;
+  const isBulkOnly = bulkOnlyRaw === true || String(bulkOnlyRaw).toLowerCase() === 'true';
+  if (isActive && price <= 0 && !isBulkOnly) return 'Active retail products must have a selling price greater than zero.';
 
   const numericFields = [
     ['compare_at_price', 'Compare-at price'],
@@ -43,6 +46,111 @@ function validateProductPayload(body, existing = null) {
     if (Number.isFinite(compareAt) && compareAt < price) return 'Compare-at price cannot be lower than the selling price.';
   }
   return null;
+}
+
+function getCompanyStorageObject(imageUrl, companyId) {
+  try {
+    const url = new URL(imageUrl);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl || url.origin !== new URL(supabaseUrl).origin) return null;
+    const match = url.pathname.match(/^\/storage\/v1\/object\/public\/(product-images|website-images)\/(.+)$/);
+    if (!match) return null;
+    const path = decodeURIComponent(match[2]);
+    if (!path.startsWith(`${companyId}/`)) return null;
+    return { bucket: match[1], path, imageUrl };
+  } catch {
+    return null;
+  }
+}
+
+async function cleanupProductImageObjects(images, companyId) {
+  const candidates = (images || [])
+    .map(image => getCompanyStorageObject(image.image_url, companyId))
+    .filter(Boolean);
+  if (!candidates.length) return [];
+
+  const admin = createAdminClient();
+  const referenceColumns = [
+    ['website_product_images', 'image_url'],
+    ['website_product_variants', 'image_url'],
+    ['website_banners', 'image_url'],
+    ['website_banners', 'mobile_image_url'],
+    ['website_blog_posts', 'cover_image_url'],
+    ['website_brands', 'logo_url'],
+    ['website_categories', 'image_url'],
+    ['website_collections', 'image_url'],
+    ['website_pages', 'image_url'],
+    ['website_settings', 'logo_url'],
+    ['website_settings', 'favicon_url'],
+  ];
+  const contentColumns = [
+    ['website_pages', 'content'],
+    ['website_pages', 'seo_description'],
+    ['website_blog_posts', 'content'],
+    ['website_blog_posts', 'seo_description'],
+    ['website_homepage_sections', 'settings'],
+    ['website_theme_settings', 'settings'],
+    ['website_products', 'description'],
+    ['website_products', 'short_description'],
+    ['website_products', 'seo_description'],
+    ['website_categories', 'description'],
+    ['website_categories', 'seo_description'],
+    ['website_collections', 'description'],
+    ['website_brands', 'description'],
+  ];
+
+  const [referenceChecks, contentChecks] = await Promise.all([
+    Promise.all(referenceColumns.map(([table, column]) =>
+      admin.from(table).select(column).eq('company_id', companyId).limit(5000)
+    )),
+    Promise.all(contentColumns.map(([table, column]) =>
+      admin.from(table).select(column).eq('company_id', companyId).limit(5000)
+    )),
+  ]);
+
+  const failedCheck = [...referenceChecks, ...contentChecks].find(result => result.error);
+  if (failedCheck) {
+    return [`Could not verify every shared image reference; no files were removed: ${failedCheck.error.message}`];
+  }
+  if ([...referenceChecks, ...contentChecks].some(result => (result.data || []).length >= 5000)) {
+    return ['Image reference scan reached its safety limit; no files were removed.'];
+  }
+
+  const inUseObjects = new Set();
+  referenceChecks.forEach((result, index) => {
+    const column = referenceColumns[index][1];
+    (result.data || []).forEach(row => {
+      const referenced = getCompanyStorageObject(row[column], companyId);
+      if (referenced) inUseObjects.add(`${referenced.bucket}/${referenced.path}`);
+    });
+  });
+
+  for (const candidate of candidates) {
+    const pathVariants = [candidate.path, encodeURI(candidate.path)];
+    const embeddedReference = contentChecks.some((result, index) => {
+      const column = contentColumns[index][1];
+      return (result.data || []).some(row => {
+        const serialized = JSON.stringify(row[column] ?? '');
+        return pathVariants.some(value => serialized.includes(value));
+      });
+    });
+    if (embeddedReference) inUseObjects.add(`${candidate.bucket}/${candidate.path}`);
+  }
+
+  const objectsByBucket = new Map();
+  for (const candidate of candidates) {
+    const objectKey = `${candidate.bucket}/${candidate.path}`;
+    if (inUseObjects.has(objectKey)) continue;
+    if (!objectsByBucket.has(candidate.bucket)) objectsByBucket.set(candidate.bucket, []);
+    objectsByBucket.get(candidate.bucket).push(candidate.path);
+  }
+
+  const failures = [];
+  for (const [bucket, paths] of objectsByBucket) {
+    const { error } = await admin.storage.from(bucket).remove([...new Set(paths)]);
+    if (error) failures.push(`${bucket}: ${error.message}`);
+  }
+  return failures;
 }
 
 function validateDiscountPayload(body) {
@@ -162,11 +270,68 @@ export async function PATCH(request,{params}){
   const ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const body=await request.json().catch(()=>null); if(!body?.id)return jsonError('Record id is required.'); if(resource==='products'&&Object.prototype.hasOwnProperty.call(body,'stock_quantity'))return jsonError('Use Inventory or the bulk stock tool to change product stock.'); if(resource==='customers')return jsonError('Customer master is read-only from Website admin.',405); const table=tableFor(resource); if(!table||resource==='settings')return jsonError('Invalid update resource.',405); if(resource==='discounts'){const validationError=validateDiscountPayload(body);if(validationError)return jsonError(validationError);} const {data:oldData}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',body.id).maybeSingle(); if(!oldData)return jsonError('Record not found.',404); if(resource==='products'){const validationError=validateProductPayload(body,oldData);if(validationError)return jsonError(validationError,400);} const payload=sanitizePayload(resource,body,companyId,true); delete payload.id; delete payload.company_id; delete payload.created_at; if(resource!=='images')payload.updated_at=new Date().toISOString(); if(resource==='images'&&payload.is_primary===true){await supabase.from('website_product_images').update({is_primary:false}).eq('company_id',companyId).eq('product_id',body.product_id||oldData.product_id).neq('id',body.id)} let statusUpdate=null; if(resource==='orders'&&body.order_status&&body.order_status!==oldData.order_status){const {data:statusResult,error:statusError}=await supabase.rpc('update_website_order_status',{p_company_id:companyId,p_order_id:body.id,p_status:cleanString(body.order_status,40).toLowerCase(),p_note:cleanString(body.status_note,500)||null}); if(statusError)return jsonError(statusError.message,statusError.code==='42501'?403:statusError.code==='P0002'?404:400); statusUpdate=statusResult?.data||null; delete payload.order_status;} if(resource==='orders')delete payload.status_note; const {data,error:dbError}=await supabase.from(table).update(payload).eq('company_id',companyId).eq('id',body.id).select().single(); if(dbError)return jsonError(dbError.message,500); const finalData=data||statusUpdate; await audit(supabase,{companyId,userId:user.id,action:`${resource}.update`,entityType:table,entityId:body.id,oldData,newData:finalData}); if(['categories','banners','homepage-sections','discounts'].includes(resource))revalidateTag('pinkbox-home-store-data',{expire:0}); if(statusUpdate){try{await runWebsiteAutomations({companyId,trigger:statusUpdate.order_status,order:finalData})}catch(e){console.error('Order automation failed:',e)}} return Response.json({data:finalData});
 }
 
-export async function DELETE(request,{params}){const {resource}=await params,ctx=await getWebsiteAdminContext(request); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403); const {supabase,companyId,user}=ctx; const id=new URL(request.url).searchParams.get('id'); if(!id)return jsonError('Record id is required.'); const table=tableFor(resource); if(!table||['settings','orders'].includes(resource))return jsonError('Delete is disabled for this resource.',405); const {data:oldData}=await supabase.from(table).select('*').eq('company_id',companyId).eq('id',id).maybeSingle(); if(!oldData)return jsonError('Record not found.',404); const {error:dbError}=await supabase.from(table).delete().eq('company_id',companyId).eq('id',id); if(dbError)return jsonError(dbError.message,500); await audit(supabase,{companyId,userId:user.id,action:`${resource}.delete`,entityType:table,entityId:id,oldData}); if(['categories','banners','homepage-sections','discounts'].includes(resource))revalidateTag('pinkbox-home-store-data',{expire:0}); return Response.json({ok:true});}
+export async function DELETE(request, { params }) {
+  const { resource } = await params;
+  const ctx = await getWebsiteAdminContext(request);
+  if (ctx.error) return jsonError(ctx.error === 'UNAUTHENTICATED' ? 'Please login.' : 'Access denied.', ctx.error === 'UNAUTHENTICATED' ? 401 : 403);
+
+  const { supabase, companyId, user } = ctx;
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id) return jsonError('Record id is required.');
+  const table = tableFor(resource);
+  if (!table || ['settings', 'orders'].includes(resource)) return jsonError('Delete is disabled for this resource.', 405);
+
+  const { data: oldData, error: readError } = await supabase
+    .from(table)
+    .select('*')
+    .eq('company_id', companyId)
+    .eq('id', id)
+    .maybeSingle();
+  if (readError) return jsonError(readError.message, 500);
+  if (!oldData) return jsonError('Record not found.', 404);
+
+  let imagesToClean = [];
+  if (resource === 'images') {
+    imagesToClean = [oldData];
+  } else if (resource === 'products') {
+    const { data: images, error: imagesError } = await supabase
+      .from('website_product_images')
+      .select('image_url')
+      .eq('company_id', companyId)
+      .eq('product_id', id);
+    if (imagesError) return jsonError(imagesError.message, 500);
+    imagesToClean = images || [];
+  }
+
+  const { error: dbError } = await supabase
+    .from(table)
+    .delete()
+    .eq('company_id', companyId)
+    .eq('id', id);
+  if (dbError) return jsonError(dbError.message, 500);
+
+  const storageCleanupWarnings = imagesToClean.length
+    ? await cleanupProductImageObjects(imagesToClean, companyId)
+    : [];
+
+  await audit(supabase, {
+    companyId,
+    userId: user.id,
+    action: `${resource}.delete`,
+    entityType: table,
+    entityId: id,
+    oldData,
+    newData: storageCleanupWarnings.length ? { storage_cleanup_failures: storageCleanupWarnings } : null,
+  });
+  if (['categories', 'banners', 'homepage-sections', 'discounts'].includes(resource)) {
+    revalidateTag('pinkbox-home-store-data', { expire: 0 });
+  }
+  return Response.json({ ok: true, storage_cleanup_warnings: storageCleanupWarnings });
+}
 
 function sanitizePayload(resource,b,companyId,partial=false){const payload={company_id:companyId}; const text=(k,max=5000)=>{if(!partial||b[k]!==undefined)payload[k]=cleanString(b[k],max)||null}; const num=(k,f=0)=>{if(!partial||b[k]!==undefined)payload[k]=Number.isFinite(Number(b[k]))?Number(b[k]):f}; const bool=(k,f=false)=>{if(!partial||b[k]!==undefined)payload[k]=b[k]===true||b[k]==='true'}; const nbool=(k)=>{if(!partial||b[k]!==undefined)payload[k]=(b[k]===null||b[k]===undefined||b[k]==='')?null:(b[k]===true||b[k]==='true')}; const nnum=(k)=>{if(!partial||b[k]!==undefined)payload[k]=(b[k]===null||b[k]===undefined||b[k]==='')?null:(Number.isFinite(Number(b[k]))?Number(b[k]):null)};
   if(resource==='categories'){text('name',120);text('slug',180);text('description',2000);text('parent_id',100);text('image_url',1000);num('sort_order');bool('is_active',true);text('seo_title',180);text('seo_description',320);text('seo_keywords',1000)}
-  if(resource==='products'){text('sku',100);text('title',180);text('slug',180);text('short_description',1000);text('description',10000);text('brand',120);num('price');nnum('compare_at_price');nnum('cost_price');num('gst_percent');text('hsn_code',30);text('barcode',100);nnum('weight');num('low_stock_threshold');bool('track_inventory',true);bool('allow_backorder',false);bool('featured',false);bool('is_active',true);text('seo_title',180);text('seo_description',320);text('seo_keywords',1000);nbool('cod_override');nbool('online_payment_override');nnum('shipping_charge_override')}
+  if(resource==='products'){text('sku',100);text('title',180);text('slug',180);text('short_description',1000);text('description',10000);text('brand',120);num('price');nnum('compare_at_price');nnum('cost_price');num('gst_percent');text('hsn_code',30);text('barcode',100);nnum('weight');num('low_stock_threshold');bool('track_inventory',true);bool('allow_backorder',false);bool('bulk_enquiry_only',false);bool('featured',false);bool('is_active',true);text('seo_title',180);text('seo_description',320);text('seo_keywords',1000);nbool('cod_override');nbool('online_payment_override');nnum('shipping_charge_override')}
   if(resource==='images'){text('product_id',100);text('image_url',1500);text('alt_text',300);num('sort_order');bool('is_primary',false)}
   if(resource==='pages'){text('title',180);text('slug',180);text('image_url',1500);payload.content=b.content&&typeof b.content==='object'?b.content:{html:cleanString(b.content,20000)};text('seo_title',180);text('seo_description',320);text('seo_keywords',1000);bool('is_published',false)}
   if(resource==='banners'){text('title',180);text('subtitle',500);text('image_url',1500);text('mobile_image_url',1500);text('button_text',100);text('button_url',1000);num('sort_order');bool('is_active',true);if(!partial||b.starts_at!==undefined)payload.starts_at=b.starts_at||null;if(!partial||b.ends_at!==undefined)payload.ends_at=b.ends_at||null}
