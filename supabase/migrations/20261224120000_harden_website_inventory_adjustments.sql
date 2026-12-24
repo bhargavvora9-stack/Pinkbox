@@ -89,7 +89,7 @@ RETURNS public.website_inventory_transactions
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_variant public.website_product_variants;
   v_track_inventory boolean;
