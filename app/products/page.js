@@ -131,12 +131,16 @@ export default async function ProductsPage() {
                 <p className="mt-3 text-xs text-[#a08488]">{product.brand || product.sku || 'PinkBox'}</p>
                 <h2 className="mt-1 font-bold text-[#5f4649]">{product.title}</h2>
                 <div className="mt-2 flex items-center justify-between">
-                  <div className="font-black">
-                    {money(product.price)}
-                    {Number(product.compare_at_price) > Number(product.price || 0) && (
-                      <del className="ml-1 text-xs font-normal text-gray-400">{money(product.compare_at_price)}</del>
-                    )}
-                  </div>
+                  {product.bulk_enquiry_only ? (
+                    <span className="text-sm font-semibold text-[#d9295f]">Bulk Enquiry Only</span>
+                  ) : (
+                    <div className="font-black">
+                      {money(product.price)}
+                      {Number(product.compare_at_price) > Number(product.price || 0) && (
+                        <del className="ml-1 text-xs font-normal text-gray-400">{money(product.compare_at_price)}</del>
+                      )}
+                    </div>
+                  )}
                   <span className="rounded-full bg-[#fff0f5] p-2 text-[#d9295f]">→</span>
                 </div>
               </Link>
