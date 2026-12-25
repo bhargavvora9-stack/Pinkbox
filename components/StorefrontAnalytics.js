@@ -3,51 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
+import { getOrCreatePinkboxIdentity, getPinkboxAttribution } from '@/lib/analytics';
 
 // Use the canonical production hostname directly. A stale NEXT_PUBLIC_SITE_URL
 // value must not silently disable first-party tracking on the live domain.
 const PRODUCTION_HOST = 'mypinkbox.vercel.app';
 
-
-function createTrafficUuid() {
-  if (typeof window === 'undefined' || !window.crypto) return null;
-  if (typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
-  const bytes = new Uint8Array(16);
-  window.crypto.getRandomValues(bytes);
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, '0'));
-  return [
-    hex.slice(0, 4).join(''),
-    hex.slice(4, 6).join(''),
-    hex.slice(6, 8).join(''),
-    hex.slice(8, 10).join(''),
-    hex.slice(10, 16).join(''),
-  ].join('-');
-}
-
-function getTrafficIdentity(identityRef) {
-  if (identityRef.current) return identityRef.current;
-  try {
-    const visitorKey = 'pinkbox_visitor_id_v1';
-    const sessionKey = 'pinkbox_session_id_v1';
-    let visitorId = window.localStorage.getItem(visitorKey);
-    let sessionId = window.sessionStorage.getItem(sessionKey);
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId || '')) {
-      visitorId = createTrafficUuid();
-      if (visitorId) window.localStorage.setItem(visitorKey, visitorId);
-    }
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId || '')) {
-      sessionId = createTrafficUuid();
-      if (sessionId) window.sessionStorage.setItem(sessionKey, sessionId);
-    }
-    if (!visitorId || !sessionId) return null;
-    identityRef.current = { visitorId, sessionId };
-    return identityRef.current;
-  } catch {
-    return null;
-  }
-}
 
 function cleanTrafficText(value, maxLength = 120) {
   return String(value || '')
@@ -57,22 +18,16 @@ function cleanTrafficText(value, maxLength = 120) {
     .slice(0, maxLength);
 }
 
-function sendTrafficEvent(identityRef, eventType, pagePath, target = {}) {
-  const identity = getTrafficIdentity(identityRef);
+function sendTrafficEvent(eventType, pagePath, target = {}) {
+  const identity = getOrCreatePinkboxIdentity();
   if (!identity || typeof window === 'undefined') return;
+  const attribution = getPinkboxAttribution();
 
-  let referrerHost = '';
-  try {
-    if (document.referrer) referrerHost = new URL(document.referrer).hostname.toLowerCase();
-  } catch {
-    referrerHost = '';
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const externalReferrer = referrerHost && referrerHost !== window.location.hostname.toLowerCase();
-  const source = cleanTrafficText(params.get('utm_source') || (externalReferrer ? referrerHost : 'direct'), 80)
+  const currentTouch = attribution?.current_touch || {};
+  const referrerHost = cleanTrafficText(currentTouch.referrer_host || '', 253).toLowerCase();
+  const source = cleanTrafficText(currentTouch.source || 'direct', 80)
     .toLowerCase().replace(/[^a-z0-9_.-]/g, '') || 'direct';
-  const medium = cleanTrafficText(params.get('utm_medium') || (externalReferrer ? 'referral' : '(none)'), 80)
+  const medium = cleanTrafficText(currentTouch.medium || '(none)', 80)
     .toLowerCase().replace(/[^a-z0-9_.()-]/g, '') || '(none)';
 
   fetch('/api/storefront/traffic', {
@@ -103,7 +58,6 @@ export default function StorefrontAnalytics() {
   const pathname = usePathname();
   const previousPath = useRef(null);
   const previousTrafficPath = useRef(null);
-  const trafficIdentity = useRef(null);
   const [ids, setIds] = useState(null);
   const isAdmin = pathname?.startsWith('/admin')
     || pathname?.startsWith('/website')
@@ -154,7 +108,7 @@ export default function StorefrontAnalytics() {
     }
     if (previousTrafficPath.current === pathname) return;
     previousTrafficPath.current = pathname;
-    sendTrafficEvent(trafficIdentity, 'page_view', pathname);
+    sendTrafficEvent('page_view', pathname);
   }, [isAdmin, isProductionHost, pathname]);
 
   useEffect(() => {
@@ -194,7 +148,6 @@ export default function StorefrontAnalytics() {
       );
 
       sendTrafficEvent(
-        trafficIdentity,
         isLink ? 'link_click' : 'button_click',
         pathname || '/',
         { label, path: targetPath ? cleanTrafficText(targetPath, 500) : null },
