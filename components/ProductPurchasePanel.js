@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
+import { toAnalyticsItems, trackFirstPartyCartAdd, trackGa4Event } from '@/lib/analytics';
 import { Loader2, CheckCircle2, ShieldCheck, Truck, Gift, MessageCircle } from 'lucide-react';
 import ProductFeatureList from './ProductFeatureList';
 
@@ -169,6 +169,11 @@ export default function ProductPurchasePanel({ product, description = '' }) {
         currency: 'INR',
         value: effectivePrice * quantity,
         items: toAnalyticsItems([{ ...product, ...cartItem, quantity }]),
+      });
+      trackFirstPartyCartAdd({
+        title: cartItem.title,
+        sku: cartItem.sku,
+        slug: product.slug,
       });
 
       if (buyNow) {
