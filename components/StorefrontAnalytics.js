@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
-import { getOrCreatePinkboxIdentity, getPinkboxAttribution } from '@/lib/analytics';
+import { getOrCreatePinkboxIdentity, getPinkboxAttribution, trackMetaPixelEvent } from '@/lib/analytics';
 
 // Use the canonical production hostname directly. A stale NEXT_PUBLIC_SITE_URL
 // value must not silently disable first-party tracking on the live domain.
@@ -80,7 +80,7 @@ export default function StorefrontAnalytics() {
   }, [isAdmin, isProductionHost]);
 
   useEffect(() => {
-    if (isAdmin || !isProductionHost || !ids?.ga4 || !pathname) return;
+    if (isAdmin || !isProductionHost || !ids || !pathname) return;
 
     if (previousPath.current === null) {
       previousPath.current = pathname;
@@ -88,15 +88,19 @@ export default function StorefrontAnalytics() {
     }
 
     if (previousPath.current !== pathname) {
-      if (typeof window.gtag === 'function') {
+      // Keep SPA route views aligned across both analytics platforms.
+      if (ids.ga4 && typeof window.gtag === 'function') {
         window.gtag('event', 'page_view', {
           page_location: window.location.href,
           page_path: pathname,
         });
       }
+      if (ids.pixel) {
+        trackMetaPixelEvent('PageView');
+      }
       previousPath.current = pathname;
     }
-  }, [isAdmin, isProductionHost, ids?.ga4, pathname]);
+  }, [isAdmin, isProductionHost, ids, pathname]);
 
 
   useEffect(() => {
