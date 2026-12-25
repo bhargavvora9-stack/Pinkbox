@@ -167,7 +167,7 @@ export default function StorefrontAnalytics() {
             strategy="afterInteractive"
           />
           <Script id="ga4-init" strategy="afterInteractive">
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${ids.ga4}');`}
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${ids.ga4}');window.__pinkboxGa4Ready=true;(function(){var pending=window.__pinkboxGa4EventQueue;if(Array.isArray(pending)){pending.forEach(function(item){if(item&&typeof item.event==='string')gtag('event',item.event,item.params||{});});window.__pinkboxGa4EventQueue=[];}})();`}
           </Script>
         </>
       )}
