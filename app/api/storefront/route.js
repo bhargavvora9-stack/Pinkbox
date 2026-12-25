@@ -1,6 +1,44 @@
 import { createAdminClient } from '@/lib/supabase-admin';
 import { runWebsiteAutomations } from '@/lib/website-automation';
 
+function cleanAttributionText(value, maxLength = 180) {
+ return String(value || '').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,maxLength);
+}
+
+function cleanAttributionTouch(value) {
+ if(!value || typeof value!=='object' || Array.isArray(value)) return null;
+ const clickIds=value.click_ids&&typeof value.click_ids==='object'&&!Array.isArray(value.click_ids)
+  ? Object.fromEntries(['gclid','fbclid','wbraid','gbraid','msclkid'].map(k=>[k,cleanAttributionText(value.click_ids[k],240)]).filter(([,v])=>v))
+  : {};
+ return {
+  source:cleanAttributionText(value.source,100).toLowerCase()||'direct',
+  medium:cleanAttributionText(value.medium,100).toLowerCase()||'(none)',
+  campaign:cleanAttributionText(value.campaign,180),
+  content:cleanAttributionText(value.content,180),
+  term:cleanAttributionText(value.term,180),
+  referrer_host:cleanAttributionText(value.referrer_host,253).toLowerCase(),
+  landing_page:cleanAttributionText(value.landing_page,500),
+  captured_at:cleanAttributionText(value.captured_at,40),
+  ...(Object.keys(clickIds).length?{click_ids:clickIds}:{})
+ };
+}
+
+function cleanOrderAttribution(value) {
+ if(!value || typeof value!=='object' || Array.isArray(value)) return null;
+ const firstTouch=cleanAttributionTouch(value.first_touch);
+ const lastTouch=cleanAttributionTouch(value.last_touch);
+ const currentTouch=cleanAttributionTouch(value.current_touch);
+ if(!firstTouch&&!lastTouch&&!currentTouch) return null;
+ return {
+  visitor_id:cleanAttributionText(value.visitor_id,36),
+  session_id:cleanAttributionText(value.session_id,36),
+  ...(firstTouch?{first_touch:firstTouch}:{}),
+  ...(lastTouch?{last_touch:lastTouch}:{}),
+  ...(currentTouch?{current_touch:currentTouch}:{})
+ };
+}
+
+
 async function getStore(){
  const db=createAdminClient();
  const {data:settings}=await db.from('website_settings').select('*').eq('slug','pinkbox').eq('status','active').maybeSingle();
@@ -77,7 +115,7 @@ export async function POST(request){
   if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is currently unavailable. Please choose Cash on Delivery.'},{status:400});
   if(b.action==='abandoned_cart'){
    if(!b.session_id)return Response.json({error:'session_id is required.'},{status:400});
-   const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),status:'abandoned',last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+   const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),attribution:cleanOrderAttribution(b.attribution)||{},status:'abandoned',last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
    const {data,error}=await db.from('website_abandoned_carts').upsert(payload,{onConflict:'company_id,session_id'}).select('id,status').single();
    if(error)return Response.json({error:error.message},{status:500});
    return Response.json({data});
@@ -88,6 +126,15 @@ export async function POST(request){
   const {data,error}=await db.rpc('place_website_order',{p_company_id:c,p_name:address.name,p_phone:address.phone,p_email:address.email,p_address:address,p_items:normalizedItems,p_payment_method:requestedPayment,p_note:String(b.note||'').trim()||null,p_coupon_code:String(b.coupon_code||'').trim()||null});
   if(error)return Response.json({error:error.message.replace(/^.*ERROR:\s*/,'')},{status:400});
   if(data?.order_id&&b.session_id)await db.from('website_abandoned_carts').update({status:'recovered',recovered_order_id:data.order_id,updated_at:new Date().toISOString()}).eq('company_id',c).eq('session_id',String(b.session_id));
+  if(data?.order_id){
+   const orderAttribution=cleanOrderAttribution(b.attribution);
+   if(orderAttribution){
+    const {error:attributionError}=await db.from('website_orders')
+     .update({attribution:orderAttribution})
+     .eq('company_id',c).eq('id',data.order_id);
+    if(attributionError)console.error('Order attribution persistence failed:',attributionError.message);
+   }
+  }
   if(data?.order_id){
    const {data:createdOrder,error:createdOrderError}=await db.from('website_orders')
     .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status')
