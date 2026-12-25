@@ -35,9 +35,6 @@ export default function LegacyBrandTestimonials() {
       aria-labelledby="legacy-24care-testimonials-title"
     >
       <div className="mx-auto mb-8 max-w-2xl text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-          From our previous 24care.in website
-        </p>
         <h2
           id="legacy-24care-testimonials-title"
           className="mt-2 text-2xl font-bold text-foreground sm:text-3xl"
