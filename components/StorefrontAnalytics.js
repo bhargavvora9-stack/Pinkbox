@@ -184,14 +184,14 @@ export default function StorefrontAnalytics() {
             if(!w.__pinkboxMetaPixelInitialized[pixelId]){
               w.fbq('init',pixelId);
               w.__pinkboxMetaPixelInitialized[pixelId]=true;
-              w.fbq('trackSingle',pixelId,'PageView');
+              w.fbq('track','PageView');
             }
             w.__pinkboxMetaPixelReady=true;
             var pending=w.__pinkboxMetaEventQueue;
             if(Array.isArray(pending)){
               pending.forEach(function(item){
                 if(item&&typeof item.event==='string'){
-                  w.fbq('trackSingle',pixelId,item.event,item.params||{});
+                  w.fbq('track',item.event,item.params||{});
                 }
               });
               w.__pinkboxMetaEventQueue=[];
