@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
+import { toAnalyticsItems, trackGa4Event, trackPurchaseOnce } from '@/lib/analytics';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const readCart = () => {
@@ -263,14 +263,16 @@ export default function CartPage() {
       const trackingUrl = `/orders/${order.order_id}${order.tracking_token ? `?token=${encodeURIComponent(order.tracking_token)}` : ''}`;
 
       if (payment !== 'ONLINE') {
-        trackGa4Event('purchase', {
-          transaction_id: String(order.order_number || order.order_id),
-          currency: 'INR',
-          value: analyticsMerchandiseValue,
-          ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-          shipping: Number(quote.shipping || 0),
-          items: toAnalyticsItems(items),
-        });
+        if (order.is_test !== true) {
+          trackPurchaseOnce({
+            transaction_id: String(order.order_number || order.order_id),
+            currency: 'INR',
+            value: analyticsMerchandiseValue,
+            ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
+            shipping: Number(quote.shipping || 0),
+            items: toAnalyticsItems(items),
+          });
+        }
         localStorage.removeItem('pinkbox_cart');
         sessionStorage.removeItem('pinkbox_checkout_form');
         sessionStorage.removeItem('pinkbox_payment_method');
@@ -344,14 +346,16 @@ export default function CartPage() {
         checkout.open();
       });
 
-      trackGa4Event('purchase', {
-        transaction_id: String(order.order_number || order.order_id),
-        currency: 'INR',
-        value: analyticsMerchandiseValue,
-        ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-        shipping: Number(quote.shipping || 0),
-        items: toAnalyticsItems(items),
-      });
+      if (order.is_test !== true) {
+        trackPurchaseOnce({
+          transaction_id: String(order.order_number || order.order_id),
+          currency: 'INR',
+          value: analyticsMerchandiseValue,
+          ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
+          shipping: Number(quote.shipping || 0),
+          items: toAnalyticsItems(items),
+        });
+      }
       localStorage.removeItem('pinkbox_cart');
       sessionStorage.removeItem('pinkbox_checkout_form');
       sessionStorage.removeItem('pinkbox_payment_method');
