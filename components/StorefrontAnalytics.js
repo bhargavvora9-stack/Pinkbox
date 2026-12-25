@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
+import { trackMetaPixelEvent } from '@/lib/analytics';
 
 // Use the canonical production hostname directly. A stale NEXT_PUBLIC_SITE_URL
 // value must not silently disable first-party tracking on the live domain.
@@ -142,6 +143,8 @@ export default function StorefrontAnalytics() {
           page_path: pathname,
         });
       }
+      // Meta Pixel does not automatically observe Next.js client-side route changes.
+      if (typeof window.fbq === 'function') trackMetaPixelEvent('PageView');
       previousPath.current = pathname;
     }
   }, [isAdmin, isProductionHost, ids?.ga4, pathname]);
@@ -222,7 +225,7 @@ export default function StorefrontAnalytics() {
       )}
       {ids.pixel && (
         <Script id="meta-pixel-init" strategy="afterInteractive">
-          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${ids.pixel}');fbq('track','PageView');`}
+          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${ids.pixel}');fbq('track','PageView');if(Array.isArray(window.__pinkboxMetaEventQueue)){window.__pinkboxMetaEventQueue.splice(0).forEach(function(event){if(event&&event.eventName){fbq('track',event.eventName,event.params||{});}});}`}
         </Script>
       )}
     </>
