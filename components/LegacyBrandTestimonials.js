@@ -74,9 +74,6 @@ export default function LegacyBrandTestimonials() {
         ))}
       </ul>
 
-      <p className="mt-5 text-center text-xs text-muted-foreground">
-        These testimonials were carried over from the previous 24care.in website. They are not marked as PinkBox verified purchases.
-      </p>
     </section>
   );
 }
