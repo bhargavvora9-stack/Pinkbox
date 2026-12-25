@@ -173,7 +173,30 @@ export default function StorefrontAnalytics() {
       )}
       {ids.pixel && (
         <Script id="meta-pixel-init" strategy="afterInteractive">
-          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${ids.pixel}');fbq('track','PageView');(function(){var pending=window.__pinkboxMetaEventQueue;if(Array.isArray(pending)){pending.forEach(function(item){if(item&&typeof item.event==='string')fbq('track',item.event,item.params||{});});window.__pinkboxMetaEventQueue=[];}})();`}
+          {`(function(w,d){
+            var pixelId='${ids.pixel}';
+            if(typeof w.fbq!=='function'){
+              !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(w,d,'script','https://connect.facebook.net/en_US/fbevents.js');
+            }
+            w.__pinkboxMetaPixelId=pixelId;
+            w.__pinkboxMetaPixelReady=false;
+            w.__pinkboxMetaPixelInitialized=w.__pinkboxMetaPixelInitialized||{};
+            if(!w.__pinkboxMetaPixelInitialized[pixelId]){
+              w.fbq('init',pixelId);
+              w.__pinkboxMetaPixelInitialized[pixelId]=true;
+              w.fbq('trackSingle',pixelId,'PageView');
+            }
+            w.__pinkboxMetaPixelReady=true;
+            var pending=w.__pinkboxMetaEventQueue;
+            if(Array.isArray(pending)){
+              pending.forEach(function(item){
+                if(item&&typeof item.event==='string'){
+                  w.fbq('trackSingle',pixelId,item.event,item.params||{});
+                }
+              });
+              w.__pinkboxMetaEventQueue=[];
+            }
+          })(window,document);`}
         </Script>
       )}
     </>
