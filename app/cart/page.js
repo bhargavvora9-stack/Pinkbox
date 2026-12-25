@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
+import { getOrCreatePinkboxIdentity, getPinkboxAttribution, toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const readCart = () => {
@@ -11,17 +11,7 @@ const readCart = () => {
     return Array.isArray(value) ? value : [];
   } catch { return []; }
 };
-const getSessionId = () => {
-  try {
-    const current = sessionStorage.getItem('pinkbox_session_id');
-    if (current) return current;
-    const id = typeof crypto?.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `pb-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    sessionStorage.setItem('pinkbox_session_id', id);
-    return id;
-  } catch { return undefined; }
-};
+const getSessionId = () => getOrCreatePinkboxIdentity()?.sessionId;
 
 const blankForm = { name: '', phone: '', email: '', address: '', city: '', district: '', state: '', pincode: '', note: '', coupon_code: '' };
 
@@ -173,6 +163,7 @@ export default function CartPage() {
         body: JSON.stringify({
           action: 'abandoned_cart',
           session_id: getSessionId(),
+          attribution: getPinkboxAttribution(),
           name: form.name,
           phone: form.phone,
           email: form.email,
@@ -255,7 +246,7 @@ export default function CartPage() {
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId() }),
+        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId(), attribution: getPinkboxAttribution() }),
       });
       const order = await orderRes.json();
       if (!orderRes.ok || !order?.order_id) throw Error(order?.error || 'Unable to place the order.');
