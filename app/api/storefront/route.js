@@ -124,7 +124,7 @@ export async function POST(request){
   const c=settings.company_id;
   const requestedPayment=String(b.payment_method||'COD').trim().toUpperCase();
   if(!['COD','ONLINE'].includes(requestedPayment))return Response.json({error:'Invalid payment method.'},{status:400});
-  if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is currently unavailable. Please choose Cash on Delivery.'},{status:400});
+  if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is currently unavailable. Please refresh checkout or contact PinkBox support.'},{status:400});
   if(b.action==='abandoned_cart'){
    if(!b.session_id)return Response.json({error:'session_id is required.'},{status:400});
    const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),attribution:cleanOrderAttribution(b.attribution)||{},status:'abandoned',recovered:false,recovered_order_id:null,last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
@@ -132,9 +132,11 @@ export async function POST(request){
    if(error)return Response.json({error:error.message},{status:500});
    return Response.json({data});
   }
-  if(!b.name||!b.phone||!b.address||!Array.isArray(b.items)||!b.items.length)return Response.json({error:'Name, phone, address and at least one product are required.'},{status:400});
-  const address={name:String(b.name).trim(),phone:String(b.phone).trim(),email:String(b.email||'').trim()||null,address:String(b.address).trim(),pincode:String(b.pincode||'').trim(),city:String(b.city||'').trim(),state:String(b.state||'').trim()};
+  if(!Array.isArray(b.items)||!b.items.length)return Response.json({error:'At least one product is required.'},{status:400});
+  const address={name:String(b.name||'').trim(),phone:String(b.phone||'').trim(),email:String(b.email||'').trim()||null,address:String(b.address||'').trim(),pincode:String(b.pincode||'').trim(),city:String(b.city||'').trim(),state:String(b.state||'').trim()};
+  if(address.name.length<2||address.address.length<5)return Response.json({error:'Enter your full name and delivery address.'},{status:400});
   if(!isValidIndianPhone(address.phone))return Response.json({error:'Enter a valid 10-digit Indian mobile number (or include +91).'},{status:400});
+  if(!/^[1-9][0-9]{5}$/.test(address.pincode))return Response.json({error:'Enter a valid 6-digit Indian PIN code.'},{status:400});
   const normalizedItems=b.items.map(x=>({product_id:x.product_id||x.id,variant_id:x.variant_id||null,quantity:Number(x.quantity||1),personalization:typeof x.personalization==='string'?x.personalization.trim().slice(0,60):null}));
   const requestedProductIds=[...new Set(normalizedItems.map(item=>item.product_id).filter(Boolean))];
   const {data:catalogProducts,error:catalogError}=await db.from('website_products').select('id,sku,is_active,price').eq('company_id',c).in('id',requestedProductIds);
