@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
+import { toAnalyticsItems, trackGa4Event, trackPurchaseEvent } from '@/lib/analytics';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const readCart = () => {
@@ -263,8 +263,7 @@ export default function CartPage() {
       const trackingUrl = `/orders/${order.order_id}${order.tracking_token ? `?token=${encodeURIComponent(order.tracking_token)}` : ''}`;
 
       if (payment !== 'ONLINE') {
-        trackGa4Event('purchase', {
-          transaction_id: String(order.order_number || order.order_id),
+        trackPurchaseEvent(order, {
           currency: 'INR',
           value: analyticsMerchandiseValue,
           ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
@@ -344,8 +343,7 @@ export default function CartPage() {
         checkout.open();
       });
 
-      trackGa4Event('purchase', {
-        transaction_id: String(order.order_number || order.order_id),
+      trackPurchaseEvent(order, {
         currency: 'INR',
         value: analyticsMerchandiseValue,
         ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
