@@ -3,6 +3,7 @@ import { runWebsiteAutomations } from '@/lib/website-automation';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { isContentLiveForAvailableCategory } from '@/lib/available-content';
 import { buildProductMetaDescription } from '@/lib/seo';
+import { isValidIndianPhone } from '@/lib/indian-phone';
 
 function cleanAttributionText(value, maxLength = 180) {
  return String(value || '').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,maxLength);
@@ -133,6 +134,7 @@ export async function POST(request){
   }
   if(!b.name||!b.phone||!b.address||!Array.isArray(b.items)||!b.items.length)return Response.json({error:'Name, phone, address and at least one product are required.'},{status:400});
   const address={name:String(b.name).trim(),phone:String(b.phone).trim(),email:String(b.email||'').trim()||null,address:String(b.address).trim(),pincode:String(b.pincode||'').trim(),city:String(b.city||'').trim(),state:String(b.state||'').trim()};
+  if(!isValidIndianPhone(address.phone))return Response.json({error:'Enter a valid 10-digit Indian mobile number (or include +91).'},{status:400});
   const normalizedItems=b.items.map(x=>({product_id:x.product_id||x.id,variant_id:x.variant_id||null,quantity:Number(x.quantity||1),personalization:typeof x.personalization==='string'?x.personalization.trim().slice(0,60):null}));
   const requestedProductIds=[...new Set(normalizedItems.map(item=>item.product_id).filter(Boolean))];
   const {data:catalogProducts,error:catalogError}=await db.from('website_products').select('id,sku,is_active,price').eq('company_id',c).in('id',requestedProductIds);
