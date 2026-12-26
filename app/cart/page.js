@@ -7,6 +7,7 @@ import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { getOrCreatePinkboxIdentity, getPinkboxAttribution, toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 import Image from 'next/image';
+import { isValidIndianPhone } from '@/lib/indian-phone';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const readCart = () => {
@@ -18,18 +19,6 @@ const readCart = () => {
 const getSessionId = () => getOrCreatePinkboxIdentity()?.sessionId;
 
 const blankForm = { name: '', phone: '', email: '', address: '', city: '', state: '', pincode: '', note: '', coupon_code: '' };
-
-function isValidIndianPhone(value) {
-  const digits = String(value || '').replace(/\D/g, '');
-  const mobile = digits.length === 10
-    ? digits
-    : digits.length === 11 && digits.startsWith('0')
-      ? digits.slice(1)
-      : digits.length === 12 && digits.startsWith('91')
-        ? digits.slice(2)
-        : '';
-  return /^[6-9][0-9]{9}$/.test(mobile);
-}
 
 export default function CartPage() {
   const router = useRouter();
