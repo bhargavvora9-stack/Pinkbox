@@ -126,18 +126,11 @@ function CouponStrip({ coupons = [], packetsSold = 437560 }) {
     <section className="border-y border-border bg-secondary/40">
       <div className="container mx-auto grid gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
         <div
-          aria-label="PinkBox total packets sold"
-          className="rounded-2xl border border-primary/30 bg-gradient-soft p-4 shadow-soft"
+          aria-label="PinkBox packets sold and customer trust"
+          className="rounded-2xl border border-primary/30 bg-background p-4"
         >
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-              <BadgeCheck className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-primary">Customer trust</p>
-              <p className="text-xs text-muted-foreground">Packets sold</p>
-            </div>
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Customer trust</p>
+          <p className="mt-1 text-xs text-muted-foreground">Packets sold</p>
           <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground">{packetsSoldLabel}+</p>
           <p className="mt-1 text-xs text-muted-foreground">A growing journey of customer trust</p>
         </div>

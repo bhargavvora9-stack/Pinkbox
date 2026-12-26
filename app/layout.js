@@ -1,6 +1,5 @@
 import './globals.css';
 import './responsive-layout.css';
-import './zip-design-system.css';
 import StorefrontAnalytics from '@/components/StorefrontAnalytics';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { getSiteUrl, limitMetaText } from '@/lib/seo';

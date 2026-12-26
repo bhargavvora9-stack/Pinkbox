@@ -1,11 +1,13 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase-admin';
 import ProductPurchasePanel from '@/components/ProductPurchasePanel';
 import BulkEnquiryForm from '@/components/BulkEnquiryForm';
 import ProductReviewForm from '@/components/ProductReviewForm';
-import CartLink from '@/components/CartLink';
+import ProductImageGallery from '@/components/ProductImageGallery';
+import ProductEducationCards from '@/components/ProductEducationCards';
+import ZipReferenceHeader from '@/components/ZipReferenceHeader';
+import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
 import { absoluteUrl, safeJsonLd } from '@/lib/seo';
 
@@ -44,15 +46,15 @@ function getShippingHighlight(product) {
 
 async function getProduct(slug) {
   const db = createAdminClient();
-  const { data: settings } = await db.from('website_settings').select('company_id,website_name,logo_url,whatsapp_number,free_shipping_threshold,default_shipping_charge,cod_enabled,online_payment_enabled').eq('slug', 'pinkbox').eq('status', 'active').maybeSingle();
+  const { data: settings } = await db.from('website_settings').select('company_id,website_name,logo_url,phone,whatsapp_number,email,address,instagram_url,facebook_url,youtube_url,announcement_text,free_shipping_threshold,default_shipping_charge,cod_enabled,online_payment_enabled').eq('slug', 'pinkbox').eq('status', 'active').maybeSingle();
   if (!settings) return null;
   const productFields = 'id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,track_inventory,allow_backorder,seo_title,seo_description,seo_keywords,is_active,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label,bulk_enquiry_only';
-  const { data: matchedProduct } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', slug).eq('is_active', true).gt('price', 0).maybeSingle();
-  let product = matchedProduct;
+  const { data: matchedProduct } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', slug).eq('is_active', true).maybeSingle();
+  let product = matchedProduct && (matchedProduct.bulk_enquiry_only === true || Number(matchedProduct.price || 0) > 0) ? matchedProduct : null;
   // If an old slug no longer exists, load its mapped destination so the page can issue a permanent redirect.
   if (!product && LEGACY_PRODUCT_SLUGS[slug]) {
-    const { data: replacement } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', LEGACY_PRODUCT_SLUGS[slug]).eq('is_active', true).gt('price', 0).maybeSingle();
-    product = replacement;
+    const { data: replacement } = await db.from('website_products').select(productFields).eq('company_id', settings.company_id).eq('slug', LEGACY_PRODUCT_SLUGS[slug]).eq('is_active', true).maybeSingle();
+    product = replacement && (replacement.bulk_enquiry_only === true || Number(replacement.price || 0) > 0) ? replacement : null;
   }
   if (!product) return null;
   const [{ data: images }, { data: variants }, { data: categoryMappings }] = await Promise.all([
@@ -66,8 +68,9 @@ async function getProduct(slug) {
     : { data: [] };
   const category_slugs = (categories || []).map((category) => category.slug);
   const orderedImages = [...(images || [])].sort((a, b) => (Number(b.is_primary) - Number(a.is_primary)) || (Number(a.sort_order || 0) - Number(b.sort_order || 0)));
+  const resolvedImages = orderedImages.length ? orderedImages : (product.sku ? [{ image_url: `/catalog-products/${String(product.sku).toLowerCase()}.webp`, alt_text: product.title, is_primary: true, sort_order: 0 }] : []);
   const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
-  return { ...product, category_slugs, website_name: settings.website_name, logo_url: settings.logo_url, whatsapp_number: settings.whatsapp_number, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: orderedImages, variants: variants || [], reviews: reviews || [] };
+  return { ...product, category_slugs, website_name: settings.website_name, logo_url: settings.logo_url, phone: settings.phone, whatsapp_number: settings.whatsapp_number, email: settings.email, address: settings.address, instagram_url: settings.instagram_url, facebook_url: settings.facebook_url, youtube_url: settings.youtube_url, announcement_text: settings.announcement_text, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: resolvedImages, variants: variants || [], reviews: reviews || [] };
 }
 
 export async function generateMetadata({ params }) {
@@ -165,90 +168,154 @@ export default async function ProductPage({ params }) {
           ...(String(p.brand || '').toLowerCase().includes('7 soft') ? [{ href: '/pages/7-soft-sanitary-pads', label: '7 Soft Sanitary Pads' }] : [])
         ]
       : [];
+
+  const averageRating = p.reviews.length
+    ? p.reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / p.reviews.length
+    : 0;
+
   return (
-    <main className="min-h-screen bg-white text-[#171717]">
+    <div className="min-h-screen bg-background">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(productSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(crumbs) }} />
-      <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link href="/" className="font-black tracking-tight">PinkBox</Link>
-          <div className="flex items-center gap-4 text-sm font-semibold">
-            <Link href="/account">Account</Link>
-            <CartLink className="text-gray-700" />
-            <Link href="/#products" className="text-[#d9295f]">Continue shopping →</Link>
-          </div>
-        </div>
-      </header>
-      <div className="mx-auto max-w-7xl px-5 py-6 text-xs text-gray-500">
-        <Link href="/" className="hover:text-[#d9295f]">Home</Link><span className="mx-2">/</span><span>{p.brand || 'PinkBox'}</span><span className="mx-2">/</span><span className="text-gray-700">{p.title}</span>
-      </div>
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 pb-16 md:grid-cols-[1.05fr_.95fr]">
-        <section>
-          <div className="mx-auto max-w-sm overflow-hidden rounded-[28px] bg-[#f7f4f5] p-6">
-            {p.images[0]?.image_url ? <div className="relative aspect-square w-full"><Image src={p.images[0].image_url} alt={p.images[0].alt_text || p.title} fill sizes="(max-width:640px) 90vw, 380px" style={{objectFit:'contain'}} priority /></div> : <div className="grid aspect-square place-items-center text-8xl font-black text-[#d9295f]/30">PB</div>}
-          </div>
-          {p.images.length > 1 && <div className="mx-auto mt-4 grid max-w-sm grid-cols-5 gap-3">{p.images.slice(0, 5).map((x, i) => <div key={i} className="relative aspect-square overflow-hidden rounded-2xl border bg-[#f7f4f5] p-1"><Image src={x.image_url} alt={x.alt_text || `${p.title} ${i + 1}`} fill sizes="76px" style={{objectFit:'contain'}} /></div>)}</div>}
-        </section>
-        <section className="flex flex-col justify-center">
-          <p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">{p.brand || p.sku || 'PinkBox'}</p>
-          <h1 className="mt-4 text-4xl font-black tracking-[-.04em] md:text-5xl">{p.title}</h1>
-          {p.short_description && <p className="mt-5 text-base leading-7 text-gray-600">{p.short_description}</p>}
-          <div className="mt-6">
+      <ZipReferenceHeader settings={p} />
+      <main className="container mx-auto px-4 py-12">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12">
+          <ProductImageGallery images={p.images || []} title={p.title} />
+
+          <section className="flex min-w-0 flex-col">
+            <h1 className="text-3xl font-bold text-foreground">{p.title}</h1>
+            {p.reviews.length > 0 && (
+              <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="flex items-center gap-0.5" aria-label={averageRating.toFixed(1) + ' out of 5 stars'}>
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <Star
+                      key={value}
+                      className={'h-4 w-4 ' + (value <= Math.round(averageRating)
+                        ? 'fill-primary text-primary'
+                        : 'text-muted-foreground/40')}
+                    />
+                  ))}
+                </span>
+                <span>{averageRating.toFixed(1)} / 5 · {p.reviews.length} {p.reviews.length === 1 ? 'customer review' : 'customer reviews'}</span>
+              </div>
+            )}
+            {p.short_description && (
+              <p className="mt-4 leading-7 text-muted-foreground">{p.short_description}</p>
+            )}
+
             {p.bulk_enquiry_only ? (
-              <section className="rounded-3xl border border-[#f1c7d5] bg-[#fff8fa] p-5 sm:p-6">
-                <span className="inline-flex rounded-full bg-[#fce7ef] px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-[#b42355]">Bulk Enquiry Only</span>
-                <h2 className="mt-3 text-2xl font-black">Bulk pricing on request</h2>
-                <p className="mt-2 text-sm leading-6 text-gray-600">This pack is available for wholesale / bulk requirements. Share your quantity and delivery city and PinkBox will contact you with a suitable quote.</p>
+              <section className="mt-6 rounded-2xl border border-primary/20 bg-card p-5">
+                <span className="inline-flex rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-primary">Bulk Enquiry Only</span>
+                <h2 className="mt-3 text-2xl font-bold text-foreground">Bulk pricing on request</h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">This pack is available for wholesale / bulk requirements. Share your quantity and delivery city and PinkBox will contact you with a suitable quote.</p>
                 <div className="mt-5"><BulkEnquiryForm product={{ title: p.title, sku: p.sku, url }} /></div>
               </section>
             ) : (
-              <ProductPurchasePanel product={{ ...p, images: p.images, image_url: p.images[0]?.image_url || null, variants: p.variants }} />
-            )}
-          </div>
-          <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold">
-            {!p.bulk_enquiry_only && Number(p.free_shipping_threshold || 0) > 0 && <span className="rounded-full bg-[#fff3f6] px-3 py-2 text-[#c36f83]">Free shipping above ₹{Number(p.free_shipping_threshold).toLocaleString('en-IN')}</span>}
-            {!p.bulk_enquiry_only && p.cod_enabled && <span className="rounded-full bg-[#f7f8ff] px-3 py-2 text-[#5b5d85]">COD available</span>}
-            {!p.bulk_enquiry_only && p.online_payment_enabled && <span className="rounded-full bg-[#f3fbf6] px-3 py-2 text-[#3e7a5a]">UPI / online payment</span>}
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">Quality checked</b><p className="mt-1 text-xs text-gray-500">Product information stays transparent.</p></div>
-            {!p.bulk_enquiry_only && <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">{getShippingHighlight(p)}</b><p className="mt-1 text-xs text-gray-500">Your final delivery charge is confirmed in the checkout summary.</p></div>}
-            <div className="rounded-2xl border bg-[#fff9fb] p-4"><b className="text-sm">Easy support</b><p className="mt-1 text-xs text-gray-500">Questions? Chat with PinkBox on WhatsApp.</p></div>
-          </div>
-          {waHref && <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-bold text-white">Ask a question on WhatsApp</a>}
-          {p.description && <details open className="mt-8 rounded-2xl border p-5"><summary className="cursor-pointer font-bold">Product details</summary><p className="mt-4 whitespace-pre-line leading-7 text-gray-600">{p.description}</p></details>}
-        </section>
-      </div>
-      {topicLinks.length > 0 && <section className="mx-auto max-w-7xl px-5 pb-12">
-        <div className="rounded-3xl border bg-[#fff9fb] p-6">
-          <p className="text-xs font-black uppercase tracking-[.25em] text-[#d9295f]">Related guides</p>
-          <h2 className="mt-2 text-2xl font-black">{isBabyDiaper ? 'Choose the right diaper size' : 'Choose the right sanitary pads'}</h2>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {topicLinks.map(link => <Link key={link.href} href={link.href} className="rounded-full border bg-white px-4 py-2 text-sm font-semibold hover:border-[#d9295f] hover:text-[#d9295f]">{link.label}</Link>)}
-            {isSanitaryProduct && <Link href="/blog" className="rounded-full border bg-white px-4 py-2 text-sm font-semibold hover:border-[#d9295f] hover:text-[#d9295f]">Sanitary Pad Guides & Journal</Link>}
-          </div>
-        </div>
-      </section>}
-      <div className="mx-auto max-w-3xl px-5 pb-20">
-        <section>
-          <h2 className="text-2xl font-black">Customer reviews <span className="text-base font-semibold text-gray-500">({p.reviews.length})</span></h2>
-          {p.reviews.length > 0 ? (
-            <div className="mt-6 space-y-4">{p.reviews.map(r => (
-              <div key={r.id} className="rounded-2xl border p-5">
-                <div className="flex gap-0.5 text-[#d9295f]">{Array.from({ length: 5 }).map((_, i) => <Star key={i} size={14} fill={i < r.rating ? "currentColor" : "none"} />)}</div>
-                {r.title && <b className="mt-2 block text-sm">{r.title}</b>}
-                <p className="mt-1 text-sm text-gray-600">{r.review_text}</p>
-                <p className="mt-2 text-xs font-semibold text-gray-400">{r.customer_name}</p>
+              <div className="mt-6">
+                <ProductPurchasePanel
+                  product={{
+                    ...p,
+                    images: p.images || [],
+                    image_url: p.images?.[0]?.image_url || null,
+                    variants: p.variants || [],
+                  }}
+                />
               </div>
-            ))}</div>
-          ) : (
-            <p className="mt-2 rounded-2xl border border-dashed p-5 text-sm text-gray-600">No approved reviews yet. Have used this product? Share your honest experience below.</p>
+            )}
+
+            <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold">
+              {!p.bulk_enquiry_only && Number(p.free_shipping_threshold || 0) > 0 && (
+                <span className="rounded-full bg-secondary px-3 py-2 text-secondary-foreground">Free shipping above ₹{Number(p.free_shipping_threshold).toLocaleString('en-IN')}</span>
+              )}
+              {!p.bulk_enquiry_only && p.cod_enabled && <span className="rounded-full bg-secondary px-3 py-2 text-secondary-foreground">COD available</span>}
+              {!p.bulk_enquiry_only && p.online_payment_enabled && <span className="rounded-full bg-secondary px-3 py-2 text-secondary-foreground">UPI / online payment</span>}
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-border bg-card p-4">
+                <b className="text-sm text-foreground">Product information</b>
+                <p className="mt-1 text-xs text-muted-foreground">Pack details and availability are shown on this page.</p>
+              </div>
+              {!p.bulk_enquiry_only && (
+                <div className="rounded-xl border border-border bg-card p-4">
+                  <b className="text-sm text-foreground">{getShippingHighlight(p)}</b>
+                  <p className="mt-1 text-xs text-muted-foreground">Your final delivery charge is confirmed in the checkout summary.</p>
+                </div>
+              )}
+            </div>
+
+            {waHref && (
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-bold text-white">
+                Ask a question on WhatsApp
+              </a>
+            )}
+            {p.description && (
+              <details open className="mt-8 rounded-xl border border-border bg-card p-5">
+                <summary className="cursor-pointer font-semibold text-foreground">Product details</summary>
+                <p className="mt-4 whitespace-pre-line leading-7 text-muted-foreground">{p.description}</p>
+              </details>
+            )}
+          </section>
+        </div>
+
+        <ProductEducationCards categorySlugs={p.category_slugs || []} product={p} />
+
+        {topicLinks.length > 0 && (
+          <section className="mt-12 rounded-2xl border border-border bg-card p-6">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Related guides</p>
+            <h2 className="mt-2 text-2xl font-bold text-foreground">{isBabyDiaper ? 'Choose the right diaper size' : 'Choose the right sanitary pads'}</h2>
+            <div className="mt-4 flex flex-wrap gap-3">
+              {topicLinks.map((link) => (
+                <Link key={link.href} href={link.href} className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">
+                  {link.label}
+                </Link>
+              ))}
+              {isSanitaryProduct && <Link href="/blog" className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Sanitary Pad Guides & Journal</Link>}
+            </div>
+          </section>
+        )}
+
+        <section className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground">PinkBox Product Reviews</h2>
+              {p.reviews.length > 0 ? (
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="flex gap-0.5" aria-label={averageRating.toFixed(1) + ' out of 5 stars'}>
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <Star key={value} className={'h-4 w-4 ' + (value <= Math.round(averageRating) ? 'fill-primary text-primary' : 'text-muted-foreground/40')} />
+                    ))}
+                  </div>
+                  <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {p.reviews.length} {p.reviews.length === 1 ? 'review' : 'reviews'}</span>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">No PinkBox reviews yet — be the first to share your experience.</p>
+              )}
+            </div>
+            <ProductReviewForm productId={p.id} />
+          </div>
+
+          {p.reviews.length > 0 && (
+            <ul className="mt-8 space-y-6">
+              {p.reviews.map((review) => (
+                <li key={review.id} className="rounded-xl border border-border bg-card p-6">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex gap-0.5" aria-label={review.rating + ' out of 5 stars'}>
+                      {[1, 2, 3, 4, 5].map((value) => (
+                        <Star key={value} className={'h-4 w-4 ' + (value <= Number(review.rating || 0) ? 'fill-primary text-primary' : 'text-muted-foreground/40')} />
+                      ))}
+                    </div>
+                    {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
+                  </div>
+                  <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
+                  <p className="mt-3 text-sm text-muted-foreground">— {review.customer_name}, {new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
-        <div className="mt-8">
-          <ProductReviewForm productId={p.id} />
-        </div>
-      </div>
-    </main>
+      </main>
+      <ZipReferenceFooter settings={p} />
+    </div>
   );
 }
