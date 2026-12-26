@@ -70,6 +70,8 @@ export async function POST(request){
  try{
   const {db,settings,onlinePaymentReady}=await getStore();
   if(!settings)return Response.json({error:'PinkBox store is not configured.'},{status:404});
+  const requestHost=new URL(request.url).hostname.toLowerCase();
+  const isTestOrderRequest=process.env.VERCEL_ENV==='preview'||requestHost!=='mypinkbox.vercel.app';
   const b=await request.json().catch(()=>null);if(!b)return Response.json({error:'Invalid JSON.'},{status:400});
   const c=settings.company_id;
   const requestedPayment=String(b.payment_method||'COD').trim().toUpperCase();
@@ -89,14 +91,22 @@ export async function POST(request){
   if(error)return Response.json({error:error.message.replace(/^.*ERROR:\s*/,'')},{status:400});
   if(data?.order_id&&b.session_id)await db.from('website_abandoned_carts').update({status:'recovered',recovered_order_id:data.order_id,updated_at:new Date().toISOString()}).eq('company_id',c).eq('session_id',String(b.session_id));
   if(data?.order_id){
+   if(isTestOrderRequest){
+    const {error:testFlagError}=await db.from('website_orders')
+     .update({is_test:true,updated_at:new Date().toISOString()})
+     .eq('company_id',c).eq('id',data.order_id);
+    if(testFlagError)console.error('Unable to mark preview/local order as test:',testFlagError.message);
+   }
    const {data:createdOrder,error:createdOrderError}=await db.from('website_orders')
-    .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status')
+    .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status,is_test')
     .eq('company_id',c).eq('id',data.order_id).maybeSingle();
    if(createdOrderError){
     console.error('Created order lookup failed:',createdOrderError.message);
    }else{
     data.tracking_token=createdOrder?.tracking_token||null;
    }
+   // Return the persisted flag so the browser never reports test orders as purchases.
+   data.is_test=isTestOrderRequest||createdOrder?.is_test===true;
    try{
     await runWebsiteAutomations({companyId:c,trigger:'order_created',order:createdOrder||{id:data.order_id,order_status:'pending',customer_email:address.email,customer_phone:address.phone,order_number:data.order_number}});
    }catch(e){console.error('Order-created automation failed:',e)}
