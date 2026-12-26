@@ -233,6 +233,9 @@ export default function CartPage() {
       if (!form.name.trim() || !form.phone.trim() || !form.address.trim()) {
         throw Error('Name, phone and address are required.');
       }
+      if (!/^[1-9][0-9]{5}$/.test(String(form.pincode || '').trim())) {
+        throw Error('Enter a valid 6-digit PIN code.');
+      }
       if (form.coupon_code && quote.coupon && !quote.coupon.valid) {
         throw Error(quote.coupon.message || 'Please remove or correct the coupon code.');
       }
@@ -439,9 +442,23 @@ export default function CartPage() {
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {['name', 'phone', 'email', 'pincode', 'city', 'state'].map((name) => (
-                  <input key={name} name={name} required={['name', 'phone'].includes(name)} value={form[name]} onChange={onField} placeholder={name[0].toUpperCase() + name.slice(1)} type={name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text'} className="rounded-xl border border-border bg-background p-3" />
+                  <input
+                    key={name}
+                    name={name}
+                    required={['name', 'phone', 'pincode'].includes(name)}
+                    value={form[name]}
+                    onChange={onField}
+                    placeholder={name[0].toUpperCase() + name.slice(1)}
+                    type={name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text'}
+                    autoComplete={{ name: 'name', phone: 'tel', email: 'email', pincode: 'postal-code', city: 'address-level2', state: 'address-level1' }[name]}
+                    inputMode={name === 'phone' ? 'tel' : name === 'pincode' ? 'numeric' : undefined}
+                    maxLength={name === 'pincode' ? 6 : name === 'phone' ? 15 : undefined}
+                    pattern={name === 'pincode' ? '[1-9][0-9]{5}' : undefined}
+                    title={name === 'pincode' ? 'Enter a valid 6-digit PIN code.' : undefined}
+                    className="rounded-xl border border-border bg-background p-3"
+                  />
                 ))}
-                <textarea name="address" required value={form.address} onChange={onField} placeholder="Full delivery address" rows="3" className="sm:col-span-2 rounded-xl border border-border bg-background p-3" />
+                <textarea name="address" required value={form.address} onChange={onField} placeholder="Full delivery address" autoComplete="street-address" rows="3" className="sm:col-span-2 rounded-xl border border-border bg-background p-3" />
                 <textarea name="note" value={form.note} onChange={onField} placeholder="Order note (optional)" rows="2" className="sm:col-span-2 rounded-xl border border-border bg-background p-3" />
                 <div className="sm:col-span-2">
                   <input name="coupon_code" value={form.coupon_code} onChange={(e) => setForm({ ...form, coupon_code: e.target.value.toUpperCase() })} placeholder="Coupon code (optional)" className="w-full rounded-xl border border-dashed border-primary bg-secondary p-3 font-semibold tracking-wide" />
