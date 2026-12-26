@@ -196,18 +196,31 @@ export default function CartPage() {
   async function loadRazorpay() {
     if (window.Razorpay) return true;
     await new Promise((resolve, reject) => {
+      let settled = false;
+      const timeout = window.setTimeout(() => {
+        finish(new Error('Secure online payment took too long to load.'));
+      }, 10000);
+      const finish = (error) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        if (error) reject(error);
+        else if (window.Razorpay) resolve();
+        else reject(new Error('Secure online payment could not be initialized.'));
+      };
       const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
       if (existing) {
-        existing.addEventListener('load', resolve, { once: true });
-        existing.addEventListener('error', reject, { once: true });
+        existing.addEventListener('load', () => finish(), { once: true });
+        existing.addEventListener('error', () => finish(new Error('Secure online payment could not be loaded.')), { once: true });
+        if (window.Razorpay) finish();
         return;
       }
-      const s = document.createElement('script');
-      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      s.async = true;
-      s.onload = resolve;
-      s.onerror = reject;
-      document.body.appendChild(s);
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.onload = () => finish();
+      script.onerror = () => finish(new Error('Secure online payment could not be loaded.'));
+      document.body.appendChild(script);
     });
     return Boolean(window.Razorpay);
   }
@@ -243,12 +256,17 @@ export default function CartPage() {
       if (form.coupon_code && quote.coupon && !quote.coupon.valid) {
         throw Error(quote.coupon.message || 'Please remove or correct the coupon code.');
       }
-      if (!['COD', 'ONLINE'].includes(payment)) throw Error('Please select a payment method.');
+      const selectedPayment = payment === 'COD' && !codAllowed && onlineEnabled
+        ? 'ONLINE'
+        : payment;
+      if (!['COD', 'ONLINE'].includes(selectedPayment)) throw Error('Please select a payment method.');
+      if (selectedPayment === 'COD' && !codAllowed) throw Error('Cash on Delivery is not available for these items.');
+      if (selectedPayment === 'ONLINE' && !onlineEnabled) throw Error('Online payment is currently unavailable. Please refresh checkout.');
 
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId(), attribution: getPinkboxAttribution() }),
+        body: JSON.stringify({ ...form, payment_method: selectedPayment, items, session_id: getSessionId(), attribution: getPinkboxAttribution() }),
       });
       const order = await orderRes.json();
       if (!orderRes.ok || !order?.order_id) throw Error(order?.error || 'Unable to place the order.');
@@ -267,7 +285,7 @@ export default function CartPage() {
         ? `/order-confirmed?id=${encodeURIComponent(order.order_id)}&token=${encodeURIComponent(order.tracking_token)}`
         : `/orders/${order.order_id}`;
 
-      if (payment !== 'ONLINE') {
+      if (selectedPayment !== 'ONLINE') {
         trackGa4Event('purchase', {
           transaction_id: String(order.order_number || order.order_id),
           currency: 'INR',
@@ -288,8 +306,16 @@ export default function CartPage() {
       try {
         if (!(await loadRazorpay())) throw Error('Online payment could not be loaded.');
       } catch (loadError) {
-        await cancelOnlineOrder(order.order_id, order.tracking_token);
-        throw Error(`${loadError.message} Please choose Cash on Delivery.`);
+        let cancellation;
+        try {
+          cancellation = await cancelOnlineOrder(order.order_id, order.tracking_token);
+        } catch {
+          throw Error(`${loadError.message} Payment status could not be confirmed. Please check your order status before retrying.`);
+        }
+        if (!cancellation?.cancelled) {
+          throw Error(`${loadError.message} The unpaid order could not be confirmed as cancelled. Please check your order status before retrying.`);
+        }
+        throw Error(`${loadError.message} The unpaid order was cancelled. Please refresh checkout and try online payment again.`);
       }
 
       let pd = null;
