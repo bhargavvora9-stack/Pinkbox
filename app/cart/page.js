@@ -20,7 +20,7 @@ const getSessionId = () => getOrCreatePinkboxIdentity()?.sessionId;
 const blankForm = { name: '', phone: '', email: '', address: '', city: '', state: '', pincode: '', note: '', coupon_code: '' };
 
 function isValidIndianPhone(value) {
-  const digits = String(value || '').replace(/\\D/g, '');
+  const digits = String(value || '').replace(/\D/g, '');
   const mobile = digits.length === 10
     ? digits
     : digits.length === 11 && digits.startsWith('0')
