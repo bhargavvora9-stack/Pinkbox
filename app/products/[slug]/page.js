@@ -56,6 +56,31 @@ const getProduct = cache(async function getProduct(slug) {
   }
   if (!product) return null;
 
+  // Show only payment methods that the live checkout can actually accept.
+  // Never expose provider credentials to the client component.
+  const { data: razorpayMethod } = await db
+    .from('website_payment_methods')
+    .select('config')
+    .eq('company_id', settings.company_id)
+    .eq('provider', 'razorpay')
+    .eq('is_active', true)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const razorpayConfig = razorpayMethod?.config || {};
+  const databaseCredentialsReady = Boolean(
+    (razorpayConfig.key_id && razorpayConfig.key_secret) ||
+    (razorpayConfig.razorpay_key_id && razorpayConfig.razorpay_key_secret)
+  );
+  const environmentCredentialsReady = Boolean(
+    process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+  );
+  const onlinePaymentReady = Boolean(
+    settings.online_payment_enabled &&
+    process.env.VERCEL_ENV === 'production' &&
+    (databaseCredentialsReady || environmentCredentialsReady)
+  );
+
   const [{ data: images }, { data: variants }, { data: reviews }, { data: productCategoryMappings }] = await Promise.all([
     db.from('website_product_images')
       .select('image_url,alt_text,is_primary,sort_order')
@@ -116,8 +141,8 @@ const getProduct = cache(async function getProduct(slug) {
     whatsapp_number: settings.whatsapp_number,
     free_shipping_threshold: settings.free_shipping_threshold,
     default_shipping_charge: settings.default_shipping_charge,
-    cod_enabled: settings.cod_enabled,
-    online_payment_enabled: settings.online_payment_enabled,
+    cod_enabled: product.cod_override === true || (product.cod_override !== false && settings.cod_enabled === true),
+    online_payment_enabled: onlinePaymentReady && product.online_payment_override !== false,
     images: resolvedImages,
     variants: variants || [],
     reviews: reviews || [],
