@@ -88,7 +88,7 @@ export async function POST(request) {
       }
 
       const { keyId, keySecret } = await getRazorpayCreds(db, c);
-      if (!keyId || !keySecret) return Response.json({ error: 'Online payment is not configured yet. Please choose Cash on Delivery.' }, { status: 503 });
+      if (!keyId || !keySecret) return Response.json({ error: 'Online payment is temporarily unavailable. Please refresh checkout or contact PinkBox support.' }, { status: 503 });
 
       if (order.razorpay_order_id) {
         return Response.json({
