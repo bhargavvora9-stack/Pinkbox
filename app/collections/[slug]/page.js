@@ -14,7 +14,7 @@ async function getCollection(slug) {
   const db = createAdminClient();
   const { data: settings } = await db
     .from('website_settings')
-    .select('company_id,website_name,logo_url,phone,whatsapp_number,email,address,instagram_url,facebook_url,youtube_url,announcement_text')
+    .select('company_id,website_name,logo_url,phone,whatsapp_number,email,address,instagram_url,facebook_url,youtube_url,announcement_text,free_shipping_threshold,default_shipping_charge,cod_enabled,online_payment_enabled')
     .eq('slug', 'pinkbox')
     .eq('status', 'active')
     .maybeSingle();
@@ -67,6 +67,8 @@ async function getCollection(slug) {
     orderCounts || {},
     sellableProductIds,
   );
+
+  if (!visibleProducts.length) return { settings, category, products: [] };
 
   const visibleIds = visibleProducts.map((product) => product.id);
   const [imagesResult, reviewsResult] = await Promise.all([
