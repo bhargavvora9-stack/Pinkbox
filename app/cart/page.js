@@ -19,6 +19,18 @@ const getSessionId = () => getOrCreatePinkboxIdentity()?.sessionId;
 
 const blankForm = { name: '', phone: '', email: '', address: '', city: '', state: '', pincode: '', note: '', coupon_code: '' };
 
+function isValidIndianPhone(value) {
+  const digits = String(value || '').replace(/\\D/g, '');
+  const mobile = digits.length === 10
+    ? digits
+    : digits.length === 11 && digits.startsWith('0')
+      ? digits.slice(1)
+      : digits.length === 12 && digits.startsWith('91')
+        ? digits.slice(2)
+        : '';
+  return /^[6-9][0-9]{9}$/.test(mobile);
+}
+
 export default function CartPage() {
   const router = useRouter();
   const [items, setItems] = useState([]);
@@ -232,6 +244,9 @@ export default function CartPage() {
       if (!items.length) throw Error('Your cart is empty.');
       if (!form.name.trim() || !form.phone.trim() || !form.address.trim()) {
         throw Error('Name, phone and address are required.');
+      }
+      if (!isValidIndianPhone(form.phone)) {
+        throw Error('Enter a valid 10-digit Indian mobile number (or include +91).');
       }
       if (!/^[1-9][0-9]{5}$/.test(String(form.pincode || '').trim())) {
         throw Error('Enter a valid 6-digit PIN code.');
@@ -452,9 +467,9 @@ export default function CartPage() {
                     type={name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text'}
                     autoComplete={{ name: 'name', phone: 'tel', email: 'email', pincode: 'postal-code', city: 'address-level2', state: 'address-level1' }[name]}
                     inputMode={name === 'phone' ? 'tel' : name === 'pincode' ? 'numeric' : undefined}
-                    maxLength={name === 'pincode' ? 6 : name === 'phone' ? 15 : undefined}
+                    maxLength={name === 'pincode' ? 6 : name === 'phone' ? 16 : undefined}
                     pattern={name === 'pincode' ? '[1-9][0-9]{5}' : undefined}
-                    title={name === 'pincode' ? 'Enter a valid 6-digit PIN code.' : undefined}
+                    title={name === 'pincode' ? 'Enter a valid 6-digit PIN code.' : name === 'phone' ? 'Enter a valid 10-digit Indian mobile number, optionally with +91.' : undefined}
                     className="rounded-xl border border-border bg-background p-3"
                   />
                 ))}
