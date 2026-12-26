@@ -105,7 +105,13 @@ export default function ProductPurchasePanel({ product, description = '' }) {
       const response = await fetch('/api/storefront/shipping', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pincode: code, subtotal: effectivePrice * quantity, items: [{ product_id: product.id, variant_id: selectedVariant?.id || null, quantity }] }),
+        body: JSON.stringify({
+          pincode: code,
+          subtotal: effectivePrice * quantity,
+          // Delivery quotes must not fail just because COD is disabled for the store.
+          payment_method: 'ONLINE',
+          items: [{ product_id: product.id, variant_id: selectedVariant?.id || null, quantity }],
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not calculate delivery charges.');
