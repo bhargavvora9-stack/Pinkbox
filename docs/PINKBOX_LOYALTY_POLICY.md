@@ -2,16 +2,17 @@
 
 ## Approved earning and redemption policy
 
-- Earn **4 points for each complete ₹100** of eligible merchandise value.
+- Earn **4 points per ₹100** of eligible merchandise value.
 - 1 loyalty point = ₹0.25 (25 paise).
 - 100 points = ₹25.
 - 200 points = ₹50.
 - 400 points = ₹100.
 - Maximum redemption = 20% of the eligible order value.
 - Earning and redemption use whole points only. All money calculations use integer paise.
+- Earning is proportional: calculate `eligibleSubtotalPaise × 4 ÷ 10,000`, then round down to a whole point. Example: ₹99.99 earns 3 points; ₹299.99 earns 11 points.
 - Example: ₹2,500 eligible merchandise value earns 100 points (₹25 redemption value).
 
-The eligible earning/redemption base is the merchandise subtotal after coupon and other product discounts. Shipping charges and COD fees are excluded. The earning calculation rounds down to complete ₹100 blocks; any remainder carries no partial points.
+The eligible earning/redemption base is the merchandise subtotal after coupon and other product discounts. Shipping charges and COD fees are excluded. Fractional point remainders are discarded.
 
 ## Safety and eligibility rules
 
@@ -32,6 +33,6 @@ The eligible earning/redemption base is the merchandise subtotal after coupon an
 ## Current code scope
 
 `lib/loyalty-policy.mjs` contains the pure paise-based earning and redemption calculators.
-`tests/loyalty-policy.test.mjs` covers earning eligibility, COD payment confirmation, test/cancelled orders, rate rounding, the 20% redemption cap, balance limits, and invalid inputs.
+`tests/loyalty-policy.test.mjs` covers earning eligibility, COD payment confirmation, test/cancelled orders, proportional rate rounding, the 20% redemption cap, balance limits, and invalid inputs.
 
 These helpers are policy foundations only. They are not wired to checkout or order automation, do not create balances or ledger rows, and do not activate loyalty on Production. Do not set a loyalty enable flag until the launch blockers above are resolved.
