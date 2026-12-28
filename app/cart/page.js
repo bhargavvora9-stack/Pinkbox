@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
-import { getOrCreatePinkboxIdentity, getPinkboxAttribution, toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
+import { getOrCreatePinkboxIdentity, getPinkboxAttribution, toAnalyticsItems, trackGa4Event, trackPurchaseEvent } from '@/lib/analytics';
 import Image from 'next/image';
 import { isValidIndianPhone } from '@/lib/indian-phone';
 
@@ -286,8 +286,7 @@ export default function CartPage() {
         : `/orders/${order.order_id}`;
 
       if (selectedPayment !== 'ONLINE') {
-        trackGa4Event('purchase', {
-          transaction_id: String(order.order_number || order.order_id),
+        trackPurchaseEvent(order, {
           currency: 'INR',
           value: orderMerchandiseValue,
           ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
@@ -392,8 +391,7 @@ export default function CartPage() {
         checkout.open();
       });
 
-      trackGa4Event('purchase', {
-        transaction_id: String(order.order_number || order.order_id),
+      trackPurchaseEvent(order, {
         currency: 'INR',
         value: orderMerchandiseValue,
         ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
