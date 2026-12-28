@@ -9,7 +9,7 @@ import ProductEducationCards from '@/components/ProductEducationCards';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
-import { absoluteUrl, safeJsonLd } from '@/lib/seo';
+import { absoluteUrl, limitMetaText, safeJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -78,10 +78,13 @@ export async function generateMetadata({ params }) {
   const p = await getProduct(slug);
   if (!p) return { title: 'Product | PinkBox' };
   const url = absoluteUrl(`/products/${encodeURIComponent(p.slug)}`);
-  const title = p.seo_title || `${p.title} | ${p.website_name || 'PinkBox'}`;
-  const description = p.bulk_enquiry_only
-    ? `Wholesale enquiries for ${p.title} at ${p.website_name || 'PinkBox'}. Share your required quantity and delivery city to receive a bulk quote.`
-    : getProductSeoDescription(p);
+  const title = limitMetaText(p.seo_title || (p.title + ' | ' + (p.website_name || 'PinkBox')), 60);
+  const description = limitMetaText(
+    p.bulk_enquiry_only
+      ? 'Wholesale enquiries for ' + p.title + ' at ' + (p.website_name || 'PinkBox') + '. Share your required quantity and delivery city to receive a bulk quote.'
+      : getProductSeoDescription(p),
+    160,
+  );
   const images = p.images.filter(x => x.image_url).map(x => x.image_url);
   return {
     title,
