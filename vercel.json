@@ -7,5 +7,10 @@
       "path": "/api/cron/abandoned-carts",
       "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  }
 }
