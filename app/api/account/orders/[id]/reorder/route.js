@@ -86,7 +86,7 @@ export async function POST(_request, { params }) {
     if (!orderItems?.length) return response({ error: 'No reorderable items were found in this order.' }, 409);
 
     const productIds = [...new Set(orderItems.map((item) => item.product_id).filter(Boolean))];
-    const variantIds = [...new Set(orderItems.map((item) => item.variant_id).filter(Boolean))];
+    if (!productIds.length) return response({ error: 'No online product items were found in this order.' }, 409);
     const [productsResult, variantsResult, imagesResult] = await Promise.all([
       db.from('website_products')
         .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,low_stock_threshold,track_inventory,allow_backorder,is_active,bulk_enquiry_only,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label')
