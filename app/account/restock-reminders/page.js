@@ -151,7 +151,7 @@ export default function RestockRemindersPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {reminder.status === 'paused' && reminder.product_slug && (
+                    {remindersEnabled && reminder.status === 'paused' && reminder.product_slug && (
                       <button
                         type="button"
                         disabled={busyId === reminder.product_id}
