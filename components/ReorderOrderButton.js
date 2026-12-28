@@ -26,7 +26,7 @@ export default function ReorderOrderButton({ orderId }) {
     setCartReady(false);
     try {
       const response = await fetch('/api/account/orders/' + encodeURIComponent(orderId) + '/reorder', {
-        method: 'POST',
+        method: 'GET',
         cache: 'no-store',
       });
       const result = await response.json().catch(() => ({}));
