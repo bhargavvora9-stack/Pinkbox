@@ -61,6 +61,8 @@ export async function GET() {
         .ilike('customer_email', escapeLikePattern(user.email))
         .eq('order_status', 'delivered')
         .eq('is_test', false)
+        .in('payment_method', ['COD', 'ONLINE'])
+        .or('payment_method.eq.COD,payment_status.eq.paid')
         .order('created_at', { ascending: false })
         .limit(100),
     ]);
@@ -202,6 +204,8 @@ export async function POST(request) {
       .ilike('customer_email', escapeLikePattern(user.email))
       .eq('order_status', 'delivered')
       .eq('is_test', false)
+      .in('payment_method', ['COD', 'ONLINE'])
+      .or('payment_method.eq.COD,payment_status.eq.paid')
       .limit(100);
 
     if (ordersError) {
