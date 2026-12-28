@@ -1,0 +1,58 @@
+name: PinkBox approved design lock
+
+on:
+  pull_request:
+    branches: [seo-content-metadata-hardening-20261228]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+  push:
+    branches: [seo-content-metadata-hardening-20261228]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  design-lock:
+    name: design-lock
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject unapproved design changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DESIGN_APPROVED: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-approved') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            changed_files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          else
+            changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          fi
+
+          protected_pattern='^(app/admin/|app/globals\.css$|app/layout\.js$|app/page\.js$|app/pinkbox-home\.css$|app/website/|app/products/|app/collections/|app/shop/|app/account/|components/WebsiteAdminNav\.js$|components/PinkBoxHome\.js$|components/PinkBoxShopListing\.js$|components/ZipReference[^/]*\.js$|components/Product[^/]*\.js$|components/ProductsCatalogClient\.js$|components/Storefront[^/]*\.js$|tailwind\.config\.[^/]+$|postcss\.config\.[^/]+$|package\.json$|package-lock\.json$|next\.config\.[^/]+$)'
+
+          violations="$(printf '%s\n' "$changed_files" | grep -E "$protected_pattern" || true)"
+
+          if [[ -z "$violations" ]]; then
+            echo "No approved-design files changed."
+            exit 0
+          fi
+
+          echo "Protected design files changed:"
+          printf '%s\n' "$violations"
+
+          if [[ "$DESIGN_APPROVED" == "true" ]]; then
+            echo "The design-approved label is present; owner review is still required by CODEOWNERS and branch protection."
+            exit 0
+          fi
+
+          echo "::error::Design Lock blocked this change. Do not change protected PinkBox design files without an explicit design-approved PR label and required Code Owner review."
+          exit 1
