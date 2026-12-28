@@ -157,13 +157,15 @@ export async function POST(request){
   }
   if(data?.order_id){
    const {data:createdOrder,error:createdOrderError}=await db.from('website_orders')
-    .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status')
+    .select('id,tracking_token,order_number,customer_name,customer_phone,customer_email,order_status,is_test')
     .eq('company_id',c).eq('id',data.order_id).maybeSingle();
    if(createdOrderError){
     console.error('Created order lookup failed:',createdOrderError.message);
    }else{
     data.tracking_token=createdOrder?.tracking_token||null;
    }
+   // Only an explicit database is_test=false value can trigger analytics purchases.
+   data.is_test=Boolean(createdOrderError || !createdOrder || createdOrder.is_test !== false);
    try{
     await runWebsiteAutomations({companyId:c,trigger:'order_created',order:createdOrder||{id:data.order_id,order_status:'pending',customer_email:address.email,customer_phone:address.phone,order_number:data.order_number}});
    }catch(e){console.error('Order-created automation failed:',e)}
