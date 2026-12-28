@@ -32,7 +32,7 @@ function response(body, status = 200) {
   });
 }
 
-export async function POST(_request, { params }) {
+export async function GET(_request, { params }) {
   try {
     const { id } = await params;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id || ''))) {
