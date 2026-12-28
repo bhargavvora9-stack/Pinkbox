@@ -29,6 +29,7 @@ export default function RestockRemindersPage() {
   const [quantities, setQuantities] = useState({});
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [remindersEnabled, setRemindersEnabled] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -37,6 +38,7 @@ export default function RestockRemindersPage() {
     if (!response.ok) throw new Error(data.error || 'Unable to load your reminders.');
     setReminders(data.reminders || []);
     setProducts(data.eligible_products || []);
+    setRemindersEnabled(data.reminders_enabled === true);
   }, []);
 
   useEffect(() => {
@@ -126,6 +128,7 @@ export default function RestockRemindersPage() {
             This is a reminder only: no order is placed and no payment is charged automatically.
           </p>
           {user?.email && <p className="mt-2 text-xs text-gray-500">Reminders are managed for {user.email}.</p>}
+          {!remindersEnabled && <p className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Restock reminder emails are not activated yet. Your existing reminders are not being sent and new reminders cannot be saved until PinkBox enables this feature.</p>}
           {message && <p className="mt-5 flex items-center gap-2 rounded-xl bg-green-50 p-3 text-sm font-medium text-green-800"><CheckCircle2 size={17} />{message}</p>}
           {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         </div>
@@ -174,7 +177,7 @@ export default function RestockRemindersPage() {
           )}
         </section>
 
-        <section className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+        {remindersEnabled && <section className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
           <h2 className="text-xl font-black text-gray-900">Set a new reminder</h2>
           <p className="mt-1 text-sm text-gray-500">Only active products from your delivered PinkBox orders are eligible.</p>
           {!products.length ? (
@@ -227,7 +230,7 @@ export default function RestockRemindersPage() {
               ))}
             </div>
           )}
-        </section>
+        </section>}
       </div>
     </main>
   );
