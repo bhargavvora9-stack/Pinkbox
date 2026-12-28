@@ -215,9 +215,12 @@ export async function generateMetadata() {
   const storedTitle = String(s?.meta_title || '').trim();
   const storedDescription = String(s?.meta_description || '').trim();
   const mentionsRemovedCategory = /\b(bags?|tote|handbags?|office bags?)\b/i;
-  const title = !storedTitle || storedTitle === legacyTitle || mentionsRemovedCategory.test(storedTitle)
-    ? 'Sanitary Pads & Baby Diapers Online in India | PinkBox'
-    : storedTitle;
+  const title = limitMetaText(
+    !storedTitle || storedTitle === legacyTitle || mentionsRemovedCategory.test(storedTitle)
+      ? 'Sanitary Pads & Baby Diapers Online in India | PinkBox'
+      : storedTitle,
+    60,
+  );
   const description = limitMetaText(
     !storedDescription || storedDescription === legacyDescription || mentionsRemovedCategory.test(storedDescription)
       ? 'Shop sanitary pads and 7 Soft baby diapers online at PinkBox. Compare pack sizes, current prices and availability, with delivery across India.'
