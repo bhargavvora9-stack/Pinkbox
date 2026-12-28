@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { absoluteUrl, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
+import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
@@ -136,20 +136,31 @@ export async function generateMetadata({ params }) {
   const collection = await getCollection(slug);
   if (!collection) return { title: 'Collection | PinkBox' };
   const isSanitary = collection.category.slug === 'sanitary-pads';
-  const title = collection.category.seo_title || (
-    isSanitary ? 'Sanitary Pads & Sanitary Napkins | PinkBox' : `${collection.category.name} | PinkBox`
+  const isBabyDiapers = collection.category.slug === 'baby-diapers';
+  const savedTitle = String(collection.category.seo_title || '').trim();
+  const savedDescription = String(collection.category.seo_description || collection.category.description || '').trim();
+  const title = isBabyDiapers && (!savedTitle || savedTitle === 'Baby Diapers Online in India | PinkBox')
+    ? '7 Soft Baby Diapers Online in India | PinkBox'
+    : savedTitle || (isSanitary ? 'Sanitary Pads & Sanitary Napkins | PinkBox' : collection.category.name + ' | PinkBox');
+  const description = limitMetaText(
+    isBabyDiapers && (!savedDescription || savedDescription === 'Shop baby diapers online at PinkBox. Compare 7 Soft diaper sizes and pack quantities, check current prices and order for delivery across India.')
+      ? 'Shop 7 Soft baby diaper pants online at PinkBox. Compare S, M, L and XL sizes and Jumbo, Maha Jumbo and Premium packs. Check current prices and India delivery.'
+      : savedDescription || (isSanitary
+        ? 'Shop sanitary pads and sanitary napkins online at PinkBox. Explore 320mm, heavy-flow, cottony-surface and anti-bacterial sanitary pad options.'
+        : 'Shop ' + collection.category.name + ' products at PinkBox. Explore product options, sizes, prices and everyday essentials.'),
+    160,
   );
-  const description = collection.category.seo_description || collection.category.description || (
-    isSanitary
-      ? 'Shop sanitary pads and sanitary napkins online at PinkBox. Explore 320mm, heavy-flow, cottony-surface and anti-bacterial sanitary pad options.'
-      : `Shop ${collection.category.name} products at PinkBox. Explore product options, sizes, prices and everyday essentials.`
-  );
+  const keywords = String(collection.category.seo_keywords || '').split(',').map((keyword) => keyword.trim()).filter(Boolean);
+  const canonical = '/collections/' + encodeURIComponent(collection.category.slug);
+  const shareImages = collection.category.image_url ? [collection.category.image_url] : undefined;
+  const metaTitle = limitMetaText(title, 60);
   return {
-    title,
+    title: metaTitle,
     description,
-    alternates: { canonical: `/collections/${encodeURIComponent(collection.category.slug)}` },
-    openGraph: { title, description, url: `/collections/${encodeURIComponent(collection.category.slug)}`, type: 'website' },
-    twitter: { card: 'summary_large_image', title, description },
+    keywords: keywords.length ? keywords : undefined,
+    alternates: { canonical },
+    openGraph: { title: metaTitle, description, url: canonical, type: 'website', images: shareImages },
+    twitter: { card: 'summary_large_image', title: metaTitle, description, images: shareImages },
   };
 }
 
