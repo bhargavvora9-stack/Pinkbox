@@ -1,0 +1,27 @@
+# Approved PinkBox design is owner-controlled.
+/app/globals.css @bhargavvora9-stack
+/app/admin/ @bhargavvora9-stack
+/app/layout.js @bhargavvora9-stack
+/app/page.js @bhargavvora9-stack
+/app/pinkbox-home.css @bhargavvora9-stack
+/app/website/ @bhargavvora9-stack
+/app/products/ @bhargavvora9-stack
+/app/collections/ @bhargavvora9-stack
+/app/shop/ @bhargavvora9-stack
+/app/account/ @bhargavvora9-stack
+/components/WebsiteAdminNav.js @bhargavvora9-stack
+/components/PinkBoxHome.js @bhargavvora9-stack
+/components/PinkBoxShopListing.js @bhargavvora9-stack
+/components/ZipReference*.js @bhargavvora9-stack
+/components/Product*.js @bhargavvora9-stack
+/components/ProductsCatalogClient.js @bhargavvora9-stack
+/components/Storefront*.js @bhargavvora9-stack
+/tailwind.config.* @bhargavvora9-stack
+/postcss.config.* @bhargavvora9-stack
+/next.config.* @bhargavvora9-stack
+/package.json @bhargavvora9-stack
+/package-lock.json @bhargavvora9-stack
+/.github/workflows/ @bhargavvora9-stack
+/.github/CODEOWNERS @bhargavvora9-stack
+/.github/DESIGN_LOCK.md @bhargavvora9-stack
+/vercel.json @bhargavvora9-stack
