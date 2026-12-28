@@ -6,6 +6,7 @@ import { getShiprocketTracking } from '@/lib/shiprocket';
 import { notFound, redirect } from 'next/navigation';
 import { CheckCircle, Clock, Package, Truck, FileText, ExternalLink } from 'lucide-react';
 import RetryOnlinePayment from '@/components/RetryOnlinePayment';
+import ReorderOrderButton from '@/components/ReorderOrderButton';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -59,7 +60,7 @@ export default async function OrderPage({ params, searchParams }) {
 
   if (!settings) return notFound();
 
-  const orderSelect = 'id,order_number,total_amount,subtotal,discount_amount,shipping_amount,tax_amount,order_status,payment_status,payment_method,tracking_token,created_at,shipping_address,shiprocket_shipment_id,shiprocket_awb_code,shiprocket_courier_name,shiprocket_status,shiprocket_tracking_data,shiprocket_synced_at';
+  const orderSelect = 'id,order_number,total_amount,subtotal,discount_amount,shipping_amount,tax_amount,order_status,payment_status,payment_method,tracking_token,created_at,shipping_address,shiprocket_shipment_id,shiprocket_awb_code,shiprocket_courier_name,shiprocket_status,shiprocket_tracking_data,shiprocket_synced_at,is_test';
   let order = null;
 
   if (user?.email) {
@@ -151,6 +152,7 @@ export default async function OrderPage({ params, searchParams }) {
             <Link href={`/orders/${order.id}/invoice${token ? `?token=${encodeURIComponent(token)}` : ''}`} className="inline-flex items-center gap-2 rounded-full bg-[#d9295f] px-4 py-2 text-sm font-bold text-white">
               <FileText size={15}/> Invoice / PDF
             </Link>
+            {user?.email && order.is_test === false && active === "delivered" && <ReorderOrderButton orderId={order.id} />}
             <Link href="/" className="rounded-full border px-4 py-2 text-sm font-bold">Continue shopping</Link>
           </div>
         </div>
