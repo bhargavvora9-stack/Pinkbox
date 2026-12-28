@@ -10,7 +10,7 @@ test('one point is worth exactly ₹0.25 and earning rate is 4 points per ₹100
   assert.equal(PINKBOX_LOYALTY_POLICY.pointValuePaise, 25);
   assert.equal(PINKBOX_LOYALTY_POLICY.pointValuePaise / 100, 0.25);
   assert.equal(PINKBOX_LOYALTY_POLICY.pointsPerHundredRupees, 4);
-  assert.equal(PINKBOX_LOYALTY_POLICY.earningBlockPaise, 10_000);
+  assert.equal(PINKBOX_LOYALTY_POLICY.earningBasePaise, 10_000);
 });
 
 test('earns four points for each complete ₹100 of eligible delivered paid COD sales', () => {
@@ -77,7 +77,7 @@ test('does not award points before delivery or for cancelled orders', () => {
   }
 });
 
-test('rounds earning down to complete ₹100 blocks and uses no floating-point money', () => {
+test('calculates points proportionally and rounds down to whole points', () => {
   const result = calculateLoyaltyEarning({
     eligibleSubtotalPaise: 29_999,
     isTestOrder: false,
@@ -85,7 +85,7 @@ test('rounds earning down to complete ₹100 blocks and uses no floating-point m
     paymentMethod: 'ONLINE',
     paymentStatus: 'paid',
   });
-  assert.equal(result.earnedPoints, 8);
+  assert.equal(result.earnedPoints, 11);
 });
 
 test('invalid, fractional and unsafe eligible amounts earn no points', () => {
