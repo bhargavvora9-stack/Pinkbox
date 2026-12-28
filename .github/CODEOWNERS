@@ -21,3 +21,7 @@
 /next.config.* @bhargavvora9-stack
 /package.json @bhargavvora9-stack
 /package-lock.json @bhargavvora9-stack
+/.github/workflows/ @bhargavvora9-stack
+/.github/CODEOWNERS @bhargavvora9-stack
+/.github/DESIGN_LOCK.md @bhargavvora9-stack
+/vercel.json @bhargavvora9-stack
