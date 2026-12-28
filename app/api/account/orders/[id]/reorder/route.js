@@ -92,11 +92,12 @@ export async function POST(_request, { params }) {
         .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,low_stock_threshold,track_inventory,allow_backorder,is_active,bulk_enquiry_only,cod_override,online_payment_override,shipping_charge_override,requires_personalization,personalization_label')
         .eq('company_id', settings.company_id)
         .in('id', productIds),
-      variantIds.length
+      productIds.length
         ? db.from('website_product_variants')
             .select('id,product_id,sku,title,price,compare_at_price,stock_quantity,image_url,is_active')
             .eq('company_id', settings.company_id)
-            .in('id', variantIds)
+            .eq('is_active', true)
+            .in('product_id', productIds)
         : Promise.resolve({ data: [], error: null }),
       db.from('website_product_images')
         .select('product_id,image_url,alt_text,is_primary,sort_order')
