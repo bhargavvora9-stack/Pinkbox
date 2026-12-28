@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase-admin';
 import { runWebsiteAutomations } from '@/lib/website-automation';
+import { processDueRestockReminders } from '@/lib/restock-reminders';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,5 +66,20 @@ export async function GET(request) {
     }
   }
 
-  return Response.json({ ok: true, matched: carts?.length || 0, processed, errors, ranAt: now.toISOString() });
+  let restockReminders = { matched: 0, sent: 0, paused: 0, errors: 0 };
+  try {
+    restockReminders = await processDueRestockReminders();
+  } catch (restockError) {
+    restockReminders = { matched: 0, sent: 0, paused: 0, errors: 1 };
+    console.error('Restock reminder cron failed:', restockError);
+  }
+
+  return Response.json({
+    ok: true,
+    matched: carts?.length || 0,
+    processed,
+    errors,
+    restockReminders,
+    ranAt: now.toISOString(),
+  });
 }
