@@ -1,9 +1,12 @@
-# Approved PinkBox design is owner-controlled.
+# Approved PinkBox design and its protection controls are owner-controlled.
+# The owner review is enforced only when GitHub branch protection/rulesets are Active.
 /app/globals.css @bhargavvora9-stack
 /app/admin/ @bhargavvora9-stack
 /app/layout.js @bhargavvora9-stack
 /app/page.js @bhargavvora9-stack
 /app/pinkbox-home.css @bhargavvora9-stack
+/app/responsive-layout.css @bhargavvora9-stack
+/app/zip-design-system.css @bhargavvora9-stack
 /app/website/ @bhargavvora9-stack
 /app/products/ @bhargavvora9-stack
 /app/collections/ @bhargavvora9-stack
