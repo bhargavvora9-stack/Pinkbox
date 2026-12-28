@@ -144,7 +144,7 @@ export async function GET() {
     });
 
     return Response.json(
-      { reminders: reminderList, eligible_products: eligibleProducts },
+      { reminders: reminderList, eligible_products: eligibleProducts, reminders_enabled: process.env.RESTOCK_REMINDERS_ENABLED === 'true' },
       { headers: { 'Cache-Control': 'private, no-store, max-age=0, must-revalidate', Vary: 'Cookie' } }
     );
   } catch (error) {
@@ -157,6 +157,9 @@ export async function POST(request) {
   // Preview deployments use the production database but must remain read-only.
   if (process.env.VERCEL_ENV !== 'production') {
     return Response.json({ error: 'Reminder changes are disabled in Preview. Use the live PinkBox store.' }, { status: 403 });
+  }
+  if (process.env.RESTOCK_REMINDERS_ENABLED !== 'true') {
+    return Response.json({ error: 'PinkBox restock reminder emails are not enabled yet.' }, { status: 503 });
   }
 
   try {
