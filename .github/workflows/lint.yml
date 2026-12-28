@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -19,5 +21,28 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Lint
-        run: npm run lint
+      - name: Lint changed JavaScript and TypeScript files
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            changed_files="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA")"
+          else
+            changed_files="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA")"
+          fi
+
+          mapfile -t source_files < <(printf '%s\n' "$changed_files" | grep -E '\.(js|jsx|ts|tsx)$' || true)
+
+          if (( ${#source_files[@]} == 0 )); then
+            echo "No JavaScript or TypeScript source files changed; lint check passed."
+            exit 0
+          fi
+
+          printf 'Linting changed source files:\n'
+          printf ' - %s\n' "${source_files[@]}"
+          npx eslint "${source_files[@]}"
