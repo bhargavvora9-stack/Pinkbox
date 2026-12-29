@@ -77,7 +77,9 @@ export async function POST(request) {
     if(order.is_test===true)return jsonError('Test orders cannot be marked as collected.',409);
     if(String(order.payment_method||'').toUpperCase()!=='COD')return jsonError('Only Cash on Delivery orders can be marked as collected here.',409);
     if(String(order.order_status||'').toLowerCase()==='cancelled'||['returned','refunded'].includes(String(order.order_status||'').toLowerCase()))return jsonError('Cancelled, returned or refunded orders cannot be marked as collected.',409);
-    if(String(order.payment_status||'').toLowerCase()==='paid')return Response.json({data:order,already_collected:true});
+    const currentPaymentStatus=String(order.payment_status||'').toLowerCase();
+    if(currentPaymentStatus==='paid')return Response.json({data:order,already_collected:true});
+    if(['refunded','reversed'].includes(currentPaymentStatus))return jsonError('A refunded or reversed COD order cannot be marked as collected.',409);
     const {data:updated,error:updateError}=await supabase
       .from('website_orders')
       .update({payment_status:'paid',updated_at:new Date().toISOString()})
@@ -85,7 +87,10 @@ export async function POST(request) {
       .eq('id',b.id)
       .eq('payment_method','COD')
       .eq('is_test',false)
+      .in('order_status',['pending','confirmed','processing','packed','shipped','delivered'])
       .neq('payment_status','paid')
+      .neq('payment_status','refunded')
+      .neq('payment_status','reversed')
       .select(ORDER_ADMIN_SELECT)
       .maybeSingle();
     if(updateError)return jsonError(updateError.message,updateError.code==='42501'?403:500);
