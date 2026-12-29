@@ -2,6 +2,9 @@ import { createAdminClient } from '@/lib/supabase-admin';
 
 export async function POST(request) {
   try {
+    if (process.env.VERCEL_ENV === 'preview') {
+      return Response.json({ error: 'Customer submissions are disabled on Preview so no live customer records are created.' }, { status: 503 });
+    }
     const db = createAdminClient();
     const { data: settings } = await db.from('website_settings').select('company_id').eq('slug', 'pinkbox').eq('status', 'active').maybeSingle();
     if (!settings) return Response.json({ error: 'PinkBox store is not configured.' }, { status: 404 });
