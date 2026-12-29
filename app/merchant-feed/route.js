@@ -13,50 +13,170 @@ function xml(value) {
     .replace(/'/g, '&apos;');
 }
 
+function getValidGtin(value) {
+  const digits = String(value ?? '').replace(/\s+/g, '');
+  if (!/^\d+$/.test(digits) || ![8, 12, 13, 14].includes(digits.length)) return null;
+
+  let sum = 0;
+  let weight = 3;
+  for (let index = digits.length - 2; index >= 0; index -= 1) {
+    sum += Number(digits[index]) * weight;
+    weight = weight === 3 ? 1 : 3;
+  }
+
+  const checkDigit = (10 - (sum % 10)) % 10;
+  return checkDigit === Number(digits[digits.length - 1]) ? digits : null;
+}
+
+function getFeedDescription(product) {
+  const raw = product.short_description || product.description || product.title;
+  const cleaned = String(raw || '')
+    .replace(/\s*\|\s*Brochure case badge printed\b[\s\S]*$/i, '')
+    .replace(/\s*\|\s*$/, '')
+    .trim();
+  return cleaned || product.title;
+}
+
+function getAvailability(product, variantsByProduct) {
+  if (product.track_inventory === false || product.allow_backorder === true) return 'in_stock';
+
+  const variants = variantsByProduct.get(product.id) || [];
+  if (variants.length) {
+    return variants.some((variant) => Number(variant.stock_quantity || 0) > 0)
+      ? 'in_stock'
+      : 'out_of_stock';
+  }
+
+  return Number(product.stock_quantity || 0) > 0 ? 'in_stock' : 'out_of_stock';
+}
+
 export async function GET() {
   const db = createAdminClient();
-  const { data: settings } = await db
+  const { data: settings, error: settingsError } = await db
     .from('website_settings')
     .select('company_id,website_name')
     .eq('slug', 'pinkbox')
     .eq('status', 'active')
     .maybeSingle();
 
-  if (!settings) return new Response('Store not configured', { status: 503 });
+  if (settingsError || !settings) {
+    return new Response('Store not configured', {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
 
-  const { data: products } = await db
+  const { data: products, error: productsError } = await db
     .from('website_products')
-    .select('id,sku,title,slug,short_description,description,brand,price,compare_at_price,stock_quantity,allow_backorder,bulk_enquiry_only,is_active')
+    .select('id,sku,title,slug,short_description,description,brand,barcode,price,stock_quantity,track_inventory,allow_backorder,bulk_enquiry_only,is_active')
     .eq('company_id', settings.company_id)
     .eq('is_active', true)
     .eq('bulk_enquiry_only', false)
+    .gt('price', 0)
     .order('updated_at', { ascending: false });
 
-  const ids = (products || []).map(p => p.id);
-  const { data: images } = ids.length
-    ? await db.from('website_product_images').select('product_id,image_url,is_primary,sort_order').eq('company_id', settings.company_id).in('product_id', ids).order('sort_order')
-    : { data: [] };
-
-  const imageMap = {};
-  for (const image of images || []) {
-    if (!imageMap[image.product_id] || image.is_primary) imageMap[image.product_id] = image.image_url;
+  if (productsError) {
+    return new Response('Unable to load product feed', {
+      status: 500,
+      headers: { 'Cache-Control': 'no-store' },
+    });
   }
 
-  const items = (products || []).map(p => {
-    const inStock = Number(p.stock_quantity || 0) > 0 || p.allow_backorder === true;
-    const description = p.short_description || p.description || `${p.brand || ''} ${p.title}`.trim();
-    const id = p.sku || p.id;
-    const primaryImage = imageMap[p.id] ? absoluteUrl(`/merchant-image/${encodeURIComponent(id)}`) : '';
-    return `  <item>\n    <g:id>${xml(id)}</g:id>\n    <g:title>${xml(p.title)}</g:title>\n    <g:description>${xml(description)}</g:description>\n    <g:link>${xml(absoluteUrl(`/products/${p.slug}`))}</g:link>\n    <g:image_link>${xml(primaryImage)}</g:image_link>\n    <g:availability>${inStock ? 'in_stock' : 'out_of_stock'}</g:availability>\n    <g:condition>new</g:condition>\n    <g:price>${xml(Number(p.price || 0).toFixed(2))} INR</g:price>\n    <g:brand>${xml(p.brand || settings.website_name || 'PinkBox')}</g:brand>\n    <g:identifier_exists>no</g:identifier_exists>\n  </item>`;
-  }).join('\n');
+  const productIds = (products || []).map((product) => product.id);
+  const [
+    { data: images, error: imagesError },
+    { data: mappings, error: mappingsError },
+    { data: categories, error: categoriesError },
+    { data: variants, error: variantsError },
+  ] = await Promise.all([
+    productIds.length
+      ? db.from('website_product_images').select('product_id,image_url,is_primary,sort_order').eq('company_id', settings.company_id).in('product_id', productIds).order('sort_order')
+      : Promise.resolve({ data: [], error: null }),
+    productIds.length
+      ? db.from('website_product_categories').select('product_id,category_id').eq('company_id', settings.company_id).in('product_id', productIds)
+      : Promise.resolve({ data: [], error: null }),
+    db.from('website_categories').select('id,name').eq('company_id', settings.company_id).eq('is_active', true),
+    productIds.length
+      ? db.from('website_product_variants').select('product_id,stock_quantity').eq('company_id', settings.company_id).in('product_id', productIds).eq('is_active', true)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
 
-  const feed = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n<channel>\n  <title>${xml(settings.website_name || 'PinkBox')}</title>\n  <link>${xml(absoluteUrl('/'))}</link>\n  <description>PinkBox product feed for Google Merchant Center</description>\n${items}\n</channel>\n</rss>`;
+  if (imagesError || mappingsError || categoriesError || variantsError) {
+    return new Response('Unable to build product feed', {
+      status: 500,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
+  const imageMap = new Map();
+  for (const image of images || []) {
+    if (!image.image_url) continue;
+    const current = imageMap.get(image.product_id);
+    if (!current || Number(image.is_primary) > Number(current.is_primary) || Number(image.sort_order || 0) < Number(current.sort_order || 0)) {
+      imageMap.set(image.product_id, image);
+    }
+  }
+
+  const categoryMap = new Map((categories || []).map((category) => [category.id, category.name]));
+  const productCategoryMap = new Map();
+  for (const mapping of mappings || []) {
+    const name = categoryMap.get(mapping.category_id);
+    if (name && !productCategoryMap.has(mapping.product_id)) {
+      productCategoryMap.set(mapping.product_id, name);
+    }
+  }
+
+  const variantsByProduct = new Map();
+  for (const variant of variants || []) {
+    const rows = variantsByProduct.get(variant.product_id) || [];
+    rows.push(variant);
+    variantsByProduct.set(variant.product_id, rows);
+  }
+
+  const items = (products || []).map((product) => {
+    const image = imageMap.get(product.id)?.image_url;
+    if (!image) return '';
+
+    const id = product.sku || product.id;
+    const imageUrl = absoluteUrl('/merchant-image/' + encodeURIComponent(id));
+    const link = absoluteUrl('/products/' + encodeURIComponent(product.slug));
+    const gtin = getValidGtin(product.barcode);
+    const productType = productCategoryMap.get(product.id);
+
+    return [
+      '<item>',
+      '<g:id>', xml(id), '</g:id>',
+      '<g:title>', xml(product.title), '</g:title>',
+      '<g:description>', xml(getFeedDescription(product)), '</g:description>',
+      '<g:link>', xml(link), '</g:link>',
+      '<g:image_link>', xml(imageUrl), '</g:image_link>',
+      '<g:availability>', getAvailability(product, variantsByProduct), '</g:availability>',
+      '<g:condition>new</g:condition>',
+      '<g:price>', xml(Number(product.price).toFixed(2)), ' INR</g:price>',
+      product.brand ? '<g:brand>' + xml(product.brand) + '</g:brand>' : '',
+      gtin ? '<g:gtin>' + xml(gtin) + '</g:gtin>' : '',
+      productType ? '<g:product_type>' + xml(productType) + '</g:product_type>' : '',
+      '</item>',
+    ].join('');
+  }).filter(Boolean).join('\n');
+
+  const feed = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
+    '<channel>',
+    '<title>', xml(settings.website_name || 'PinkBox'), '</title>',
+    '<link>', xml(absoluteUrl('/')), '</link>',
+    '<description>PinkBox product feed for Google Merchant Center free listings.</description>',
+    items,
+    '</channel>',
+    '</rss>',
+  ].join('\n');
 
   return new Response(feed, {
     status: 200,
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600'
-    }
+      'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
+    },
   });
 }
