@@ -19,6 +19,7 @@ export default async function sitemap() {
   const urls = [
     { url: base },
     { url: `${base}/products` },
+    { url: `${base}/shop` },
     { url: `${base}/blog` },
   ];
 
