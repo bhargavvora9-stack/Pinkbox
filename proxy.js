@@ -13,6 +13,14 @@ export async function proxy(request) {
     return NextResponse.redirect(url);
   }
 
+  // Keep the retired Website Admin URLs working by forwarding them to the
+  // canonical Admin routes. This intentionally does not match /api/website/*.
+  if (path === '/website' || path.startsWith('/website/')) {
+    const url = request.nextUrl.clone();
+    url.pathname = path.replace(/^\/website(?=\/|$)/, '/admin');
+    return NextResponse.redirect(url, 308);
+  }
+
   if (path === '/Login' || path.startsWith('/Login/')) {
     const url = request.nextUrl.clone();
     url.pathname = path.replace(/^\/Login/, '/login');
