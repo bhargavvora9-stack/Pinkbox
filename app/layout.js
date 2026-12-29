@@ -35,7 +35,7 @@ export async function generateMetadata() {
     // Use safe site-level metadata if the store settings are temporarily unavailable.
   }
 
-  const mentionsRemovedCategory = /\\b(bags?|tote|handbags?|office bags?)\\b/i;
+  const mentionsRemovedCategory = /\b(bags?|tote|handbags?|office bags?)\\b/i;
   const storedTitle = String(settings?.meta_title || '').trim();
   const storedDescription = String(settings?.meta_description || '').trim();
   const title = limitMetaText(
