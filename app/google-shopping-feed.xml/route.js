@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase-admin';
-import { absoluteUrl } from '@/lib/seo';
+import { absoluteUrl, sanitizePublicProductText } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -32,12 +32,7 @@ function getValidGtin(value) {
 
 function getFeedDescription(product) {
   const raw = product.short_description || product.description || product.title;
-  // Remove an old internal brochure note that conflicts with the live 40-piece pack.
-  const cleaned = String(raw || '')
-    .replace(/\s*\|\s*Brochure case badge printed\b[\s\S]*$/i, '')
-    .replace(/\s*\|\s*$/, '')
-    .trim();
-  return cleaned || product.title;
+  return sanitizePublicProductText(raw) || product.title;
 }
 
 function getAvailability(product, variantsByProduct) {
