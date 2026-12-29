@@ -76,7 +76,7 @@ export async function POST(request){
   const c=settings.company_id;
   const requestedPayment=String(b.payment_method||'COD').trim().toUpperCase();
   if(!['COD','ONLINE'].includes(requestedPayment))return Response.json({error:'Invalid payment method.'},{status:400});
-  if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is currently unavailable. Please choose Cash on Delivery.'},{status:400});
+  if(requestedPayment==='ONLINE'&&!onlinePaymentReady)return Response.json({error:'Online payment is temporarily unavailable. Please try again later or contact PinkBox support.'},{status:400});
   if(b.action==='abandoned_cart'){
    if(!b.session_id)return Response.json({error:'session_id is required.'},{status:400});
    const payload={company_id:c,session_id:String(b.session_id).slice(0,200),customer_name:String(b.name||'').trim()||null,customer_phone:String(b.phone||'').trim()||null,customer_email:String(b.email||'').trim()||null,cart_items:Array.isArray(b.items)?b.items:[],total_amount:Number(b.subtotal||0),status:'abandoned',last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()};
