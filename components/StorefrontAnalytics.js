@@ -118,7 +118,7 @@ export default function StorefrontAnalytics() {
     // analytics. This also avoids loading store settings solely for tracking.
     if (isAdmin || !isProductionHost) return;
 
-    fetch('/api/storefront', { cache: 'no-store' })
+    fetch('/api/storefront/tracking', { cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
         const s = j?.settings || {};
@@ -141,6 +141,9 @@ export default function StorefrontAnalytics() {
           page_location: window.location.href,
           page_path: pathname,
         });
+      }
+      if (typeof window.fbq === 'function') {
+        window.fbq('track', 'PageView');
       }
       previousPath.current = pathname;
     }
