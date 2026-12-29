@@ -152,6 +152,7 @@ export async function GET() {
       product.brand ? '<g:brand>' + xml(product.brand) + '</g:brand>' : '',
       gtin ? '<g:gtin>' + xml(gtin) + '</g:gtin>' : '',
       productType ? '<g:product_type>' + xml(productType) + '</g:product_type>' : '',
+      '<g:shipping><g:country>IN</g:country><g:service>Free Standard Shipping</g:service><g:price>0.00 INR</g:price><g:min_handling_time>1</g:min_handling_time><g:max_handling_time>2</g:max_handling_time><g:min_transit_time>3</g:min_transit_time><g:max_transit_time>7</g:max_transit_time></g:shipping>',
       '</item>',
     ].join('');
   }).filter(Boolean).join('\n');
