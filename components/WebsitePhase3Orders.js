@@ -84,7 +84,7 @@ function OrderDetailModal({id,onClose}){
     <p className="text-sm">Shipping: {money(o.shipping_amount)}</p>
     <p className="text-sm">Discount: -{money(o.discount_amount)}</p>
     <p className="mt-1 text-base font-bold">Total: {money(o.total_amount)}</p>
-    {o.payment_method==='COD'&&String(o.payment_status||'').toLowerCase()!=='paid'&&o.is_test!==true&&!['cancelled','returned','refunded'].includes(String(o.order_status||'').toLowerCase())&&<button type="button" onClick={markCodCollected} disabled={paymentBusy} className="mt-3 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{paymentBusy?'Saving…':'Mark COD Payment Collected'}</button>}
+    {o.payment_method==='COD'&&String(o.payment_status||'').toLowerCase()!=='paid'&&o.is_test!==true&&!['refunded','reversed'].includes(String(o.payment_status||'').toLowerCase())&&!['cancelled','returned','refunded'].includes(String(o.order_status||'').toLowerCase())&&<button type="button" onClick={markCodCollected} disabled={paymentBusy} className="mt-3 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{paymentBusy?'Saving…':'Mark COD Payment Collected'}</button>}
     {o.is_test===true&&<p className="mt-2 text-xs text-gray-500">Test order — collection updates are disabled.</p>}
     {paymentErr&&<p className="mt-2 text-xs text-red-700">{paymentErr}</p>}
     {paymentMsg&&<p className="mt-2 text-xs text-emerald-700">{paymentMsg}</p>}
