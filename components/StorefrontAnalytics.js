@@ -121,8 +121,10 @@ export default function StorefrontAnalytics() {
     fetch('/api/storefront/tracking', { cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
-        const s = j?.settings || {};
-        setIds({ ga4: s.ga4_measurement_id || '', pixel: s.meta_pixel_id || '' });
+        setIds({
+          ga4: j?.ga4_measurement_id || '',
+          pixel: j?.meta_pixel_id || '',
+        });
       })
       .catch(() => {});
   }, [isAdmin, isProductionHost]);
@@ -147,7 +149,7 @@ export default function StorefrontAnalytics() {
       }
       previousPath.current = pathname;
     }
-  }, [isAdmin, isProductionHost, ids?.ga4, pathname]);
+  }, [isAdmin, isProductionHost, ids?.ga4, ids?.pixel, pathname]);
 
 
   useEffect(() => {
