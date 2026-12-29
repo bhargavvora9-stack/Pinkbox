@@ -1,4 +1,5 @@
 import { getWebsiteAdminContext, cleanString, audit, jsonError } from '@/lib/website-admin';
+import { createAdminClient } from '@/lib/supabase-admin';
 import { runWebsiteAutomations } from '@/lib/website-automation';
 
 const tables = { orders:'website_orders', 'shipping-methods':'website_shipping_methods', 'shipping-zones':'website_shipping_zones', 'shipping-rules':'website_shipping_rules', payments:'website_payment_methods', 'abandoned-carts':'website_abandoned_carts' };
@@ -80,7 +81,12 @@ export async function POST(request) {
     const currentPaymentStatus=String(order.payment_status||'').toLowerCase();
     if(currentPaymentStatus==='paid')return Response.json({data:order,already_collected:true});
     if(['refunded','reversed'].includes(currentPaymentStatus))return jsonError('A refunded or reversed COD order cannot be marked as collected.',409);
-    const {data:updated,error:updateError}=await supabase
+    // The authenticated client cannot update payment_status by design.
+    // Use the server-only service client only after getWebsiteAdminContext has
+    // verified this user can update orders; keep the write fully company-scoped
+    // and repeat every safety predicate atomically to prevent stale-order races.
+    const adminDb=createAdminClient();
+    const {data:updated,error:updateError}=await adminDb
       .from('website_orders')
       .update({payment_status:'paid',updated_at:new Date().toISOString()})
       .eq('company_id',companyId)
@@ -95,7 +101,7 @@ export async function POST(request) {
       .maybeSingle();
     if(updateError)return jsonError(updateError.message,updateError.code==='42501'?403:500);
     if(!updated)return jsonError('Payment status changed while this order was open. Refresh the order and check it again.',409);
-    await audit(supabase,{companyId,userId:user.id,action:'order.payment_collected',entityType:'website_order',entityId:b.id,oldData:order,newData:updated});
+    await audit(adminDb,{companyId,userId:user.id,action:'order.payment_collected',entityType:'website_order',entityId:b.id,oldData:order,newData:updated});
     return Response.json({data:updated,already_collected:false});
   }
   if(b.resource==='order-status'){
