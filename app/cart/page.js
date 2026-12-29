@@ -281,8 +281,13 @@ export default function CartPage() {
       try {
         if (!(await loadRazorpay())) throw Error('Online payment could not be loaded.');
       } catch (loadError) {
-        await cancelOnlineOrder(order.order_id, order.tracking_token);
-        throw Error(`${loadError.message} Please choose Cash on Delivery.`);
+        try {
+          await cancelOnlineOrder(order.order_id, order.tracking_token);
+        } catch (cancelError) {
+          console.warn('Unable to cancel unpaid order after checkout script failure:', cancelError);
+          throw Error('Online payment could not be loaded and the order status could not be confirmed. Please check your order status or contact PinkBox support before retrying.');
+        }
+        throw Error('Online payment could not be loaded. No payment was taken. Please refresh and try online payment again, or contact PinkBox support.');
       }
 
       const pr = await fetch('/api/storefront/payment', {
