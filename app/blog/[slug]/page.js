@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {createAdminClient} from '@/lib/supabase-admin';
 import {notFound} from 'next/navigation';
-import { absoluteUrl, safeJsonLd } from '@/lib/seo';
+import { absoluteUrl, limitMetaText, safeJsonLd } from '@/lib/seo';
 import { sanitizeCmsHtml } from '@/lib/sanitize-html';
 import { isContentLiveForAvailableCategory } from '@/lib/available-content';
 
@@ -48,13 +48,26 @@ export default async function BlogPage({params}){
  return <main className="min-h-screen bg-[#fbf3ef] text-[#2b1620]"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-[#d9295f]">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 h-80 w-full overflow-hidden rounded-3xl"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'cover'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div><h1 className="mt-3 text-4xl font-bold md:text-5xl">{post.title}</h1>{post.excerpt&&<p className="mt-5 text-lg text-gray-600">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:sanitizeCmsHtml(post.content?.html||'')}}/></article></main>
 }
 
+const BLOG_SEO_OVERRIDES = {
+ '320mm-sanitary-pads-length-guide': {
+  title: '320mm Sanitary Pads: 32cm Length & Fit | PinkBox',
+  description: '320mm means 32 cm of pad length, not an absorbency rating. Compare fit and coverage, and check each pack label for absorbency and product details.',
+ },
+ 'sanitary-pad-odour-control-guide': {
+  title: 'Odor Control Sanitary Pads: What to Know | PinkBox',
+  description: 'Understand odor and odour-control pad labels. Compare product wording and check pack details before choosing sanitary pads.',
+ },
+};
+
 export async function generateMetadata({params}){
  const {slug}=await params; const {db,settings}=await getStore(); if(!settings)return {};
  const {data:post}=await db.from('website_blog_posts').select('title,excerpt,published_at,updated_at,slug,cover_image_url,seo_title,seo_description,seo_keywords,content').eq('company_id',settings.company_id).eq('slug',slug).eq('is_published',true).maybeSingle();
  const live=post ? await isPostLive(db,settings.company_id,post) : false;
  const image=post?.cover_image_url||post?.featured_image_url;
- const title=post?.seo_title||post?.title;
- const description=post?.seo_description||post?.excerpt||undefined;
+ const override=BLOG_SEO_OVERRIDES[slug]||{};
+ const title=limitMetaText(override.title||post?.seo_title||post?.title,60);
+ const rawDescription=override.description||post?.seo_description||post?.excerpt||'';
+ const description=rawDescription?limitMetaText(rawDescription,160):undefined;
  return post&&live?{
   title,
   description,
