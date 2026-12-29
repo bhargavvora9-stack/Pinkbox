@@ -128,7 +128,7 @@ export default function StorefrontAnalytics() {
   }, [isAdmin, isProductionHost]);
 
   useEffect(() => {
-    if (isAdmin || !isProductionHost || !ids?.ga4 || !pathname) return;
+    if (isAdmin || !isProductionHost || (!ids?.ga4 && !ids?.pixel) || !pathname) return;
 
     if (previousPath.current === null) {
       previousPath.current = pathname;
