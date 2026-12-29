@@ -60,10 +60,44 @@ export async function GET(request) {
 export async function POST(request) {
   const b=await request.json().catch(()=>({}));
   if (b.resource === 'orders') return jsonError('Orders can only be created through the validated checkout flow.',405);
-  const resourceModule = b.resource === 'order-status' ? 'orders' : b.resource === 'payments' ? 'payments' : ['shipping-methods','shipping-zones','shipping-rules'].includes(b.resource) ? 'shipping' : b.resource === 'orders' ? 'orders' : '__invalid__';
-  const permissionAction = b.resource === 'order-status' ? 'update' : 'create';
+  const resourceModule = ['order-status','cod-collection'].includes(b.resource) ? 'orders' : b.resource === 'payments' ? 'payments' : ['shipping-methods','shipping-zones','shipping-rules'].includes(b.resource) ? 'shipping' : b.resource === 'orders' ? 'orders' : '__invalid__';
+  const permissionAction = ['order-status','cod-collection'].includes(b.resource) ? 'update' : 'create';
   const ctx = await ctxOrError(request,{resource:resourceModule,action:permissionAction}); if(ctx.error)return jsonError(ctx.error==='UNAUTHENTICATED'?'Please login.':'Access denied.',ctx.error==='UNAUTHENTICATED'?401:403);
   const {supabase,companyId,user}=ctx;
+  if(b.resource==='cod-collection'){
+    if(!b.id)return jsonError('Order id is required.');
+    const {data:order,error:orderError}=await supabase
+      .from('website_orders')
+      .select(ORDER_ADMIN_SELECT)
+      .eq('company_id',companyId)
+      .eq('id',b.id)
+      .maybeSingle();
+    if(orderError)return jsonError(orderError.message,500);
+    if(!order)return jsonError('Order not found.',404);
+    if(order.is_test===true)return jsonError('Test orders cannot be marked as collected.',409);
+    if(String(order.payment_method||'').toUpperCase()!=='COD')return jsonError('Only Cash on Delivery orders can be marked as collected here.',409);
+    if(String(order.order_status||'').toLowerCase()==='cancelled'||['returned','refunded'].includes(String(order.order_status||'').toLowerCase()))return jsonError('Cancelled, returned or refunded orders cannot be marked as collected.',409);
+    const currentPaymentStatus=String(order.payment_status||'').toLowerCase();
+    if(currentPaymentStatus==='paid')return Response.json({data:order,already_collected:true});
+    if(['refunded','reversed'].includes(currentPaymentStatus))return jsonError('A refunded or reversed COD order cannot be marked as collected.',409);
+    const {data:updated,error:updateError}=await supabase
+      .from('website_orders')
+      .update({payment_status:'paid',updated_at:new Date().toISOString()})
+      .eq('company_id',companyId)
+      .eq('id',b.id)
+      .eq('payment_method','COD')
+      .eq('is_test',false)
+      .in('order_status',['pending','confirmed','processing','packed','shipped','delivered'])
+      .neq('payment_status','paid')
+      .neq('payment_status','refunded')
+      .neq('payment_status','reversed')
+      .select(ORDER_ADMIN_SELECT)
+      .maybeSingle();
+    if(updateError)return jsonError(updateError.message,updateError.code==='42501'?403:500);
+    if(!updated)return jsonError('Payment status changed while this order was open. Refresh the order and check it again.',409);
+    await audit(supabase,{companyId,userId:user.id,action:'order.payment_collected',entityType:'website_order',entityId:b.id,oldData:order,newData:updated});
+    return Response.json({data:updated,already_collected:false});
+  }
   if(b.resource==='order-status'){
     if(!b.id||!b.order_status)return jsonError('Order and status are required.');
     const nextStatus=cleanString(b.order_status,40).toLowerCase(); if(!ORDER_STATUSES.includes(nextStatus))return jsonError('Invalid order status.');
