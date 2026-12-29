@@ -1,4 +1,5 @@
 import './globals.css';
+import './responsive-layout.css';
 import StorefrontAnalytics from '@/components/StorefrontAnalytics';
 import ExitIntentPopup from '@/components/ExitIntentPopup';
 import { createAdminClient } from '@/lib/supabase-admin';

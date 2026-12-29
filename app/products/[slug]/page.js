@@ -231,13 +231,13 @@ export default async function ProductPage({ params }) {
                 <span className="rounded-full bg-secondary px-3 py-2 text-secondary-foreground">Free shipping above ₹{Number(p.free_shipping_threshold).toLocaleString('en-IN')}</span>
               )}
               {!p.bulk_enquiry_only && p.cod_enabled && <span className="rounded-full bg-secondary px-3 py-2 text-secondary-foreground">COD available</span>}
-              {!p.bulk_enquiry_only && p.online_payment_enabled && <span className="rounded-full bg-secondary px-3 py-2 text-secondary-foreground">UPI / online payment</span>}
+              {!p.bulk_enquiry_only && p.online_payment_enabled && <span className="rounded-full bg-secondary px-3 py-2 text-secondary-foreground">Secure online payment via Razorpay</span>}
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-border bg-card p-4">
-                <b className="text-sm text-foreground">Product information</b>
-                <p className="mt-1 text-xs text-muted-foreground">Pack details and availability are shown on this page.</p>
+                <b className="text-sm text-foreground">Ships across India</b>
+                <p className="mt-1 text-xs text-muted-foreground">Delivery availability and estimated timing depend on your PIN code.</p>
               </div>
               {!p.bulk_enquiry_only && (
                 <div className="rounded-xl border border-border bg-card p-4">
@@ -246,6 +246,23 @@ export default async function ProductPage({ params }) {
                 </div>
               )}
             </div>
+
+            {!p.bulk_enquiry_only && (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-border bg-card p-4">
+                  <b className="text-sm text-foreground">Delivery estimate</b>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Orders are usually processed within 1–2 business days. Standard delivery usually takes 3–7 business days after dispatch. Actual timing can vary by PIN code.</p>
+                  <Link href="/pages/shipping-policy" className="mt-2 inline-block text-xs font-semibold text-primary underline underline-offset-4">Shipping policy</Link>
+                </div>
+                <div className="rounded-xl border border-border bg-card p-4">
+                  <b className="text-sm text-foreground">Discreet packaging</b>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Orders are shipped in plain packaging, without product details shown on the outside.</p>
+                  <b className="mt-3 block text-sm text-foreground">Replacement support</b>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">For damaged or incorrect items, contact us within 48 hours of delivery with your order number and a photo. Unopened, sealed products may be returned within 7 days.</p>
+                  <Link href="/pages/refund-policy" className="mt-2 inline-block text-xs font-semibold text-primary underline underline-offset-4">Refund & return policy</Link>
+                </div>
+              </div>
+            )}
 
             {waHref && (
               <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-bold text-white">
