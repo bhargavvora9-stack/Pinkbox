@@ -92,7 +92,7 @@ export async function POST(request) {
       .eq('company_id',companyId)
       .eq('id',b.id)
       .eq('payment_method','COD')
-      .eq('is_test',false)
+      .or('is_test.eq.false,is_test.is.null')
       .in('order_status',['pending','confirmed','processing','packed','shipped','delivered'])
       .neq('payment_status','paid')
       .neq('payment_status','refunded')
