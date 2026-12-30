@@ -73,6 +73,9 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   const configuredButtonHref = active?.button_url || '/shop';
   // Route legacy banner links to the current stock-aware shop listing.
   const buttonHref = configuredButtonHref === '/products' ? '/shop' : configuredButtonHref;
+  // Give consumer shoppers direct category routes from the first screen.
+  const primaryButtonHref = hasSanitary ? '/collections/sanitary-pads' : buttonHref;
+  const primaryButtonText = hasSanitary ? 'Shop sanitary pads' : buttonText;
 
   return (
     <section id="top" className="relative overflow-hidden bg-gradient-soft">
@@ -86,7 +89,8 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">{description}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href={buttonHref} className="inline-flex items-center justify-center rounded-full bg-gradient-brand px-7 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5">{buttonText}</a>
+            <Link href={primaryButtonHref} className="inline-flex items-center justify-center rounded-full bg-gradient-brand px-7 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5">{primaryButtonText}</Link>
+            {hasDiapers && <Link href="/collections/baby-diapers" className="inline-flex items-center justify-center rounded-full border border-primary bg-background px-7 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/5">Shop baby diapers</Link>}
             <a href="#why" className="inline-flex items-center justify-center rounded-full border border-border bg-background px-7 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary">Why PinkBox</a>
             {banners.length > 1 && (
               <div className="flex items-center gap-2">
