@@ -42,11 +42,15 @@ function getBulkEnquirySeoDescription(product, websiteName = 'PinkBox') {
 }
 
 function getDiaperPackInfo(slug) {
-  const match = String(slug || '').match(/-(s|m|l|xl)-(\d+)-pcs$/i);
-  if (!match) return null;
-  return { size: match[1].toUpperCase(), pieces: Number(match[2]) };
+  const value = String(slug || '');
+  const sizeBeforeCount = value.match(/-(s|m|l|xl)-(\d+)-pcs$/i);
+  if (sizeBeforeCount) {
+    return { size: sizeBeforeCount[1].toUpperCase(), pieces: Number(sizeBeforeCount[2]) };
+  }
+  const sizeAfterCount = value.match(/-(\d+)-pcs-(s|m|l|xl)$/i);
+  if (!sizeAfterCount) return null;
+  return { size: sizeAfterCount[2].toUpperCase(), pieces: Number(sizeAfterCount[1]) };
 }
-
 function getShippingHighlight(product) {
   const override = product?.shipping_charge_override;
   if (override !== null && override !== undefined && Number.isFinite(Number(override))) {
