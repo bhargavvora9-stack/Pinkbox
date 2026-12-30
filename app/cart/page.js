@@ -289,6 +289,10 @@ export default function CartPage() {
       }
       if (!['COD', 'ONLINE'].includes(payment)) throw Error('Please select a payment method.');
 
+      // A valid order submission is checkout engagement even when saved details were restored.
+      // The begin_checkout effect still waits for the server-resolved quote.
+      setCheckoutEngaged(true);
+
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
