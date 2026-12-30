@@ -8,7 +8,7 @@ import { Fraunces, Manrope } from 'next/font/google';
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap' });
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
 
-const defaultTitle = 'Sanitary Pads & Baby Diapers Online | PinkBox';
+const defaultTitle = 'Sanitary Napkins & Sanitary Pads Online in India | PinkBox';
 const defaultDescription = 'Shop sanitary pads, sanitary napkins and baby diapers online at PinkBox. Compare 320mm and everyday hygiene products, check current prices and order for delivery across India.';
 const defaultKeywords = [
   'sanitary pads online',
@@ -37,12 +37,20 @@ export async function generateMetadata() {
   const mentionsRemovedCategory = /\b(bags?|tote|handbags?|office bags?)\b/i;
   const storedTitle = String(settings?.meta_title || '').trim();
   const storedDescription = String(settings?.meta_description || '').trim();
+  const hasSanitaryNapkinTitle = /\bsanitary\s+napkins?\b/i.test(storedTitle);
+  const hasSanitaryAndDiaperDescription =
+    /\bsanitary\s+(?:pads?|napkins?)\b/i.test(storedDescription)
+    && /\bbaby diapers?\b/i.test(storedDescription);
   const title = limitMetaText(
-    storedTitle && !mentionsRemovedCategory.test(storedTitle) ? storedTitle : defaultTitle,
+    storedTitle && hasSanitaryNapkinTitle && !mentionsRemovedCategory.test(storedTitle)
+      ? storedTitle
+      : defaultTitle,
     60,
   );
   const description = limitMetaText(
-    storedDescription && !mentionsRemovedCategory.test(storedDescription) ? storedDescription : defaultDescription,
+    storedDescription && hasSanitaryAndDiaperDescription && !mentionsRemovedCategory.test(storedDescription)
+      ? storedDescription
+      : defaultDescription,
     160,
   );
   const siteName = settings?.website_name || 'PinkBox';
