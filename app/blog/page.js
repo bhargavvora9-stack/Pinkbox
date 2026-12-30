@@ -17,11 +17,11 @@ export async function generateMetadata(){
  const {s}=await getBlogStore();
  if(!s)return {title:'Journal | PinkBox'};
  const title=`Journal & Guides | ${s.website_name||'PinkBox'}`;
- const description=`Ideas, practical product guides and updates from ${s.website_name||'PinkBox'}.`;
+ const description='Explore practical PinkBox guides on sanitary pad length, fit, wings, absorbency labels and surface feel. Compare pack details before choosing.';
  return {
   title,
   description,
-  keywords:['PinkBox journal','product guides','shopping guides','product updates'],
+  keywords:['PinkBox journal','sanitary pad guides','shopping guides','product updates'],
   alternates:{canonical:'/blog'},
   openGraph:{title,description,url:absoluteUrl('/blog'),type:'website',images:s.logo_url?[s.logo_url]:undefined},
   twitter:{card:'summary_large_image',title,description,images:s.logo_url?[s.logo_url]:undefined}
