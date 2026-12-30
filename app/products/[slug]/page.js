@@ -167,12 +167,44 @@ export default async function ProductPage({ params }) {
         price: Number(p.price || 0).toFixed(2),
         availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         itemCondition: 'https://schema.org/NewCondition',
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: 0,
+            currency: 'INR',
+          },
+          shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: 'IN',
+          },
+          deliveryTime: {
+            '@type': 'ShippingDeliveryTime',
+            handlingTime: {
+              '@type': 'QuantitativeValue',
+              minValue: 1,
+              maxValue: 2,
+              unitCode: 'DAY',
+            },
+            transitTime: {
+              '@type': 'QuantitativeValue',
+              minValue: 3,
+              maxValue: 7,
+              unitCode: 'DAY',
+            },
+          },
+        },
         seller: {
           '@type': 'Organization',
           '@id': absoluteUrl('/#organization'),
           name: p.website_name || 'PinkBox',
           url: absoluteUrl('/'),
-          ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {})
+          ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {}),
+          hasMerchantReturnPolicy: {
+            '@type': 'MerchantReturnPolicy',
+            applicableCountry: 'IN',
+            merchantReturnLink: absoluteUrl('/pages/refund-policy'),
+          }
         },
       }
     } : {})
