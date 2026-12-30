@@ -55,6 +55,35 @@ export default function ProductPurchasePanel({ product }) {
     }
     setPersonalizationError('');
     try {
+      if (goToCheckout) {
+        const buyNowCartId = selectedVariant ? product.id + ':' + selectedVariant.id : product.id;
+        const buyNowItem = {
+          ...product,
+          id: buyNowCartId,
+          product_id: product.id,
+          variant_id: selectedVariant?.id || null,
+          variant_title: selectedVariant?.title || null,
+          sku: selectedVariant?.sku || product.sku,
+          title: selectedVariant ? product.title + ' - ' + selectedVariant.title : product.title,
+          price: effectivePrice,
+          image_url: effectiveImage,
+          quantity: qty,
+          personalization: product.requires_personalization ? personalization.trim() : null,
+        };
+        if (max > 0 && qty > max && !product.allow_backorder) {
+          setStatus('Only ' + max + ' available');
+          setAdded(false);
+          setQty(Math.max(1, max));
+          return;
+        }
+        // Keep the shopper's existing cart intact; checkout consumes this
+        // one-time item separately instead of merging the rest of the cart.
+        sessionStorage.setItem('pinkbox_buy_now', JSON.stringify(buyNowItem));
+        setStatus('Opening checkout…');
+        setAdded(false);
+        router.push('/checkout?buyNow=1');
+        return;
+      }
       const current = JSON.parse(localStorage.getItem('pinkbox_cart') || '[]');
       const cartId = selectedVariant ? `${product.id}:${selectedVariant.id}` : product.id;
       const existing = current.find((item) => item.id === cartId);
@@ -90,7 +119,6 @@ export default function ProductPurchasePanel({ product }) {
         items: toAnalyticsItems([{ ...product, ...cartItem, quantity: qty }]),
       });
       setAdded(true);
-      if (goToCheckout) router.push('/checkout');
     } catch {
       setStatus('Unable to add to cart');
       setAdded(false);
