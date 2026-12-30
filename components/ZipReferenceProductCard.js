@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Star } from 'lucide-react';
+import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 import Image from 'next/image';
 const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const getCardDescription = (product) => {
@@ -92,6 +93,12 @@ export default function ZipReferenceProductCard({product, priority = false}){
    const next=existing?current.map((entry)=>entry.id===cartId?{...entry,...item,quantity}:entry):[...current,item];
    localStorage.setItem('pinkbox_cart',JSON.stringify(next));
    window.dispatchEvent(new Event('pinkbox-cart-updated'));
+   // Record both Add to Cart and Buy Now card actions in the same purchase funnel.
+   trackGa4Event('add_to_cart',{
+    currency:'INR',
+    value:Number(item.price||0),
+    items:toAnalyticsItems([{...item,quantity:1}]),
+   });
    if(buyNow){
     router.push('/checkout');
     return;
