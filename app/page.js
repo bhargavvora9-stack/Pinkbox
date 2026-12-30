@@ -260,32 +260,10 @@ export default async function HomePage(){
     logo: s?.logo_url || undefined,
     url: siteUrl,
     hasMerchantReturnPolicy: {
-      '@type': 'MerchantReturnPolicy',
-      '@id': absoluteUrl('/pages/refund-policy#return-policy'),
-      applicableCountry: 'IN',
-      merchantReturnLink: absoluteUrl('/pages/refund-policy')
+      '@id': absoluteUrl('/pages/refund-policy#return-policy')
     },
     hasShippingService: {
-      '@type': 'ShippingService',
-      '@id': absoluteUrl('/#standard-shipping'),
-      name: 'Standard shipping across India',
-      description: 'Standard shipping is free on every order across India, with no minimum order value. Orders are typically processed within 1–2 business days and standard delivery usually takes 3–7 business days after dispatch.',
-      fulfillmentType: 'https://schema.org/FulfillmentTypeDelivery',
-      handlingTime: {
-        '@type': 'ServicePeriod',
-        duration: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' }
-      },
-      shippingConditions: [
-        {
-          '@type': 'ShippingConditions',
-          shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
-          shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'INR' },
-          transitTime: {
-            '@type': 'ServicePeriod',
-            duration: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 7, unitCode: 'DAY' }
-          }
-        }
-      ]
+      '@id': absoluteUrl('/pages/shipping-policy#standard-shipping')
     }
   };
   const websiteJsonLd = {
