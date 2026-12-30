@@ -56,7 +56,11 @@ async function getProducts() {
 
   return filterAvailableProducts(products || [], variants || []).map((product) => ({
     ...product,
-    image_url: imageMap[product.id] || null,
+    // Match /shop and product detail: use the bundled SKU image when no
+    // uploaded gallery image is registered for the product.
+    image_url: imageMap[product.id] || (
+      product.sku ? `/catalog-products/${String(product.sku).toLowerCase()}.webp` : null
+    ),
   }));
 }
 

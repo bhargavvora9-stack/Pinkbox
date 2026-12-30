@@ -4,6 +4,9 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
   try {
+    if (process.env.VERCEL_ENV === 'preview') {
+      return Response.json({ error: 'Customer submissions are disabled on Preview so no live customer records are created.' }, { status: 503 });
+    }
     const db = createAdminClient();
     const body = await request.json().catch(() => ({}));
     const name = String(body.name || '').trim();

@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 import { Heart, Minus, Plus, ShoppingBag, Copy, Check, ArrowRight } from 'lucide-react';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 export default function ProductPurchasePanel({ product }) {
+  const router = useRouter();
   const variants = Array.isArray(product.variants) ? product.variants.filter(v => v?.is_active !== false) : [];
   const [selectedVariantId, setSelectedVariantId] = useState(variants[0]?.id || null);
   const selectedVariant = useMemo(() => variants.find(v => v.id === selectedVariantId) || variants[0] || null, [variants, selectedVariantId]);
@@ -45,7 +47,7 @@ export default function ProductPurchasePanel({ product }) {
     }
   }
 
-  function addToCart() {
+  function addToCart({ goToCheckout = false } = {}) {
     if (!canBuy) return;
     if (product.requires_personalization && !personalization.trim()) {
       setPersonalizationError('Please enter a name for embroidery.');
@@ -53,6 +55,35 @@ export default function ProductPurchasePanel({ product }) {
     }
     setPersonalizationError('');
     try {
+      if (goToCheckout) {
+        const buyNowCartId = selectedVariant ? product.id + ':' + selectedVariant.id : product.id;
+        const buyNowItem = {
+          ...product,
+          id: buyNowCartId,
+          product_id: product.id,
+          variant_id: selectedVariant?.id || null,
+          variant_title: selectedVariant?.title || null,
+          sku: selectedVariant?.sku || product.sku,
+          title: selectedVariant ? product.title + ' - ' + selectedVariant.title : product.title,
+          price: effectivePrice,
+          image_url: effectiveImage,
+          quantity: qty,
+          personalization: product.requires_personalization ? personalization.trim() : null,
+        };
+        if (max > 0 && qty > max && !product.allow_backorder) {
+          setStatus('Only ' + max + ' available');
+          setAdded(false);
+          setQty(Math.max(1, max));
+          return;
+        }
+        // Keep the shopper's existing cart intact; checkout consumes this
+        // one-time item separately instead of merging the rest of the cart.
+        sessionStorage.setItem('pinkbox_buy_now', JSON.stringify(buyNowItem));
+        setStatus('Opening checkout…');
+        setAdded(false);
+        router.push('/checkout?buyNow=1');
+        return;
+      }
       const current = JSON.parse(localStorage.getItem('pinkbox_cart') || '[]');
       const cartId = selectedVariant ? `${product.id}:${selectedVariant.id}` : product.id;
       const existing = current.find((item) => item.id === cartId);
@@ -151,7 +182,8 @@ export default function ProductPurchasePanel({ product }) {
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={addToCart} className="inline-flex items-center gap-2 rounded-2xl bg-[#d9295f] px-6 py-3 font-bold text-white"><ShoppingBag size={18}/> Add to cart</button>
+            <button type="button" onClick={() => addToCart()} className="inline-flex items-center gap-2 rounded-2xl bg-[#d9295f] px-6 py-3 font-bold text-white"><ShoppingBag size={18}/> Add to cart</button>
+            <button type="button" onClick={() => addToCart({ goToCheckout: true })} className="inline-flex items-center gap-2 rounded-2xl border border-[#d9295f] px-6 py-3 font-bold text-[#d9295f]">Buy now</button>
             <button type="button" onClick={toggleWishlist} className={`inline-flex items-center gap-2 rounded-2xl border px-5 py-3 font-bold ${wished ? 'border-[#d9295f] text-[#d9295f]' : ''}`}><Heart size={18} fill={wished ? 'currentColor' : 'none'}/> {wished ? 'Saved' : 'Wishlist'}</button>
             <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-2xl border px-5 py-3 font-bold">{copied ? <Check size={18}/> : <Copy size={18}/>} Share</button>
           </div>

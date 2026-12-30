@@ -27,6 +27,7 @@ const blankForm = { name: '', phone: '', email: '', address: '', city: '', distr
 
 export default function CartPage() {
   const [items, setItems] = useState([]);
+  const [buyNowMode, setBuyNowMode] = useState(false);
   const [store, setStore] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hydrated, setHydrated] = useState(false);
@@ -40,7 +41,18 @@ export default function CartPage() {
   const [pincodeStatus, setPincodeStatus] = useState('');
 
   useEffect(() => {
-    setItems(readCart());
+    let initialItems = readCart();
+    const isBuyNowCheckout = new URLSearchParams(window.location.search).get('buyNow') === '1';
+    if (isBuyNowCheckout) {
+      try {
+        const buyNowItem = JSON.parse(sessionStorage.getItem('pinkbox_buy_now') || 'null');
+        if (buyNowItem && typeof buyNowItem === 'object' && buyNowItem.id) {
+          initialItems = [buyNowItem];
+          setBuyNowMode(true);
+        }
+      } catch {}
+    }
+    setItems(initialItems);
     getSessionId();
     try {
       const savedForm = JSON.parse(sessionStorage.getItem('pinkbox_checkout_form') || 'null');
@@ -60,10 +72,10 @@ export default function CartPage() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || buyNowMode) return;
     localStorage.setItem('pinkbox_cart', JSON.stringify(items));
     window.dispatchEvent(new Event('pinkbox-cart-updated'));
-  }, [items, hydrated]);
+  }, [items, hydrated, buyNowMode]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -270,8 +282,9 @@ export default function CartPage() {
           shipping: Number(quote.shipping || 0),
           items: toAnalyticsItems(items),
         });
-        localStorage.removeItem('pinkbox_cart');
+        if (!buyNowMode) localStorage.removeItem('pinkbox_cart');
         sessionStorage.removeItem('pinkbox_checkout_form');
+        if (buyNowMode) sessionStorage.removeItem('pinkbox_buy_now');
         sessionStorage.removeItem('pinkbox_payment_method');
         setItems([]);
         window.location.href = trackingUrl;
@@ -350,8 +363,9 @@ export default function CartPage() {
         shipping: Number(quote.shipping || 0),
         items: toAnalyticsItems(items),
       });
-      localStorage.removeItem('pinkbox_cart');
+      if (!buyNowMode) localStorage.removeItem('pinkbox_cart');
       sessionStorage.removeItem('pinkbox_checkout_form');
+      if (buyNowMode) sessionStorage.removeItem('pinkbox_buy_now');
       sessionStorage.removeItem('pinkbox_payment_method');
       setItems([]);
       window.location.href = trackingUrl;

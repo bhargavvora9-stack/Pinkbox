@@ -68,6 +68,11 @@ export async function GET(request){
 
 export async function POST(request){
  try{
+  // Preview deployments share the Production database; never create orders or
+  // abandoned-cart writes from a preview build because checkout can reserve stock.
+  if(process.env.VERCEL_ENV==='preview'){
+   return Response.json({error:'Order placement and cart updates are disabled in Preview so the live store remains unchanged. Use the PinkBox live website to place an order.'},{status:503});
+  }
   const {db,settings,onlinePaymentReady}=await getStore();
   if(!settings)return Response.json({error:'PinkBox store is not configured.'},{status:404});
   const requestHost=new URL(request.url).hostname.toLowerCase();
