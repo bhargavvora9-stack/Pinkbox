@@ -37,6 +37,7 @@ export default function CartPage() {
   const [quote, setQuote] = useState({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteReady, setQuoteReady] = useState(false);
+  const [checkoutEngaged, setCheckoutEngaged] = useState(false);
   const checkoutStartedRef = useRef(false);
 
   const [form, setForm] = useState(blankForm);
@@ -51,6 +52,8 @@ export default function CartPage() {
         if (buyNowItem && typeof buyNowItem === 'object' && buyNowItem.id) {
           initialItems = [buyNowItem];
           setBuyNowMode(true);
+          // Buy Now is an explicit checkout action, unlike merely opening the cart.
+          setCheckoutEngaged(true);
         }
       } catch {}
     }
@@ -219,7 +222,7 @@ export default function CartPage() {
   // Fire once after the server has resolved the checkout quote. This keeps
   // GA4 value and coupon attribution aligned with the amount the shopper sees.
   useEffect(() => {
-    if (!hydrated || !items.length || !quoteReady || quoteLoading || checkoutStartedRef.current) return;
+    if (!hydrated || !checkoutEngaged || !items.length || !quoteReady || quoteLoading || checkoutStartedRef.current) return;
     checkoutStartedRef.current = true;
     trackGa4Event('begin_checkout', {
       currency: 'INR',
@@ -227,12 +230,17 @@ export default function CartPage() {
       ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
       items: toAnalyticsItems(items),
     });
-  }, [hydrated, items, quoteReady, quoteLoading, analyticsMerchandiseValue, form.coupon_code]);
+  }, [hydrated, checkoutEngaged, items, quoteReady, quoteLoading, analyticsMerchandiseValue, form.coupon_code]);
 
   const updateQty = (id, q) =>
     setItems((a) => a.map((x) => x.id === id ? { ...x, quantity: Math.max(1, Number(q) || 1) } : x));
 
-  const onField = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const onField = (e) => {
+    if (['name', 'phone', 'email', 'address', 'pincode', 'city', 'district', 'state'].includes(e.target.name)) {
+      setCheckoutEngaged(true);
+    }
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  };
 
   async function loadRazorpay() {
     if (window.Razorpay) return true;
@@ -468,8 +476,8 @@ export default function CartPage() {
               </div>
 
               <div className="mt-5 space-y-3">
-                {codAllowed && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => setPayment('COD')} /><span><b>Cash on Delivery</b><small className="block text-[#846f70]">Pay when your order arrives.</small></span></label>}
-                {onlineEnabled && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /><span><b>Online payment</b><small className="block text-[#846f70]">Secure checkout with Razorpay.</small></span></label>}
+                {codAllowed && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => { setCheckoutEngaged(true); setPayment('COD'); }} /><span><b>Cash on Delivery</b><small className="block text-[#846f70]">Pay when your order arrives.</small></span></label>}
+                {onlineEnabled && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => { setCheckoutEngaged(true); setPayment('ONLINE'); }} /><span><b>Online payment</b><small className="block text-[#846f70]">Secure checkout with Razorpay.</small></span></label>}
                 {!codAllowed && !onlineEnabled && <p className="text-sm text-red-600">No payment method is available for the items in your cart. Please contact us.</p>}
               </div>
 
