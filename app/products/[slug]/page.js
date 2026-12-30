@@ -77,11 +77,23 @@ async function getProduct(slug) {
     product = replacement && (replacement.bulk_enquiry_only === true || Number(replacement.price || 0) > 0) ? replacement : null;
   }
   if (!product) return null;
-  const [{ data: images }, { data: variants }, { data: categoryMappings }] = await Promise.all([
+  const [{ data: images }, { data: variants }, { data: categoryMappings }, shippingRulesResult, activeZonesResult, activeMethodsResult] = await Promise.all([
     db.from('website_product_images').select('image_url,alt_text,is_primary,sort_order').eq('company_id', settings.company_id).eq('product_id', product.id).order('sort_order'),
     db.from('website_product_variants').select('id,sku,title,option_values,price,compare_at_price,stock_quantity,image_url,is_active').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_active', true).order('created_at'),
     db.from('website_product_categories').select('category_id').eq('company_id', settings.company_id).eq('product_id', product.id),
+    db.from('website_shipping_rules').select('zone_id,method_id,rate').eq('company_id', settings.company_id).eq('is_active', true),
+    db.from('website_shipping_zones').select('id').eq('company_id', settings.company_id).eq('is_active', true),
+    db.from('website_shipping_methods').select('id').eq('company_id', settings.company_id).eq('is_active', true),
   ]);
+  const activeZoneIds = new Set((activeZonesResult.data || []).map((zone) => zone.id));
+  const activeMethodIds = new Set((activeMethodsResult.data || []).map((method) => method.id));
+  const shippingRulesAllowFreeShipping =
+    !shippingRulesResult.error && !activeZonesResult.error && !activeMethodsResult.error &&
+    (shippingRulesResult.data || []).every((rule) => {
+      const appliesToActiveZone = rule.zone_id === null || activeZoneIds.has(rule.zone_id);
+      const appliesToActiveMethod = rule.method_id === null || activeMethodIds.has(rule.method_id);
+      return !appliesToActiveZone || !appliesToActiveMethod || Number(rule.rate || 0) <= 0;
+    });
   const categoryIds = [...new Set((categoryMappings || []).map((x) => x.category_id).filter(Boolean))];
   const { data: categories } = categoryIds.length
     ? await db.from('website_categories').select('id,slug').eq('company_id', settings.company_id).in('id', categoryIds).eq('is_active', true)
@@ -148,6 +160,15 @@ export default async function ProductPage({ params }) {
   const imageUrls = p.images.filter(x => x.image_url).map(x => x.image_url);
   const hasAvailableVariant = (p.variants || []).length ? p.variants.some(v => Number(v.stock_quantity || 0) > 0) : Number(p.stock_quantity || 0) > 0;
   const inStock = p.track_inventory === false || hasAvailableVariant || p.allow_backorder === true;
+  // Reference the global free-shipping service only when this product's
+  // effective checkout rules and store-wide shipping settings guarantee it.
+  const hasNoShippingOverride = p.shipping_charge_override === null || p.shipping_charge_override === undefined;
+  const productShippingOverrideIsFree = !hasNoShippingOverride && Number(p.shipping_charge_override) === 0;
+  const storeWideFreeShipping =
+    Number(p.default_shipping_charge || 0) === 0 &&
+    Number(p.free_shipping_threshold || 0) <= 0 &&
+    p.shipping_rules_allow_free_shipping === true;
+  const canReferenceGlobalFreeShipping = productShippingOverrideIsFree || (hasNoShippingOverride && storeWideFreeShipping);
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -167,33 +188,18 @@ export default async function ProductPage({ params }) {
         price: Number(p.price || 0).toFixed(2),
         availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         itemCondition: 'https://schema.org/NewCondition',
-        shippingDetails: {
-          '@type': 'OfferShippingDetails',
-          shippingRate: {
-            '@type': 'MonetaryAmount',
-            value: 0,
-            currency: 'INR',
-          },
-          shippingDestination: {
-            '@type': 'DefinedRegion',
-            addressCountry: 'IN',
-          },
-          deliveryTime: {
-            '@type': 'ShippingDeliveryTime',
-            handlingTime: {
-              '@type': 'QuantitativeValue',
-              minValue: 1,
-              maxValue: 2,
-              unitCode: 'DAY',
-            },
-            transitTime: {
-              '@type': 'QuantitativeValue',
-              minValue: 3,
-              maxValue: 7,
-              unitCode: 'DAY',
-            },
-          },
+        // Reuse policy entities already published in the Organization JSON-LD.
+        hasMerchantReturnPolicy: {
+          '@id': absoluteUrl('/pages/refund-policy#return-policy'),
         },
+        ...(canReferenceGlobalFreeShipping ? {
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            hasShippingService: {
+              '@id': absoluteUrl('/#standard-shipping'),
+            },
+          },
+        } : {}),
         seller: {
           '@type': 'Organization',
           '@id': absoluteUrl('/#organization'),
