@@ -19,7 +19,7 @@ export async function GET(request) {
   const db = createAdminClient();
   const startOfToday = startOfIndiaDay();
 
-  const [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, settingsRes, b2bRes] = await Promise.all([
+  const [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, collectionEventsRes, settingsRes, b2bRes] = await Promise.all([
     db.from('website_orders').select('total_amount,order_status,payment_method,payment_status,is_test').eq('company_id', companyId),
     db.from('website_products').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_active', true),
     db.from('customers').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
