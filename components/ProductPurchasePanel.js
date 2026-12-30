@@ -144,6 +144,18 @@ export default function ProductPurchasePanel({ product }) {
 
   return (
     <div className="space-y-5">
+      {product.category_slugs?.includes('baby-diapers') && (
+        <p className="text-sm text-muted-foreground">
+          Need help choosing a size?{' '}
+          <Link
+            href="/pages/baby-diaper-size-guide"
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            See the 7 Soft baby diaper size guide by weight
+          </Link>
+          .
+        </p>
+      )}
       <div className="flex items-end gap-3">
         <span className="text-3xl font-black">{money(effectivePrice)}</span>
         {Number(selectedVariant?.compare_at_price || product.compare_at_price) > effectivePrice && <del className="pb-1 text-sm text-gray-400">{money(selectedVariant?.compare_at_price || product.compare_at_price)}</del>}
