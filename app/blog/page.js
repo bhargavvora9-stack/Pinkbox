@@ -17,7 +17,7 @@ export async function generateMetadata(){
  const {s}=await getBlogStore();
  if(!s)return {title:'Journal | PinkBox'};
  const title=`Journal & Guides | ${s.website_name||'PinkBox'}`;
- const description=`Ideas, practical product guides and updates from ${s.website_name||'PinkBox'}.`;
+ const description=`Explore ${s.website_name||'PinkBox'} guides to compare sanitary pad sizes, understand 320mm lengths and choose baby diaper sizes using clear pack details.`;
  return {
   title,
   description,
