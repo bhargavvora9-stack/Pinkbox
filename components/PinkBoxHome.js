@@ -55,7 +55,7 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   const hasSanitary = categorySlugs.has('sanitary-pads');
   const hasDiapers = categorySlugs.has('baby-diapers');
   const title = active?.title || (hasSanitary && hasDiapers
-    ? 'Sanitary Pads & Baby Diapers Online in India'
+    ? 'Sanitary Napkins & Sanitary Pads Online in India'
     : hasSanitary
       ? 'Sanitary Pads & Sanitary Napkins Online'
       : 'Everyday care, thoughtfully chosen');
