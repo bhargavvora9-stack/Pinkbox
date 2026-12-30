@@ -41,6 +41,16 @@ function getBulkEnquirySeoDescription(product, websiteName = 'PinkBox') {
   return `Wholesale enquiries for ${product.title} at ${websiteName}. Share your required quantity and delivery city to receive a bulk quote.`;
 }
 
+function getDiaperPackInfo(slug) {
+  const value = String(slug || '');
+  const sizeBeforeCount = value.match(/-(s|m|l|xl)-(\d+)-pcs$/i);
+  if (sizeBeforeCount) {
+    return { size: sizeBeforeCount[1].toUpperCase(), pieces: Number(sizeBeforeCount[2]) };
+  }
+  const sizeAfterCount = value.match(/-(\d+)-pcs-(s|m|l|xl)$/i);
+  if (!sizeAfterCount) return null;
+  return { size: sizeAfterCount[2].toUpperCase(), pieces: Number(sizeAfterCount[1]) };
+}
 function getShippingHighlight(product) {
   const override = product?.shipping_charge_override;
   if (override !== null && override !== undefined && Number.isFinite(Number(override))) {
@@ -74,13 +84,34 @@ async function getProduct(slug) {
   ]);
   const categoryIds = [...new Set((categoryMappings || []).map((x) => x.category_id).filter(Boolean))];
   const { data: categories } = categoryIds.length
-    ? await db.from('website_categories').select('slug').eq('company_id', settings.company_id).in('id', categoryIds).eq('is_active', true)
+    ? await db.from('website_categories').select('id,slug').eq('company_id', settings.company_id).in('id', categoryIds).eq('is_active', true)
     : { data: [] };
   const category_slugs = (categories || []).map((category) => category.slug);
+  let related_diaper_products = [];
+  const diaperCategory = (categories || []).find((category) => category.slug === 'baby-diapers');
+  if (diaperCategory) {
+    const { data: diaperMappings } = await db
+      .from('website_product_categories')
+      .select('product_id')
+      .eq('company_id', settings.company_id)
+      .eq('category_id', diaperCategory.id);
+    const diaperProductIds = [...new Set((diaperMappings || []).map((mapping) => mapping.product_id).filter(Boolean))];
+    if (diaperProductIds.length) {
+      const { data: diaperProducts } = await db
+        .from('website_products')
+        .select('title,slug,price')
+        .eq('company_id', settings.company_id)
+        .in('id', diaperProductIds)
+        .eq('is_active', true)
+        .gt('price', 0)
+        .order('title', { ascending: true });
+      related_diaper_products = (diaperProducts || []).filter((item) => getDiaperPackInfo(item.slug));
+    }
+  }
   const orderedImages = [...(images || [])].sort((a, b) => (Number(b.is_primary) - Number(a.is_primary)) || (Number(a.sort_order || 0) - Number(b.sort_order || 0)));
   const resolvedImages = orderedImages.length ? orderedImages : (product.sku ? [{ image_url: `/catalog-products/${String(product.sku).toLowerCase()}.webp`, alt_text: product.title, is_primary: true, sort_order: 0 }] : []);
   const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
-  return { ...product, category_slugs, website_name: settings.website_name, logo_url: settings.logo_url, phone: settings.phone, whatsapp_number: settings.whatsapp_number, email: settings.email, address: settings.address, instagram_url: settings.instagram_url, facebook_url: settings.facebook_url, youtube_url: settings.youtube_url, announcement_text: settings.announcement_text, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: resolvedImages, variants: variants || [], reviews: reviews || [] };
+  return { ...product, category_slugs, related_diaper_products, website_name: settings.website_name, logo_url: settings.logo_url, phone: settings.phone, whatsapp_number: settings.whatsapp_number, email: settings.email, address: settings.address, instagram_url: settings.instagram_url, facebook_url: settings.facebook_url, youtube_url: settings.youtube_url, announcement_text: settings.announcement_text, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: resolvedImages, variants: variants || [], reviews: reviews || [] };
 }
 
 export async function generateMetadata({ params }) {
@@ -167,6 +198,10 @@ export default async function ProductPage({ params }) {
   };
   const isBabyDiaper = (p.category_slugs || []).includes('baby-diapers');
   const isSanitaryProduct = (p.category_slugs || []).includes('sanitary-pads');
+  const currentDiaperPack = isBabyDiaper ? getDiaperPackInfo(p.slug) : null;
+  const sameSizeDiaperPacks = currentDiaperPack
+    ? (p.related_diaper_products || []).filter((pack) => getDiaperPackInfo(pack.slug)?.size === currentDiaperPack.size)
+    : [];
   const topicLinks = isBabyDiaper
     ? [
         { href: '/pages/baby-diaper-size-guide', label: 'Baby Diaper Size Guide' },
@@ -270,6 +305,56 @@ export default async function ProductPage({ params }) {
             )}
           </section>
         </div>
+
+        {sameSizeDiaperPacks.length > 1 && (
+          <section className="mt-12 rounded-2xl border border-border bg-card p-6">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Compare pack options</p>
+            <h2 className="mt-2 text-2xl font-bold text-foreground">
+              7 Soft Size {currentDiaperPack.size} diaper packs
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
+              Compare the currently listed pack counts and prices for Size {currentDiaperPack.size}. Price per piece is calculated from the current product price and the piece count shown in the pack title; delivery charges, if any, are separate.
+            </p>
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+                    <th scope="col" className="px-3 py-3">Pack</th>
+                    <th scope="col" className="px-3 py-3">Pieces</th>
+                    <th scope="col" className="px-3 py-3">Current price</th>
+                    <th scope="col" className="px-3 py-3">Price per piece</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sameSizeDiaperPacks.map((pack) => {
+                    const packInfo = getDiaperPackInfo(pack.slug);
+                    const packPrice = Number(pack.price || 0);
+                    const isCurrentPack = pack.slug === p.slug;
+                    return (
+                      <tr key={pack.slug} className={isCurrentPack ? 'border-b border-border bg-primary/5' : 'border-b border-border'}>
+                        <td className="px-3 py-3 font-semibold">
+                          <Link href={`/products/${encodeURIComponent(pack.slug)}`} className="text-primary underline-offset-4 hover:underline">
+                            {pack.title}
+                          </Link>
+                          {isCurrentPack && <span className="ml-2 inline-block rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">Current pack</span>}
+                        </td>
+                        <td className="px-3 py-3 tabular-nums">{packInfo.pieces}</td>
+                        <td className="px-3 py-3 tabular-nums">{packPrice.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })}</td>
+                        <td className="px-3 py-3 tabular-nums">₹{(packPrice / packInfo.pieces).toFixed(2)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Choose the diaper size using the guidance printed on the exact pack first. This table compares pack quantities and listed prices only.
+            </p>
+            <Link href="/pages/baby-diaper-size-guide" className="mt-4 inline-flex font-semibold text-primary underline underline-offset-4">
+              Read the 7 Soft diaper size guide by weight
+            </Link>
+          </section>
+        )}
 
         <ProductEducationCards categorySlugs={p.category_slugs || []} product={p} />
 
