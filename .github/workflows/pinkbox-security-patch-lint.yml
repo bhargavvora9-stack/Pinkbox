@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - fix/p1-security-dependencies-20261230
+  pull_request:
+    branches:
+      - seo-content-metadata-hardening-20261228
 
 permissions:
   contents: read
