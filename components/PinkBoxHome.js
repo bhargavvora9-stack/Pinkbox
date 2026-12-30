@@ -54,15 +54,31 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   const categorySlugs = new Set(categories.map((category) => category.slug));
   const hasSanitary = categorySlugs.has('sanitary-pads');
   const hasDiapers = categorySlugs.has('baby-diapers');
-  const title = active?.title || 'Everyday care, thoughtfully chosen';
-  const defaultDescription = hasSanitary && hasDiapers
-    ? 'Explore PinkBox sanitary pads and baby diapers, with clear size, pack-count and product details to help you choose.'
+  const fallbackTitle = hasSanitary && hasDiapers
+    ? 'Sanitary Napkins & Sanitary Pads Online in India'
     : hasSanitary
-      ? 'Explore PinkBox sanitary care, with product sizes, pack counts and details shown on each listing.'
+      ? 'Sanitary Pads & Sanitary Napkins Online'
+      : 'Everyday care, thoughtfully chosen';
+  const hasSanitaryPurchasePhrase = (value) => {
+    const text = String(value || '').toLowerCase();
+    return text.includes('sanitary pad') || text.includes('sanitary napkin');
+  };
+  // Preserve configured campaign copy when it names the product category.
+  // Otherwise use a clear product-search headline instead of a generic banner.
+  const title = hasSanitaryPurchasePhrase(active?.title) ? active.title : fallbackTitle;
+  const eyebrow = hasSanitary && hasDiapers
+    ? 'PINKBOX · SANITARY PADS & BABY DIAPERS'
+    : hasSanitary
+      ? 'PINKBOX · SANITARY PADS & NAPKINS'
+      : 'PINKBOX · EVERYDAY ESSENTIALS';
+  const defaultDescription = hasSanitary && hasDiapers
+    ? 'Shop sanitary napkins and sanitary pads along with 7 Soft baby diapers at PinkBox. Compare sizes, pack counts and current prices before ordering.'
+    : hasSanitary
+      ? 'Shop sanitary napkins and sanitary pads online at PinkBox. Compare available sizes, pack counts and current prices.'
       : hasDiapers
-        ? 'Explore PinkBox baby diapers, with size and pack options clearly shown on each product listing.'
+        ? 'Shop 7 Soft baby diapers online at PinkBox. Compare size and pack options with current prices.'
         : 'Explore the current PinkBox range and find everyday essentials in one place.';
-  const description = active?.subtitle || defaultDescription;
+  const description = hasSanitaryPurchasePhrase(active?.subtitle) ? active.subtitle : defaultDescription;
   const featuredImage = featuredProducts.find((product) => product?.image_url)?.image_url;
   const categoryImage = categories.find((category) => category?.image_url)?.image_url;
   const image = active?.image_url || featuredImage || categoryImage || zipHeroImage;
@@ -73,20 +89,24 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   const configuredButtonHref = active?.button_url || '/shop';
   // Route legacy banner links to the current stock-aware shop listing.
   const buttonHref = configuredButtonHref === '/products' ? '/shop' : configuredButtonHref;
+  // Give consumer shoppers direct category routes from the first screen.
+  const primaryButtonHref = hasSanitary ? '/collections/sanitary-pads' : buttonHref;
+  const primaryButtonText = hasSanitary ? 'Shop sanitary pads' : buttonText;
 
   return (
     <section id="top" className="relative overflow-hidden bg-gradient-soft">
       <div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-background/70 px-4 py-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
-            <Sparkles className="h-3.5 w-3.5" /> PINKBOX · EVERYDAY ESSENTIALS
+            <Sparkles className="h-3.5 w-3.5" /> {eyebrow}
           </span>
           <h1 className="mt-6 font-display text-4xl leading-[1.05] font-semibold text-foreground md:text-6xl">
-            {active ? title : <>Comfort that stays with you, <span className="text-primary">every single day</span></>}
+            {active ? title : <>{title.includes('Online') ? title : <>Comfort that stays with you, <span className="text-primary">every single day</span></>}</>}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">{description}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href={buttonHref} className="inline-flex items-center justify-center rounded-full bg-gradient-brand px-7 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5">{buttonText}</a>
+            <Link href={primaryButtonHref} className="inline-flex items-center justify-center rounded-full bg-gradient-brand px-7 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5">{primaryButtonText}</Link>
+            {hasDiapers && <Link href="/collections/baby-diapers" className="inline-flex items-center justify-center rounded-full border border-primary bg-background px-7 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/5">Shop baby diapers</Link>}
             <a href="#why" className="inline-flex items-center justify-center rounded-full border border-border bg-background px-7 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary">Why PinkBox</a>
             {banners.length > 1 && (
               <div className="flex items-center gap-2">
