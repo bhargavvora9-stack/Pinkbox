@@ -121,8 +121,7 @@ export default function StorefrontAnalytics() {
     fetch('/api/storefront/analytics-config', { cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
-        const s = j?.settings || {};
-        setIds({ ga4: s.ga4_measurement_id || '', pixel: s.meta_pixel_id || '' });
+        setIds({ ga4: j?.ga4_measurement_id || '', pixel: j?.meta_pixel_id || '' });
       })
       .catch(() => {});
   }, [isAdmin, isProductionHost]);
