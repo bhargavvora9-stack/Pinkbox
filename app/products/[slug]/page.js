@@ -42,7 +42,7 @@ function getBulkEnquirySeoDescription(product, websiteName = 'PinkBox') {
 }
 
 function getDiaperPackInfo(slug) {
-  const match = String(slug || '').match(/-(s|m|l|xl)-(\\d+)-pcs$/i);
+  const match = String(slug || '').match(/-(s|m|l|xl)-(\d+)-pcs$/i);
   if (!match) return null;
   return { size: match[1].toUpperCase(), pieces: Number(match[2]) };
 }
