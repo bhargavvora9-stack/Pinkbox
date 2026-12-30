@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toAnalyticsItems, trackGa4Event, trackPurchaseEvent } from '@/lib/analytics';
 
@@ -36,6 +36,7 @@ export default function CartPage() {
   const [payment, setPayment] = useState('COD');
   const [quote, setQuote] = useState({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
   const [quoteLoading, setQuoteLoading] = useState(false);
+  const checkoutStartedRef = useRef(false);
 
   const [form, setForm] = useState(blankForm);
   const [pincodeStatus, setPincodeStatus] = useState('');
@@ -118,6 +119,18 @@ export default function CartPage() {
     () => items.reduce((s, x) => s + Number(x.price || 0) * Number(x.quantity || 0), 0),
     [items]
   );
+
+  // The checkout page is also the cart page. Fire once when a shopper arrives
+  // with items, rather than waiting until they press the final Place Order button.
+  useEffect(() => {
+    if (!hydrated || !items.length || checkoutStartedRef.current) return;
+    checkoutStartedRef.current = true;
+    trackGa4Event('begin_checkout', {
+      currency: 'INR',
+      value: localSubtotal,
+      items: toAnalyticsItems(items),
+    });
+  }, [hydrated, items, localSubtotal]);
 
   const codAllowed = useMemo(() => {
     const base = Boolean(store?.cod_enabled);
@@ -256,13 +269,6 @@ export default function CartPage() {
         throw Error(quote.coupon.message || 'Please remove or correct the coupon code.');
       }
       if (!['COD', 'ONLINE'].includes(payment)) throw Error('Please select a payment method.');
-
-      trackGa4Event('begin_checkout', {
-        currency: 'INR',
-        value: analyticsMerchandiseValue,
-        ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-        items: toAnalyticsItems(items),
-      });
 
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
