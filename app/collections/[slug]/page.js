@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
@@ -250,7 +251,7 @@ export default async function CollectionPage({ params }) {
               {guideLinks.map(([href, label]) => (
                 <a key={href} href={href} className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">{label}</a>
               ))}
-              {isSanitary && <a href="/blog" className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Sanitary Pad Journal</a>}
+              {isSanitary && <Link href="/blog" className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Sanitary Pad Journal</Link>}
             </div>
           </section>
         )}
