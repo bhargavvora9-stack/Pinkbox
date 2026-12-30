@@ -219,7 +219,7 @@ export async function generateMetadata() {
     !storedTitle
       || storedTitle === legacyTitle
       || mentionsRemovedCategory.test(storedTitle)
-      || !/\\bsanitary\\s+napkins?\\b/i.test(storedTitle)
+      || !String(storedTitle).toLowerCase().includes('sanitary napkin')
       ? 'Sanitary Napkins & Sanitary Pads Online in India | PinkBox'
       : storedTitle,
     60,
@@ -228,7 +228,7 @@ export async function generateMetadata() {
     !storedDescription
       || storedDescription === legacyDescription
       || mentionsRemovedCategory.test(storedDescription)
-      || !/\\bsanitary\\s+napkins?\\b/i.test(storedDescription)
+      || !String(storedDescription).toLowerCase().includes('sanitary napkin')
       ? 'Shop sanitary napkins, sanitary pads and 7 Soft baby diapers online at PinkBox. Compare pack sizes, prices and availability. Delivery across India.'
       : storedDescription,
     160,
