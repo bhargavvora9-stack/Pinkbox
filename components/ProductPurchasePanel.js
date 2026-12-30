@@ -79,6 +79,11 @@ export default function ProductPurchasePanel({ product }) {
         // Keep the shopper's existing cart intact; checkout consumes this
         // one-time item separately instead of merging the rest of the cart.
         sessionStorage.setItem('pinkbox_buy_now', JSON.stringify(buyNowItem));
+        trackGa4Event('add_to_cart', {
+          currency: 'INR',
+          value: effectivePrice * qty,
+          items: toAnalyticsItems([{ ...product, ...buyNowItem, quantity: qty }]),
+        });
         setStatus('Opening checkout…');
         setAdded(false);
         router.push('/checkout?buyNow=1');
