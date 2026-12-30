@@ -107,6 +107,15 @@ export default async function ProductPage({ params }) {
   const imageUrls = p.images.filter(x => x.image_url).map(x => x.image_url);
   const hasAvailableVariant = (p.variants || []).length ? p.variants.some(v => Number(v.stock_quantity || 0) > 0) : Number(p.stock_quantity || 0) > 0;
   const inStock = p.track_inventory === false || hasAvailableVariant || p.allow_backorder === true;
+  // Only link the global free-shipping service when it matches this product's
+  // effective checkout rules and the store's current free-shipping settings.
+  const hasNoShippingOverride = p.shipping_charge_override === null || p.shipping_charge_override === undefined;
+  const productShippingOverrideIsFree = hasNoShippingOverride || Number(p.shipping_charge_override) === 0;
+  const storeWideFreeShipping =
+    Number(p.default_shipping_charge || 0) === 0 &&
+    Number(p.free_shipping_threshold || 0) <= 0;
+  const canReferenceGlobalFreeShipping = productShippingOverrideIsFree && storeWideFreeShipping;
+
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -130,12 +139,14 @@ export default async function ProductPage({ params }) {
         hasMerchantReturnPolicy: {
           '@id': absoluteUrl('/pages/refund-policy#return-policy')
         },
-        shippingDetails: {
-          '@type': 'OfferShippingDetails',
-          hasShippingService: {
-            '@id': absoluteUrl('/#standard-shipping')
+        ...(canReferenceGlobalFreeShipping ? {
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            hasShippingService: {
+              '@id': absoluteUrl('/#standard-shipping')
+            }
           }
-        },
+        } : {}),
         seller: {
           '@type': 'Organization',
           '@id': absoluteUrl('/#organization'),
