@@ -8,6 +8,7 @@ import {
   Truck, CreditCard, BarChart3, Bell, Settings, FileText, Image, Navigation,
   Palette, Search, ClipboardList, Layers, GitBranch, Star, Upload, BookOpen,
   Send, Shield, Workflow, HeartPulse, FileBarChart, WandSparkles,
+  ChevronDown, Menu, X, PhoneCall, ListChecks, SlidersHorizontal,
 } from 'lucide-react';
 
 const groups = [
