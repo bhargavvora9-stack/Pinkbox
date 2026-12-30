@@ -274,6 +274,7 @@ export default function CartPage() {
 
   async function submit(e) {
     e.preventDefault();
+    setCheckoutEngaged(true);
     setBusy(true);
     setError('');
     try {
