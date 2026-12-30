@@ -196,7 +196,7 @@ export default async function ProductPage({ params }) {
           shippingDetails: {
             '@type': 'OfferShippingDetails',
             hasShippingService: {
-              '@id': absoluteUrl('/#standard-shipping'),
+              '@id': absoluteUrl('/pages/shipping-policy#standard-shipping'),
             },
           },
         } : {}),
