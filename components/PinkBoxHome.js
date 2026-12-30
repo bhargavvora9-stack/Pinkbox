@@ -54,13 +54,22 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   const categorySlugs = new Set(categories.map((category) => category.slug));
   const hasSanitary = categorySlugs.has('sanitary-pads');
   const hasDiapers = categorySlugs.has('baby-diapers');
-  const title = active?.title || 'Everyday care, thoughtfully chosen';
-  const defaultDescription = hasSanitary && hasDiapers
-    ? 'Explore PinkBox sanitary pads and baby diapers, with clear size, pack-count and product details to help you choose.'
+  const title = active?.title || (hasSanitary && hasDiapers
+    ? 'Sanitary Pads & Baby Diapers Online in India'
     : hasSanitary
-      ? 'Explore PinkBox sanitary care, with product sizes, pack counts and details shown on each listing.'
+      ? 'Sanitary Pads & Sanitary Napkins Online'
+      : 'Everyday care, thoughtfully chosen');
+  const eyebrow = hasSanitary && hasDiapers
+    ? 'PINKBOX · SANITARY PADS & BABY DIAPERS'
+    : hasSanitary
+      ? 'PINKBOX · SANITARY PADS & NAPKINS'
+      : 'PINKBOX · EVERYDAY ESSENTIALS';
+  const defaultDescription = hasSanitary && hasDiapers
+    ? 'Shop sanitary napkins and sanitary pads along with 7 Soft baby diapers at PinkBox. Compare sizes, pack counts and current prices before ordering.'
+    : hasSanitary
+      ? 'Shop sanitary napkins and sanitary pads online at PinkBox. Compare available sizes, pack counts and current prices.'
       : hasDiapers
-        ? 'Explore PinkBox baby diapers, with size and pack options clearly shown on each product listing.'
+        ? 'Shop 7 Soft baby diapers online at PinkBox. Compare size and pack options with current prices.'
         : 'Explore the current PinkBox range and find everyday essentials in one place.';
   const description = active?.subtitle || defaultDescription;
   const featuredImage = featuredProducts.find((product) => product?.image_url)?.image_url;
@@ -82,10 +91,10 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
       <div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-background/70 px-4 py-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
-            <Sparkles className="h-3.5 w-3.5" /> PINKBOX · EVERYDAY ESSENTIALS
+            <Sparkles className="h-3.5 w-3.5" /> {eyebrow}
           </span>
           <h1 className="mt-6 font-display text-4xl leading-[1.05] font-semibold text-foreground md:text-6xl">
-            {active ? title : <>Comfort that stays with you, <span className="text-primary">every single day</span></>}
+            {active ? title : <>{title.includes('Online') ? title : <>Comfort that stays with you, <span className="text-primary">every single day</span></>}</>}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">{description}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
