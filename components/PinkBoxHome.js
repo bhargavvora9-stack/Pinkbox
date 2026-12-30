@@ -350,7 +350,7 @@ function Newsletter({ section }) {
       const response = await fetch('/api/storefront/newsletter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,phone:whatsappOptIn?phone:'',whatsapp_opt_in:whatsappOptIn})});
       const data = await response.json();
       if(!response.ok) throw new Error(data.error || 'We could not subscribe you. Please try again.');
-      setEmail('');setPhone('');setWhatsappOptIn(false);setStatus(data.message || 'Thanks! You are on the Pink Box list.');
+      setEmail('');setPhone('');setWhatsappOptIn(false);setStatus(data.message || 'Thanks! You are on the PinkBox list.');
     } catch(error) {
       setStatus(error instanceof Error?error.message:'We could not subscribe you. Please try again.');
     } finally {setBusy(false);}
