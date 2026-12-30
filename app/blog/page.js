@@ -17,7 +17,7 @@ export async function generateMetadata(){
  const {s}=await getBlogStore();
  if(!s)return {title:'Journal | PinkBox'};
  const title=`Journal & Guides | ${s.website_name||'PinkBox'}`;
- const description=`Ideas, practical product guides and updates from ${s.website_name||'PinkBox'}.`;
+ const description='Explore practical PinkBox guides on sanitary pad length, fit, wings, absorbency labels and surface feel. Compare pack details before choosing.';
  return {
   title,
   description,
