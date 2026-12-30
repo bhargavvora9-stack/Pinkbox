@@ -51,9 +51,16 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
     return () => clearInterval(timer);
   }, [count]);
   const active = banners.length ? banners[index % banners.length] : null;
-  const categorySlugs = new Set(categories.map((category) => category.slug));
-  const hasSanitary = categorySlugs.has('sanitary-pads');
-  const hasDiapers = categorySlugs.has('baby-diapers');
+  const categoryKeys = categories.map((category) => ({
+    slug: String(category?.slug || '').trim().toLowerCase(),
+    name: String(category?.name || '').trim().toLowerCase(),
+  }));
+  const hasSanitary = categoryKeys.some(({ slug, name }) =>
+    slug === 'sanitary-pads' || name.includes('sanitary pad') || name.includes('sanitary napkin')
+  );
+  const hasDiapers = categoryKeys.some(({ slug, name }) =>
+    slug === 'baby-diapers' || name.includes('baby diaper')
+  );
   const fallbackTitle = hasSanitary && hasDiapers
     ? 'Sanitary Napkins & Sanitary Pads Online in India'
     : hasSanitary
