@@ -31,6 +31,16 @@ function getProductSeoDescription(product) {
   return description || `Shop ${product.title} online at PinkBox. Check product details and availability, with delivery across India.`;
 }
 
+// Bulk-only products have no retail checkout price, but their stored SEO copy can
+// still describe the exact variant and pack. Fall back safely when no custom copy exists.
+function getBulkEnquirySeoDescription(product, websiteName = 'PinkBox') {
+  const description = String(product?.seo_description || '').trim();
+  if (description && !/(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?/i.test(description)) {
+    return description;
+  }
+  return `Wholesale enquiries for ${product.title} at ${websiteName}. Share your required quantity and delivery city to receive a bulk quote.`;
+}
+
 function getShippingHighlight(product) {
   const override = product?.shipping_charge_override;
   if (override !== null && override !== undefined && Number.isFinite(Number(override))) {
@@ -81,7 +91,7 @@ export async function generateMetadata({ params }) {
   const title = limitMetaText(p.seo_title || (p.title + ' | ' + (p.website_name || 'PinkBox')), 60);
   const description = limitMetaText(
     p.bulk_enquiry_only
-      ? 'Wholesale enquiries for ' + p.title + ' at ' + (p.website_name || 'PinkBox') + '. Share your required quantity and delivery city to receive a bulk quote.'
+      ? getBulkEnquirySeoDescription(p, p.website_name || 'PinkBox')
       : getProductSeoDescription(p),
     160,
   );
@@ -112,7 +122,7 @@ export default async function ProductPage({ params }) {
     '@type': 'Product',
     name: p.title,
     description: p.bulk_enquiry_only
-      ? `Available for wholesale / bulk requirements. Contact ${p.website_name || 'PinkBox'} for product pricing and a quote.`
+      ? getBulkEnquirySeoDescription(p, p.website_name || 'PinkBox')
       : getProductSeoDescription(p),
     sku: p.sku || undefined,
     brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
