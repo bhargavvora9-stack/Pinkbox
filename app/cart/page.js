@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toAnalyticsItems, trackGa4Event, trackPurchaseEvent } from '@/lib/analytics';
 
@@ -27,6 +27,7 @@ const blankForm = { name: '', phone: '', email: '', address: '', city: '', distr
 
 export default function CartPage() {
   const [items, setItems] = useState([]);
+  const [buyNowMode, setBuyNowMode] = useState(false);
   const [store, setStore] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hydrated, setHydrated] = useState(false);
@@ -35,12 +36,28 @@ export default function CartPage() {
   const [payment, setPayment] = useState('COD');
   const [quote, setQuote] = useState({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
   const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteReady, setQuoteReady] = useState(false);
+  const [checkoutEngaged, setCheckoutEngaged] = useState(false);
+  const checkoutStartedRef = useRef(false);
 
   const [form, setForm] = useState(blankForm);
   const [pincodeStatus, setPincodeStatus] = useState('');
 
   useEffect(() => {
-    setItems(readCart());
+    let initialItems = readCart();
+    const isBuyNowCheckout = new URLSearchParams(window.location.search).get('buyNow') === '1';
+    if (isBuyNowCheckout) {
+      try {
+        const buyNowItem = JSON.parse(sessionStorage.getItem('pinkbox_buy_now') || 'null');
+        if (buyNowItem && typeof buyNowItem === 'object' && buyNowItem.id) {
+          initialItems = [buyNowItem];
+          setBuyNowMode(true);
+          // Buy Now is an explicit checkout action, unlike merely opening the cart.
+          setCheckoutEngaged(true);
+        }
+      } catch {}
+    }
+    setItems(initialItems);
     getSessionId();
     try {
       const savedForm = JSON.parse(sessionStorage.getItem('pinkbox_checkout_form') || 'null');
@@ -60,10 +77,10 @@ export default function CartPage() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || buyNowMode) return;
     localStorage.setItem('pinkbox_cart', JSON.stringify(items));
     window.dispatchEvent(new Event('pinkbox-cart-updated'));
-  }, [items, hydrated]);
+  }, [items, hydrated, buyNowMode]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -107,6 +124,8 @@ export default function CartPage() {
     [items]
   );
 
+
+
   const codAllowed = useMemo(() => {
     const base = Boolean(store?.cod_enabled);
     return items.every((x) => x.cod_override === true || x.cod_override === false ? x.cod_override : base);
@@ -127,8 +146,11 @@ export default function CartPage() {
     let cancelled = false;
     if (!items.length) {
       setQuote({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
+      setQuoteReady(false);
       return undefined;
     }
+    // Do not report checkout value until the server has resolved discounts/coupons.
+    setQuoteReady(false);
     const timer = setTimeout(async () => {
       setQuoteLoading(true);
       try {
@@ -153,10 +175,14 @@ export default function CartPage() {
             total: Number(j.total || 0),
             coupon: j.coupon || null,
           });
+          setQuoteReady(true);
           setError(j.coupon && !j.coupon.valid ? j.coupon.message : '');
         }
       } catch (e) {
-        if (!cancelled) setError(e.message);
+        if (!cancelled) {
+          setQuoteReady(false);
+          setError(e.message);
+        }
       } finally {
         if (!cancelled) setQuoteLoading(false);
       }
@@ -193,10 +219,28 @@ export default function CartPage() {
     : 'Free shipping is available on all orders.';
   const analyticsMerchandiseValue = Math.max(0, Number(quote.subtotal || localSubtotal) - Number(quote.discount || 0));
 
+  // Fire once after the server has resolved the checkout quote. This keeps
+  // GA4 value and coupon attribution aligned with the amount the shopper sees.
+  useEffect(() => {
+    if (!hydrated || !checkoutEngaged || !items.length || !quoteReady || quoteLoading || checkoutStartedRef.current) return;
+    checkoutStartedRef.current = true;
+    trackGa4Event('begin_checkout', {
+      currency: 'INR',
+      value: analyticsMerchandiseValue,
+      ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
+      items: toAnalyticsItems(items),
+    });
+  }, [hydrated, checkoutEngaged, items, quoteReady, quoteLoading, analyticsMerchandiseValue, form.coupon_code]);
+
   const updateQty = (id, q) =>
     setItems((a) => a.map((x) => x.id === id ? { ...x, quantity: Math.max(1, Number(q) || 1) } : x));
 
-  const onField = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const onField = (e) => {
+    if (['name', 'phone', 'email', 'address', 'pincode', 'city', 'district', 'state'].includes(e.target.name)) {
+      setCheckoutEngaged(true);
+    }
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  };
 
   async function loadRazorpay() {
     if (window.Razorpay) return true;
@@ -245,12 +289,9 @@ export default function CartPage() {
       }
       if (!['COD', 'ONLINE'].includes(payment)) throw Error('Please select a payment method.');
 
-      trackGa4Event('begin_checkout', {
-        currency: 'INR',
-        value: analyticsMerchandiseValue,
-        ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
-        items: toAnalyticsItems(items),
-      });
+      // A valid order submission is checkout engagement even when saved details were restored.
+      // The begin_checkout effect still waits for the server-resolved quote.
+      setCheckoutEngaged(true);
 
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
@@ -270,8 +311,9 @@ export default function CartPage() {
           shipping: Number(quote.shipping || 0),
           items: toAnalyticsItems(items),
         });
-        localStorage.removeItem('pinkbox_cart');
+        if (!buyNowMode) localStorage.removeItem('pinkbox_cart');
         sessionStorage.removeItem('pinkbox_checkout_form');
+        if (buyNowMode) sessionStorage.removeItem('pinkbox_buy_now');
         sessionStorage.removeItem('pinkbox_payment_method');
         setItems([]);
         window.location.href = trackingUrl;
@@ -350,8 +392,9 @@ export default function CartPage() {
         shipping: Number(quote.shipping || 0),
         items: toAnalyticsItems(items),
       });
-      localStorage.removeItem('pinkbox_cart');
+      if (!buyNowMode) localStorage.removeItem('pinkbox_cart');
       sessionStorage.removeItem('pinkbox_checkout_form');
+      if (buyNowMode) sessionStorage.removeItem('pinkbox_buy_now');
       sessionStorage.removeItem('pinkbox_payment_method');
       setItems([]);
       window.location.href = trackingUrl;
@@ -437,8 +480,8 @@ export default function CartPage() {
               </div>
 
               <div className="mt-5 space-y-3">
-                {codAllowed && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => setPayment('COD')} /><span><b>Cash on Delivery</b><small className="block text-[#846f70]">Pay when your order arrives.</small></span></label>}
-                {onlineEnabled && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => setPayment('ONLINE')} /><span><b>Online payment</b><small className="block text-[#846f70]">Secure checkout with Razorpay.</small></span></label>}
+                {codAllowed && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => { setCheckoutEngaged(true); setPayment('COD'); }} /><span><b>Cash on Delivery</b><small className="block text-[#846f70]">Pay when your order arrives.</small></span></label>}
+                {onlineEnabled && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => { setCheckoutEngaged(true); setPayment('ONLINE'); }} /><span><b>Online payment</b><small className="block text-[#846f70]">Secure checkout with Razorpay.</small></span></label>}
                 {!codAllowed && !onlineEnabled && <p className="text-sm text-red-600">No payment method is available for the items in your cart. Please contact us.</p>}
               </div>
 
