@@ -205,12 +205,7 @@ export default async function ProductPage({ params }) {
           '@id': absoluteUrl('/#organization'),
           name: p.website_name || 'PinkBox',
           url: absoluteUrl('/'),
-          ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {}),
-          hasMerchantReturnPolicy: {
-            '@type': 'MerchantReturnPolicy',
-            applicableCountry: 'IN',
-            merchantReturnLink: absoluteUrl('/pages/refund-policy'),
-          }
+          ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {})
         },
       }
     } : {})
