@@ -184,7 +184,6 @@ export default async function CollectionPage({ params }) {
       ]
     : isBabyDiapers
       ? [
-          ['/pages/baby-diaper-size-guide', 'Baby Diaper Size Guide'],
           ['/pages/shipping-policy', 'Shipping & Delivery'],
           ['/pages/refund-policy', 'Returns & Refunds'],
           ['/pages/contact-us', 'Customer Support'],
@@ -232,6 +231,17 @@ export default async function CollectionPage({ params }) {
               ? 'Shop 7 Soft baby diapers online at PinkBox. Compare available sizes and pack counts, then check product details and current prices before choosing a pack.'
               : category.description || `Explore the PinkBox ${category.name} collection with product details, current prices and availability.`}
         </p>
+        {isBabyDiapers && (
+          <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-card px-4 py-3 text-sm">
+            <span className="text-muted-foreground">Not sure which size to choose?</span>
+            <Link
+              href="/pages/baby-diaper-size-guide"
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Read the 7 Soft baby diaper size guide by weight
+            </Link>
+          </div>
+        )}
         <div className="mt-8">
           <ZipReferenceProductGrid products={products} />
         </div>
@@ -240,12 +250,12 @@ export default async function CollectionPage({ params }) {
           <section className="mt-14 rounded-2xl border border-border bg-card p-6">
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">{isSanitary ? 'Explore sanitary care' : 'Baby care'}</p>
             <h2 className="mt-2 text-2xl font-semibold text-foreground">
-              {isSanitary ? 'Sanitary pads for everyday, night and heavy flow' : 'Compare baby diaper sizes and pack counts'}
+              {isSanitary ? 'Sanitary pads for everyday, night and heavy flow' : 'Delivery and order support'}
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
               {isSanitary
                 ? 'Explore guides covering sanitary pads, sanitary napkins, 320mm pads, heavy-flow protection, cottony surfaces and anti-bacterial options.'
-                : 'Browse 7 Soft disposable baby diapers and compare listed sizes, pack counts and current prices before ordering.'}
+                : 'Review PinkBox delivery, returns and customer-support information before placing your baby diaper order.'}
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               {guideLinks.map(([href, label]) => (
