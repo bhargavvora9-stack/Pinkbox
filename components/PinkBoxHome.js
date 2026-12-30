@@ -54,11 +54,18 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
   const categorySlugs = new Set(categories.map((category) => category.slug));
   const hasSanitary = categorySlugs.has('sanitary-pads');
   const hasDiapers = categorySlugs.has('baby-diapers');
-  const title = active?.title || (hasSanitary && hasDiapers
+  const fallbackTitle = hasSanitary && hasDiapers
     ? 'Sanitary Napkins & Sanitary Pads Online in India'
     : hasSanitary
       ? 'Sanitary Pads & Sanitary Napkins Online'
-      : 'Everyday care, thoughtfully chosen');
+      : 'Everyday care, thoughtfully chosen';
+  const hasSanitaryPurchasePhrase = (value) => {
+    const text = String(value || '').toLowerCase();
+    return text.includes('sanitary pad') || text.includes('sanitary napkin');
+  };
+  // Preserve configured campaign copy when it names the product category.
+  // Otherwise use a clear product-search headline instead of a generic banner.
+  const title = hasSanitaryPurchasePhrase(active?.title) ? active.title : fallbackTitle;
   const eyebrow = hasSanitary && hasDiapers
     ? 'PINKBOX · SANITARY PADS & BABY DIAPERS'
     : hasSanitary
@@ -71,7 +78,7 @@ function Hero({ banner, featuredProducts = [], categories = [] }) {
       : hasDiapers
         ? 'Shop 7 Soft baby diapers online at PinkBox. Compare size and pack options with current prices.'
         : 'Explore the current PinkBox range and find everyday essentials in one place.';
-  const description = active?.subtitle || defaultDescription;
+  const description = hasSanitaryPurchasePhrase(active?.subtitle) ? active.subtitle : defaultDescription;
   const featuredImage = featuredProducts.find((product) => product?.image_url)?.image_url;
   const categoryImage = categories.find((category) => category?.image_url)?.image_url;
   const image = active?.image_url || featuredImage || categoryImage || zipHeroImage;
