@@ -136,6 +136,16 @@ export default async function ProductPage({ params }) {
         price: Number(p.price || 0).toFixed(2),
         availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         itemCondition: 'https://schema.org/NewCondition',
+        // Reference the store-wide policies defined in the homepage Organization JSON-LD.
+        hasMerchantReturnPolicy: {
+          '@id': absoluteUrl('/pages/refund-policy#return-policy')
+        },
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          hasShippingService: {
+            '@id': absoluteUrl('/#standard-shipping')
+          }
+        },
         seller: {
           '@type': 'Organization',
           '@id': absoluteUrl('/#organization'),
