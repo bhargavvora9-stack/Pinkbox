@@ -118,7 +118,7 @@ export default function StorefrontAnalytics() {
     // analytics. This also avoids loading store settings solely for tracking.
     if (isAdmin || !isProductionHost) return;
 
-    fetch('/api/storefront', { cache: 'no-store' })
+    fetch('/api/storefront/analytics-config', { cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
         const s = j?.settings || {};
