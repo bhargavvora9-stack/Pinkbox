@@ -36,6 +36,7 @@ export default function CartPage() {
   const [payment, setPayment] = useState('COD');
   const [quote, setQuote] = useState({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
   const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteReady, setQuoteReady] = useState(false);
   const checkoutStartedRef = useRef(false);
 
   const [form, setForm] = useState(blankForm);
@@ -120,17 +121,7 @@ export default function CartPage() {
     [items]
   );
 
-  // The checkout page is also the cart page. Fire once when a shopper arrives
-  // with items, rather than waiting until they press the final Place Order button.
-  useEffect(() => {
-    if (!hydrated || !items.length || checkoutStartedRef.current) return;
-    checkoutStartedRef.current = true;
-    trackGa4Event('begin_checkout', {
-      currency: 'INR',
-      value: localSubtotal,
-      items: toAnalyticsItems(items),
-    });
-  }, [hydrated, items, localSubtotal]);
+
 
   const codAllowed = useMemo(() => {
     const base = Boolean(store?.cod_enabled);
@@ -152,8 +143,11 @@ export default function CartPage() {
     let cancelled = false;
     if (!items.length) {
       setQuote({ subtotal: 0, discount: 0, shipping: 0, total: 0, coupon: null });
+      setQuoteReady(false);
       return undefined;
     }
+    // Do not report checkout value until the server has resolved discounts/coupons.
+    setQuoteReady(false);
     const timer = setTimeout(async () => {
       setQuoteLoading(true);
       try {
@@ -178,10 +172,14 @@ export default function CartPage() {
             total: Number(j.total || 0),
             coupon: j.coupon || null,
           });
+          setQuoteReady(true);
           setError(j.coupon && !j.coupon.valid ? j.coupon.message : '');
         }
       } catch (e) {
-        if (!cancelled) setError(e.message);
+        if (!cancelled) {
+          setQuoteReady(false);
+          setError(e.message);
+        }
       } finally {
         if (!cancelled) setQuoteLoading(false);
       }
@@ -217,6 +215,19 @@ export default function CartPage() {
     ? (cartSubtotal >= freeShippingThreshold ? 'You unlocked free shipping on this order.' : money(freeShippingThreshold - cartSubtotal) + ' more to unlock free shipping.')
     : 'Free shipping is available on all orders.';
   const analyticsMerchandiseValue = Math.max(0, Number(quote.subtotal || localSubtotal) - Number(quote.discount || 0));
+
+  // Fire once after the server has resolved the checkout quote. This keeps
+  // GA4 value and coupon attribution aligned with the amount the shopper sees.
+  useEffect(() => {
+    if (!hydrated || !items.length || !quoteReady || quoteLoading || checkoutStartedRef.current) return;
+    checkoutStartedRef.current = true;
+    trackGa4Event('begin_checkout', {
+      currency: 'INR',
+      value: analyticsMerchandiseValue,
+      ...(form.coupon_code ? { coupon: form.coupon_code } : {}),
+      items: toAnalyticsItems(items),
+    });
+  }, [hydrated, items, quoteReady, quoteLoading, analyticsMerchandiseValue, form.coupon_code]);
 
   const updateQty = (id, q) =>
     setItems((a) => a.map((x) => x.id === id ? { ...x, quantity: Math.max(1, Number(q) || 1) } : x));
