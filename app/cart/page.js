@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import { toAnalyticsItems, trackGa4Event, trackPurchaseEvent } from '@/lib/analytics';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -26,6 +27,7 @@ const getSessionId = () => {
 const blankForm = { name: '', phone: '', email: '', address: '', city: '', district: '', state: '', pincode: '', note: '', coupon_code: '' };
 
 export default function CartPage() {
+  const router=useRouter();
   const [items, setItems] = useState([]);
   const [buyNowMode, setBuyNowMode] = useState(false);
   const [store, setStore] = useState(null);
@@ -317,7 +319,7 @@ export default function CartPage() {
         if (buyNowMode) sessionStorage.removeItem('pinkbox_buy_now');
         sessionStorage.removeItem('pinkbox_payment_method');
         setItems([]);
-        window.location.href = trackingUrl;
+        router.push(trackingUrl);
         return;
       }
 
@@ -378,7 +380,7 @@ export default function CartPage() {
                 console.warn('Payment status could not be confirmed on dismissal:', cancelError);
               }
               reject(Error('Payment was not completed. Opening your saved order so you can safely retry.'));
-              window.location.assign(trackingUrl);
+              router.push(trackingUrl);
             },
           },
           theme: { color: '#d8899d' },
