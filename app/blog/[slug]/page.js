@@ -52,8 +52,8 @@ export default async function BlogPage({params}){
 
 const BLOG_SEO_OVERRIDES = {
  '320mm-sanitary-pads-length-guide': {
-  title: '320mm Sanitary Pads: 32cm Length Explained | PinkBox',
-  description: '320mm means 32cm in sanitary pads. See what this length tells you, compare pad sizes and pack options, then shop 320mm pads at PinkBox.',
+  title: '320mm Sanitary Pads: 32cm Size & Fit | PinkBox',
+  description: '320mm sanitary pads are 32cm long (about 12.6 inches). Learn what the size means, compare coverage and absorbency, and check 320mm options at PinkBox.',
  },
  'sanitary-pad-odour-control-guide': {
   title: 'Odor Control Sanitary Pads: What They Do | PinkBox',
