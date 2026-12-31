@@ -220,7 +220,7 @@ export async function generateMetadata() {
       || storedTitle === legacyTitle
       || mentionsRemovedCategory.test(storedTitle)
       || !String(storedTitle).toLowerCase().includes('sanitary napkin')
-      ? 'Sanitary Napkins & Sanitary Pads Online in India | PinkBox'
+      ? 'Sanitary Napkins & 320mm Pads Online | PinkBox'
       : storedTitle,
     60,
   );
