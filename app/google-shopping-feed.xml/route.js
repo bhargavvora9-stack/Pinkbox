@@ -3,6 +3,12 @@ import { createAdminClient } from '@/lib/supabase-admin';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+function feedDescription(value) {
+  return String(value ?? '')
+    .replace(/\\s*\\|\\s*Brochure case badge printed\\s*["“]?\\s*80\\s*Pcs\\s*["”]?\\s*/i, '')
+    .trim();
+}
+
 function esc(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -77,8 +83,8 @@ export async function GET() {
     const image = imageMap.get(p.id)?.image_url;
     if (!image) return '';
 
-    const description = p.short_description || p.description || p.title;
-    const availability = Number(p.stock_quantity || 0) > 0 || p.allow_backorder ? 'in stock' : 'out of stock';
+    const description = feedDescription(p.short_description || p.description || p.title);
+    const availability = Number(p.stock_quantity || 0) > 0 || p.allow_backorder ? 'in_stock' : 'out_of_stock';
     const link = base + '/products/' + encodeURIComponent(p.slug);
 
     return [
@@ -90,6 +96,7 @@ export async function GET() {
       '<g:image_link>', esc(image), '</g:image_link>',
       '<g:availability>', availability, '</g:availability>',
       '<g:condition>new</g:condition>',
+      '<g:identifier_exists>no</g:identifier_exists>',
       '<g:price>', esc(Number(p.price).toFixed(2)), ' INR</g:price>',
       p.brand ? '<g:brand>' + esc(p.brand) + '</g:brand>' : '',
       productCategoryMap.get(p.id) ? '<g:product_type>' + esc(productCategoryMap.get(p.id)) + '</g:product_type>' : '',
