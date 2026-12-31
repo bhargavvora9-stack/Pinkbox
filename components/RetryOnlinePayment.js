@@ -124,7 +124,7 @@ export default function RetryOnlinePayment({ orderId, orderNumber, totalAmount, 
 
       setMessage('Payment verified successfully. Refreshing your order status…');
       router.refresh();
-      window.location.assign(`/orders/${encodeURIComponent(orderId)}?token=${encodeURIComponent(trackingToken)}`);
+      router.push(`/orders/${encodeURIComponent(orderId)}?token=${encodeURIComponent(trackingToken)}`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Payment could not be completed. Please try again.');
     } finally {
