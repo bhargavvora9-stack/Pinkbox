@@ -401,7 +401,7 @@ export default function CartPage() {
       if (buyNowMode) sessionStorage.removeItem('pinkbox_buy_now');
       sessionStorage.removeItem('pinkbox_payment_method');
       setItems([]);
-      window.location.href = trackingUrl;
+      router.push(trackingUrl);
     } catch (err) {
       setError(err.message || 'Something went wrong.');
     } finally {
