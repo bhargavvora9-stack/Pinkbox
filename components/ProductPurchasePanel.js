@@ -10,7 +10,7 @@ const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFract
 
 export default function ProductPurchasePanel({ product }) {
   const router = useRouter();
-  const variants = Array.isArray(product.variants) ? product.variants.filter(v => v?.is_active !== false) : [];
+  const variants = useMemo(() => Array.isArray(product.variants) ? product.variants.filter(v => v?.is_active !== false) : [], [product.variants]);
   const [selectedVariantId, setSelectedVariantId] = useState(variants[0]?.id || null);
   const selectedVariant = useMemo(() => variants.find(v => v.id === selectedVariantId) || variants[0] || null, [variants, selectedVariantId]);
   const effectivePrice = Number(selectedVariant && Number(selectedVariant.price) > 0 ? selectedVariant.price : product.price ?? 0);
@@ -32,7 +32,7 @@ export default function ProductPurchasePanel({ product }) {
       value: effectivePrice,
       items: toAnalyticsItems([product]),
     });
-  }, [product.id, effectivePrice]);
+  }, [product, effectivePrice]);
 
   function toggleWishlist() {
     try {
