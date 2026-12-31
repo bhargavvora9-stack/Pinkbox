@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Save, Plus, Trash2, Edit3, RefreshCw, Palette, FileText, LayoutTemplate, Search, Eye, EyeOff } from 'lucide-react';
 
 const api = async (url, options) => { const r = await fetch(url, options); const j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.error || 'Request failed'); return j; };
@@ -19,7 +19,7 @@ export function Phase4Theme(){
 
 export function Phase4SEO(){
  const [seo,setSeo]=useState({default_meta_title:'',default_meta_description:'',robots_txt:'',sitemap_enabled:true}),[rows,setRows]=useState([]),[form,setForm]=useState({from_path:'',to_path:'',status_code:301,is_active:true}),[err,setErr]=useState(''),[msg,setMsg]=useState('');
- const load=async()=>{try{const [s,r]=await Promise.all([api('/api/website/phase4?resource=seo'),api('/api/website/phase4?resource=redirects')]);setSeo(s.data||{...seo});setRows(r.data||[]);setErr('')}catch(e){setErr(e.message)}};useEffect(()=>{load()},[]);
+ const load=useCallback(async()=>{try{const [s,r]=await Promise.all([api('/api/website/phase4?resource=seo'),api('/api/website/phase4?resource=redirects')]);setSeo(current=>s.data||{...current});setRows(r.data||[]);setErr('')}catch(e){setErr(e.message)}},[]);useEffect(()=>{load()},[load]);
  const saveSeo=async e=>{e.preventDefault();try{await api('/api/website/phase4?resource=seo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(seo)});setMsg('SEO settings saved.')}catch(e){setErr(e.message)}};
  const addRedirect=async e=>{e.preventDefault();try{await api('/api/website/phase4?resource=redirects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});setForm({from_path:'',to_path:'',status_code:301,is_active:true});setMsg('Redirect added.');load()}catch(e){setErr(e.message)}};
  const del=async id=>{if(!confirm('Delete redirect?'))return;try{await api(`/api/website/phase4?resource=redirects&id=${id}`,{method:'DELETE'});load()}catch(e){setErr(e.message)}};
