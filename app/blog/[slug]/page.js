@@ -56,8 +56,8 @@ const BLOG_SEO_OVERRIDES = {
   description: '320mm means 32cm in sanitary pads. See what this length tells you, compare pad sizes and pack options, then shop 320mm pads at PinkBox.',
  },
  'sanitary-pad-odour-control-guide': {
-  title: 'Odor Control Sanitary Pads: What to Know | PinkBox',
-  description: 'Understand odor and odour-control pad labels. Compare product wording and check pack details before choosing sanitary pads.',
+  title: 'Odor Control Sanitary Pads: What They Do | PinkBox',
+  description: 'Learn what odor-control pad claims mean, how pads absorb menstrual flow and manage moisture, and why fragrance is different. Compare pad labels at PinkBox.',
  },
 };
 
