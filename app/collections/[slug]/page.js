@@ -189,7 +189,6 @@ export default async function CollectionPage({ params }) {
         ['/pages/anti-bacterial-sanitary-pads', 'Anti-Bacterial Sanitary Pads'],
         ['/pages/24-care-sanitary-pads', '24 Care Sanitary Pads'],
         ['/pages/7-soft-sanitary-pads', '7 Soft Sanitary Pads'],
-        ['/blog/sanitary-pad-odour-control-guide', 'Odor Control Pad Guide'],
       ]
     : isBabyDiapers
       ? [
