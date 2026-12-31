@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
 import { filterAvailableProducts } from '@/lib/product-availability';
@@ -134,6 +134,13 @@ async function getCollection(slug) {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
+  if (slug === 'bags') {
+    return {
+      title: 'Shop Sanitary Pads & Baby Diapers Online | PinkBox',
+      alternates: { canonical: '/shop' },
+      robots: { index: false, follow: true },
+    };
+  }
   const collection = await getCollection(slug);
   if (!collection) return { title: 'Collection | PinkBox' };
   const isSanitary = collection.category.slug === 'sanitary-pads';
@@ -167,6 +174,7 @@ export async function generateMetadata({ params }) {
 
 export default async function CollectionPage({ params }) {
   const { slug } = await params;
+  if (slug === 'bags') permanentRedirect('/shop');
   const collection = await getCollection(slug);
   if (!collection || !collection.products?.length) notFound();
 

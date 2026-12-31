@@ -78,23 +78,11 @@ const getProduct = cache(async function getProduct(slug) {
     product = replacement && (replacement.bulk_enquiry_only === true || Number(replacement.price || 0) > 0) ? replacement : null;
   }
   if (!product) return null;
-  const [{ data: images }, { data: variants }, { data: categoryMappings }, shippingRulesResult, activeZonesResult, activeMethodsResult] = await Promise.all([
+  const [{ data: images }, { data: variants }, { data: categoryMappings }] = await Promise.all([
     db.from('website_product_images').select('image_url,alt_text,is_primary,sort_order').eq('company_id', settings.company_id).eq('product_id', product.id).order('sort_order'),
     db.from('website_product_variants').select('id,sku,title,option_values,price,compare_at_price,stock_quantity,image_url,is_active').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_active', true).order('created_at'),
     db.from('website_product_categories').select('category_id').eq('company_id', settings.company_id).eq('product_id', product.id),
-    db.from('website_shipping_rules').select('zone_id,method_id,rate').eq('company_id', settings.company_id).eq('is_active', true),
-    db.from('website_shipping_zones').select('id').eq('company_id', settings.company_id).eq('is_active', true),
-    db.from('website_shipping_methods').select('id').eq('company_id', settings.company_id).eq('is_active', true),
   ]);
-  const activeZoneIds = new Set((activeZonesResult.data || []).map((zone) => zone.id));
-  const activeMethodIds = new Set((activeMethodsResult.data || []).map((method) => method.id));
-  const shippingRulesAllowFreeShipping =
-    !shippingRulesResult.error && !activeZonesResult.error && !activeMethodsResult.error &&
-    (shippingRulesResult.data || []).every((rule) => {
-      const appliesToActiveZone = rule.zone_id === null || activeZoneIds.has(rule.zone_id);
-      const appliesToActiveMethod = rule.method_id === null || activeMethodIds.has(rule.method_id);
-      return !appliesToActiveZone || !appliesToActiveMethod || Number(rule.rate || 0) <= 0;
-    });
   const categoryIds = [...new Set((categoryMappings || []).map((x) => x.category_id).filter(Boolean))];
   const { data: categories } = categoryIds.length
     ? await db.from('website_categories').select('id,slug').eq('company_id', settings.company_id).in('id', categoryIds).eq('is_active', true)
@@ -124,7 +112,7 @@ const getProduct = cache(async function getProduct(slug) {
   const orderedImages = [...(images || [])].sort((a, b) => (Number(b.is_primary) - Number(a.is_primary)) || (Number(a.sort_order || 0) - Number(b.sort_order || 0)));
   const resolvedImages = orderedImages.length ? orderedImages : (product.sku ? [{ image_url: `/catalog-products/${String(product.sku).toLowerCase()}.webp`, alt_text: product.title, is_primary: true, sort_order: 0 }] : []);
   const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
-  return { ...product, category_slugs, related_diaper_products, shipping_rules_allow_free_shipping: shippingRulesAllowFreeShipping, website_name: settings.website_name, logo_url: settings.logo_url, phone: settings.phone, whatsapp_number: settings.whatsapp_number, email: settings.email, address: settings.address, instagram_url: settings.instagram_url, facebook_url: settings.facebook_url, youtube_url: settings.youtube_url, announcement_text: settings.announcement_text, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: resolvedImages, variants: variants || [], reviews: reviews || [] };
+  return { ...product, category_slugs, related_diaper_products, website_name: settings.website_name, logo_url: settings.logo_url, phone: settings.phone, whatsapp_number: settings.whatsapp_number, email: settings.email, address: settings.address, instagram_url: settings.instagram_url, facebook_url: settings.facebook_url, youtube_url: settings.youtube_url, announcement_text: settings.announcement_text, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: resolvedImages, variants: variants || [], reviews: reviews || [] };
 });
 
 export async function generateMetadata({ params }) {
@@ -161,15 +149,10 @@ export default async function ProductPage({ params }) {
   const imageUrls = p.images.filter(x => x.image_url).map(x => x.image_url);
   const hasAvailableVariant = (p.variants || []).length ? p.variants.some(v => Number(v.stock_quantity || 0) > 0) : Number(p.stock_quantity || 0) > 0;
   const inStock = p.track_inventory === false || hasAvailableVariant || p.allow_backorder === true;
-  // Reference the global free-shipping service only when this product's
-  // effective checkout rules and store-wide shipping settings guarantee it.
-  const hasNoShippingOverride = p.shipping_charge_override === null || p.shipping_charge_override === undefined;
-  const productShippingOverrideIsFree = !hasNoShippingOverride && Number(p.shipping_charge_override) === 0;
-  const storeWideFreeShipping =
-    Number(p.default_shipping_charge || 0) === 0 &&
-    Number(p.free_shipping_threshold || 0) <= 0 &&
-    p.shipping_rules_allow_free_shipping === true;
-  const canReferenceGlobalFreeShipping = productShippingOverrideIsFree || (hasNoShippingOverride && storeWideFreeShipping);
+  const publishableReviews = (p.reviews || []).filter((review) => {
+    const rating = Number(review.rating);
+    return Number.isFinite(rating) && rating >= 1 && rating <= 5 && String(review.customer_name || '').trim();
+  });
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -189,44 +172,89 @@ export default async function ProductPage({ params }) {
         price: Number(p.price || 0).toFixed(2),
         availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         itemCondition: 'https://schema.org/NewCondition',
-        // Reuse policy entities already published in the Organization JSON-LD.
         hasMerchantReturnPolicy: {
+          '@type': 'MerchantReturnPolicy',
           '@id': absoluteUrl('/pages/refund-policy#return-policy'),
+          applicableCountry: 'IN',
+          returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+          merchantReturnDays: 7,
+          merchantReturnLink: absoluteUrl('/pages/refund-policy'),
         },
-        ...(canReferenceGlobalFreeShipping ? {
-          shippingDetails: {
-            '@type': 'OfferShippingDetails',
-            hasShippingService: {
-              '@id': absoluteUrl('/pages/shipping-policy#standard-shipping'),
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: 'IN',
+          },
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: 0,
+            currency: 'INR',
+          },
+          deliveryTime: {
+            '@type': 'ShippingDeliveryTime',
+            handlingTime: {
+              '@type': 'QuantitativeValue',
+              minValue: 1,
+              maxValue: 2,
+              unitCode: 'DAY',
+            },
+            transitTime: {
+              '@type': 'QuantitativeValue',
+              minValue: 3,
+              maxValue: 7,
+              unitCode: 'DAY',
             },
           },
-        } : {}),
+        },
         seller: {
           '@type': 'Organization',
           '@id': absoluteUrl('/#organization'),
           name: p.website_name || 'PinkBox',
           url: absoluteUrl('/'),
-          ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {})
+          ...(p.logo_url ? { logo: { '@type': 'ImageObject', url: p.logo_url } } : {}),
         },
       }
     } : {})
   };
-  if (p.reviews.length) {
-    const averageRating = p.reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / p.reviews.length;
+  if (publishableReviews.length) {
+    const averageRating = publishableReviews.reduce((sum, review) => sum + Number(review.rating), 0) / publishableReviews.length;
     productSchema.aggregateRating = {
       '@type': 'AggregateRating',
       ratingValue: Number(averageRating.toFixed(2)),
-      reviewCount: p.reviews.length,
+      reviewCount: publishableReviews.length,
       bestRating: 5,
-      worstRating: 1
+      worstRating: 1,
     };
+    productSchema.review = publishableReviews.map((review) => {
+      const createdAt = review.created_at ? new Date(review.created_at) : null;
+      const datePublished = createdAt && Number.isFinite(createdAt.getTime())
+        ? createdAt.toISOString().slice(0, 10)
+        : undefined;
+      return {
+        '@type': 'Review',
+        author: {
+          '@type': 'Person',
+          name: String(review.customer_name).trim(),
+        },
+        ...(datePublished ? { datePublished } : {}),
+        ...(String(review.title || '').trim() ? { name: String(review.title).trim() } : {}),
+        ...(String(review.review_text || '').trim() ? { reviewBody: String(review.review_text).trim() } : {}),
+        reviewRating: {
+          '@type': 'Rating',
+          ratingValue: Number(review.rating),
+          bestRating: 5,
+          worstRating: 1,
+        },
+      };
+    });
   }
   const crumbs = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
-      { '@type': 'ListItem', position: 2, name: p.brand || 'Products', item: absoluteUrl('/products') },
+      { '@type': 'ListItem', position: 2, name: 'Shop', item: absoluteUrl('/shop') },
       { '@type': 'ListItem', position: 3, name: p.title, item: url }
     ]
   };
