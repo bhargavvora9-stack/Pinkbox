@@ -88,7 +88,7 @@ export default async function sitemap() {
   );
 
   for (const c of categories.data || []) {
-    if (c.slug && categoryIdsWithProducts.has(c.id)) {
+    if (c.slug && c.slug !== 'bags' && categoryIdsWithProducts.has(c.id)) {
       urls.push({
         url: `${base}/collections/${encodeURIComponent(c.slug)}`,
         ...(c.updated_at ? { lastModified: c.updated_at } : {}),
