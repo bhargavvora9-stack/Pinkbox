@@ -63,12 +63,35 @@ export async function POST(request) {
 
   const body = await request.json().catch(() => null);
   const action = String(body?.action || '');
-  if (!body?.order_id || !['create', 'couriers', 'assign', 'pickup', 'track'].includes(action)) {
+  if (!['test', 'create', 'couriers', 'assign', 'pickup', 'track'].includes(action) ||
+      (action !== 'test' && !body?.order_id)) {
     return jsonError('A valid order id and Shiprocket action are required.');
   }
 
   try {
     const db = createAdminClient();
+
+    // Read-only connectivity check. It never creates a shipment or books a courier.
+    if (action === 'test') {
+      const token = await getShiprocketToken();
+      const pickupResult = await shiprocketRequest('/settings/company/pickup', token);
+      const pickups = Array.isArray(pickupResult?.data?.shipping_address)
+        ? pickupResult.data.shipping_address
+        : [];
+      const pickupLocations = pickups.map((item) => ({
+        pickup_location: String(item.pickup_location || ''),
+        is_primary_location: Number(item.is_primary_location) === 1,
+      })).filter((item) => item.pickup_location);
+      return Response.json({
+        ok: true,
+        connection: 'connected',
+        pickup_locations: pickupLocations,
+        note: pickupLocations.length
+          ? `Shiprocket API connected. ${pickupLocations.length} pickup location(s) found.`
+          : 'Shiprocket API connected, but no pickup address is configured yet.',
+      });
+    }
+
     const { data: order, error: orderError } = await db
       .from('website_orders')
       .select('id,company_id,order_number,customer_name,customer_phone,customer_email,shipping_address,subtotal,discount_amount,shipping_amount,cod_fee,total_amount,payment_method,payment_status,order_status,created_at,is_test,shiprocket_order_id,shiprocket_shipment_id,shiprocket_awb_code,shiprocket_courier_name,shiprocket_status,shiprocket_pickup_location,shiprocket_pickup_requested_at,shiprocket_tracking_data')
@@ -287,12 +310,50 @@ export async function POST(request) {
         method: 'POST',
         body: JSON.stringify({ shipment_id: [Number(order.shiprocket_shipment_id)] }),
       });
+
+      // Shiprocket expects manifest generation after AWB assignment and pickup booking.
+      // Keep pickup success even when manifest generation is temporarily unavailable.
+      let manifestUrl = '';
+      let manifestStatus = 'not_generated';
+      let manifestNote = '';
+      try {
+        const manifestResult = await shiprocketRequest('/manifests/generate', token, {
+          method: 'POST',
+          body: JSON.stringify({ shipment_id: [Number(order.shiprocket_shipment_id)] }),
+        });
+        const manifestData = responseData(manifestResult);
+        manifestUrl = String(manifestData.manifest_url || manifestResult?.manifest_url || '').trim();
+        manifestStatus = Number(manifestData.status ?? manifestResult?.status) === 1 && manifestUrl
+          ? 'generated'
+          : 'not_generated';
+        if (!manifestUrl) {
+          manifestNote = String(manifestData.message || manifestData.error?.[0] || 'Pickup is booked. Shiprocket has not returned the manifest URL yet.');
+        }
+      } catch (manifestError) {
+        manifestStatus = 'error';
+        manifestNote = manifestError instanceof Error
+          ? manifestError.message.slice(0, 300)
+          : 'Pickup is booked, but manifest generation failed. Retry from Shiprocket when the shipment is ready.';
+      }
+
+      const previousTrackingData = order.shiprocket_tracking_data && typeof order.shiprocket_tracking_data === 'object'
+        ? order.shiprocket_tracking_data
+        : {};
       const saved = await saveOrder(db, context, order.id, {
         shiprocket_pickup_requested_at: new Date().toISOString(),
         shiprocket_status: String(pickup?.status || 'PICKUP REQUESTED'),
+        shiprocket_tracking_data: {
+          ...previousTrackingData,
+          manifest_url: manifestUrl || previousTrackingData.manifest_url || null,
+          manifest_status: manifestStatus,
+          manifest_message: manifestNote || null,
+        },
         shiprocket_error: null,
       });
-      return Response.json({ ok: true, order: saved, pickup, note: 'Pickup request sent to Shiprocket.' });
+      const note = manifestUrl
+        ? 'Pickup request sent and manifest generated.'
+        : `Pickup request sent. ${manifestNote || 'Manifest is not available yet.'}`;
+      return Response.json({ ok: true, order: saved, pickup, manifest_url: manifestUrl || null, note });
     }
 
     if (action === 'track') {
