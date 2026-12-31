@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
+import Image from 'next/image';
 import { toAnalyticsItems, trackGa4Event, trackPurchaseEvent } from '@/lib/analytics';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -441,7 +442,7 @@ export default function CartPage() {
               {items.map((item) => (
                 <article key={item.id} className="flex gap-4 rounded-3xl border border-[#eadfd9] bg-white p-4">
                   <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-[#f5eeea]">
-                    {item.image_url ? <img src={item.image_url} alt={item.title || ''} className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center font-serif text-xl text-[#b18489]">PB</div>}
+                    {item.image_url ? <Image src={item.image_url} alt={item.title || ''} width={96} height={96} sizes="96px" className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center font-serif text-xl text-[#b18489]">PB</div>}
                   </div>
                   <div className="min-w-0 flex-1">
                     <Link href={`/products/${item.slug}`} className="font-semibold hover:text-[#c36f83]">{item.title}</Link>
