@@ -1,5 +1,6 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
+import Image from 'next/image';
 import {Save,Trash2,Edit3,Plus,RefreshCw} from 'lucide-react';
 import WebsiteImageUpload from './WebsiteImageUpload';
 
@@ -10,15 +11,15 @@ const api=async(url,options)=>{const r=await fetch(url,options);const j=await r.
 
 export default function WebsiteBlogWithUploads(){
  const [rows,setRows]=useState([]),[edit,setEdit]=useState(null),[form,setForm]=useState(blank),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[saving,setSaving]=useState(false);
- const load=async()=>{try{setRows((await api('/api/website/phase4?resource=blog')).data||[]);setErr('')}catch(e){setErr(e.message)}};
- useEffect(()=>{load()},[]);
+ const load=useCallback(async()=>{try{setRows((await api('/api/website/phase4?resource=blog')).data||[]);setErr('')}catch(e){setErr(e.message)}},[]);
+ useEffect(()=>{load()},[load]);
  const save=async e=>{e.preventDefault();setSaving(true);setErr('');setMsg('');try{const body={...form,content:{html:form.content||''}};if(!body.slug&&body.title)body.slug=body.title.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');await api('/api/website/phase4?resource=blog',{method:edit?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(edit?{...body,id:edit}:body)});setForm(blank);setEdit(null);setMsg('Blog post saved successfully.');load()}catch(e){setErr(e.message)}finally{setSaving(false)}};
  const remove=async id=>{if(!confirm('Delete post?'))return;try{await api(`/api/website/phase4?resource=blog&id=${id}`,{method:'DELETE'});setMsg('Blog post deleted.');load()}catch(e){setErr(e.message)}};
  return <div className="space-y-5 text-gray-900">
   <div className="flex items-center justify-between"><div><h1 className="text-2xl font-semibold">Blog</h1><p className="mt-1 text-sm text-gray-500">Create and manage blog posts with Storage-backed cover images.</p></div><button onClick={load} className="rounded-xl border bg-white p-2.5"><RefreshCw size={17}/></button></div>
   {(err||msg)&&<div className={`rounded-xl border p-4 text-sm ${err?'border-red-200 bg-red-50 text-red-700':'border-green-200 bg-green-50 text-green-700'}`}>{err||msg}</div>}
   <div className="grid gap-5 xl:grid-cols-[1fr_420px]">
-   <div className="divide-y rounded-2xl border bg-white">{rows.map(r=><div key={r.id} className="flex items-center justify-between gap-4 p-4"><div className="min-w-0"><div className="font-semibold truncate">{r.title}</div><div className="text-xs text-gray-500">/{r.slug} · {r.is_published?'published':'draft'}</div>{r.cover_image_url&&<img src={r.cover_image_url} alt="" className="mt-2 h-16 w-24 rounded-lg border object-contain"/>}</div><div className="flex gap-2"><button onClick={()=>setForm({...blank,...r,content:r.content?.html||''})||setEdit(r.id)} className="rounded-lg border p-2"><Edit3 size={15}/></button><button onClick={()=>remove(r.id)} className="rounded-lg border p-2 text-red-600"><Trash2 size={15}/></button></div></div>)}{!rows.length&&<div className="p-10 text-center text-gray-500">No blog posts yet.</div>}</div>
+   <div className="divide-y rounded-2xl border bg-white">{rows.map(r=><div key={r.id} className="flex items-center justify-between gap-4 p-4"><div className="min-w-0"><div className="font-semibold truncate">{r.title}</div><div className="text-xs text-gray-500">/{r.slug} · {r.is_published?'published':'draft'}</div>{r.cover_image_url&&<Image src={r.cover_image_url} alt="" width={96} height={64} sizes="96px" className="mt-2 h-16 w-24 rounded-lg border object-contain"/>}</div><div className="flex gap-2"><button onClick={()=>setForm({...blank,...r,content:r.content?.html||''})||setEdit(r.id)} className="rounded-lg border p-2"><Edit3 size={15}/></button><button onClick={()=>remove(r.id)} className="rounded-lg border p-2 text-red-600"><Trash2 size={15}/></button></div></div>)}{!rows.length&&<div className="p-10 text-center text-gray-500">No blog posts yet.</div>}</div>
    <form onSubmit={save} className="space-y-3 rounded-2xl border bg-white p-5"><div className="flex items-center gap-2 font-semibold"><Plus size={17}/>{edit?'Edit':'New'} post</div>
     <label className="block text-sm font-medium"><span className="mb-1.5 block">Title</span><input required value={form.title||''} onChange={e=>setForm({...form,title:e.target.value})} className={input}/></label>
     <label className="block text-sm font-medium"><span className="mb-1.5 block">Slug</span><input value={form.slug||''} onChange={e=>setForm({...form,slug:e.target.value})} className={input}/></label>

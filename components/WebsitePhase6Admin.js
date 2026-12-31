@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {RefreshCw,BarChart3,Shield,Workflow,HeartPulse,Trash2,Plus,CalendarDays} from 'lucide-react';
 const money=n=>`₹${Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}`;
 const istDateValue=(date=new Date())=>{
@@ -88,7 +88,8 @@ function TrafficCards({traffic,daily=[],range,pageBreakdown=[],clickBreakdown=[]
 export function Phase6Analytics(){
  const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[pageBreakdown,setPageBreakdown]=useState([]),[clickBreakdown,setClickBreakdown]=useState([]),[sourceBreakdown,setSourceBreakdown]=useState([]),[detailTruncated,setDetailTruncated]=useState(false),[ga4OutboundClicks,setGa4OutboundClicks]=useState(0),[ga4ClickCoverage,setGa4ClickCoverage]=useState(null),[preset,setPreset]=useState('30d'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
  const[dateDefaults]=useState(getDefaultTrafficRange),[fromDate,setFromDate]=useState(dateDefaults.startDate),[toDate,setToDate]=useState(dateDefaults.endDate);
- const applyTrafficResult=result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);setGa4OutboundClicks(Number(result.ga4OutboundClicks||0));setGa4ClickCoverage(result.ga4ClickCoverage||null);};
+ const dateRangeRef=useRef({fromDate,toDate});useEffect(()=>{dateRangeRef.current={fromDate,toDate}},[fromDate,toDate]);
+ const applyTrafficResult=useCallback(result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);setGa4OutboundClicks(Number(result.ga4OutboundClicks||0));setGa4ClickCoverage(result.ga4ClickCoverage||null);},[]);
  const loadTraffic=async(start=fromDate,end=toDate)=>{
   if(!start||!end||start>end){setErr('Please select a valid date range.');return;}
   setTrafficLoading(true);setErr('');
@@ -96,14 +97,15 @@ export function Phase6Analytics(){
   catch(e){setErr(e.message||'Traffic report could not be loaded.');}
   finally{setTrafficLoading(false);}
  };
- const load=async()=>{
+ const load=useCallback(async()=>{
   setErr('');
-  const [trafficResult,analyticsResult]=await Promise.allSettled([api('traffic',{}, {startDate:fromDate,endDate:toDate}),api('analytics')]);
+  const {fromDate:currentFromDate,toDate:currentToDate}=dateRangeRef.current;
+  const [trafficResult,analyticsResult]=await Promise.allSettled([api('traffic',{}, {startDate:currentFromDate,endDate:currentToDate}),api('analytics')]);
   if(trafficResult.status==='fulfilled')applyTrafficResult(trafficResult.value);
   if(analyticsResult.status==='fulfilled')setD(analyticsResult.value);
   const failures=[trafficResult,analyticsResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
- };
+ },[applyTrafficResult]);
  const handleFromDateChange=value=>{
   setPreset('custom');setFromDate(value);
   if(value&&toDate&&value<=toDate)loadTraffic(value,toDate);
@@ -119,7 +121,7 @@ export function Phase6Analytics(){
   loadTraffic(nextRange.startDate,nextRange.endDate);
  };
  const resetTraffic=()=>handlePresetChange(30);
- useEffect(()=>{load()},[]);
+ useEffect(()=>{load()},[load]);
  if(!d&&!traffic)return <div className="p-12 text-center text-gray-500">{err||'Loading analytics…'}</div>;
  return <Shell title="Analytics & Reports" icon={BarChart3} onRefresh={load}>
   {err&&<div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{err}</div>}
@@ -132,7 +134,8 @@ export function Phase6Analytics(){
 export function Phase6Reports(){
  const[d,setD]=useState(null),[traffic,setTraffic]=useState(null),[trafficDaily,setTrafficDaily]=useState([]),[trafficRange,setTrafficRange]=useState(null),[pageBreakdown,setPageBreakdown]=useState([]),[clickBreakdown,setClickBreakdown]=useState([]),[sourceBreakdown,setSourceBreakdown]=useState([]),[detailTruncated,setDetailTruncated]=useState(false),[ga4OutboundClicks,setGa4OutboundClicks]=useState(0),[ga4ClickCoverage,setGa4ClickCoverage]=useState(null),[preset,setPreset]=useState('30d'),[q,setQ]=useState(''),[type,setType]=useState('orders'),[err,setErr]=useState(''),[trafficLoading,setTrafficLoading]=useState(false);
  const[dateDefaults]=useState(getDefaultTrafficRange),[fromDate,setFromDate]=useState(dateDefaults.startDate),[toDate,setToDate]=useState(dateDefaults.endDate);
- const applyTrafficResult=result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);setGa4OutboundClicks(Number(result.ga4OutboundClicks||0));setGa4ClickCoverage(result.ga4ClickCoverage||null);};
+ const dateRangeRef=useRef({fromDate,toDate});useEffect(()=>{dateRangeRef.current={fromDate,toDate}},[fromDate,toDate]);
+ const applyTrafficResult=useCallback(result=>{setTraffic(result.traffic||null);setTrafficDaily(result.trafficDaily||[]);setTrafficRange(result.trafficRange||null);setPageBreakdown(result.pageBreakdown||[]);setClickBreakdown(result.clickBreakdown||[]);setSourceBreakdown(result.sourceBreakdown||[]);setDetailTruncated(!!result.detailTruncated);setGa4OutboundClicks(Number(result.ga4OutboundClicks||0));setGa4ClickCoverage(result.ga4ClickCoverage||null);},[]);
  const loadTraffic=async(start=fromDate,end=toDate)=>{
   if(!start||!end||start>end){setErr('Please select a valid date range.');return;}
   setTrafficLoading(true);setErr('');
@@ -140,14 +143,15 @@ export function Phase6Reports(){
   catch(e){setErr(e.message||'Traffic report could not be loaded.');}
   finally{setTrafficLoading(false);}
  };
- const load=async()=>{
+ const load=useCallback(async()=>{
   setErr('');
-  const [trafficResult,reportResult]=await Promise.allSettled([api('traffic',{}, {startDate:fromDate,endDate:toDate}),api('reports')]);
+  const {fromDate:currentFromDate,toDate:currentToDate}=dateRangeRef.current;
+  const [trafficResult,reportResult]=await Promise.allSettled([api('traffic',{}, {startDate:currentFromDate,endDate:currentToDate}),api('reports')]);
   if(trafficResult.status==='fulfilled')applyTrafficResult(trafficResult.value);
   if(reportResult.status==='fulfilled')setD(reportResult.value);
   const failures=[trafficResult,reportResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message||'Request failed');
   setErr(failures.join(' · '));
- };
+ },[applyTrafficResult]);
  const handleFromDateChange=value=>{
   setPreset('custom');setFromDate(value);
   if(value&&toDate&&value<=toDate)loadTraffic(value,toDate);
@@ -163,7 +167,7 @@ export function Phase6Reports(){
   loadTraffic(nextRange.startDate,nextRange.endDate);
  };
  const resetTraffic=()=>handlePresetChange(30);
- useEffect(()=>{load()},[]);
+ useEffect(()=>{load()},[load]);
  const rows=d?.[type]||[],filtered=rows.filter(r=>JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
  const exportCsv=()=>{if(!rows.length)return;const keys=Object.keys(rows[0]);const esc=v=>`"${String(v??'').replaceAll('"','""')}"`;const csv=[keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`pinkbox-${type}-report.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  return <Shell title="Reports" icon={BarChart3} onRefresh={load}>
