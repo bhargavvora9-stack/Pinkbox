@@ -12,6 +12,7 @@ function OrderDetailModal({id,onClose}){
  const[data,setData]=useState(null),[err,setErr]=useState(''),[copied,setCopied]=useState(false);
  const[shipBusy,setShipBusy]=useState(false),[shipErr,setShipErr]=useState(''),[shipMsg,setShipMsg]=useState('');
  const[couriers,setCouriers]=useState([]),[selectedCourierId,setSelectedCourierId]=useState('');
+ const[connectionBusy,setConnectionBusy]=useState(false),[connectionResult,setConnectionResult]=useState(null);
  const[courierBusy,setCourierBusy]=useState(false),[pickupBusy,setPickupBusy]=useState(false),[trackBusy,setTrackBusy]=useState(false);
  useEffect(()=>{api('/api/website/phase3?resource=order&id='+encodeURIComponent(id)).then(setData).catch(e=>setErr(e.message))},[id]);
  if(err)return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"><div className="w-full max-w-md rounded-2xl bg-white p-5"><p className="text-sm text-red-600">{err}</p><button onClick={onClose} className="mt-4 rounded-xl border px-4 py-2">Close</button></div></div>;
@@ -21,6 +22,14 @@ function OrderDetailModal({id,onClose}){
  const activities=Array.isArray(o.shiprocket_tracking_data?.activities)?o.shiprocket_tracking_data.activities:[];
  const saveOrder=result=>{if(result.order)setData(current=>({...current,order:{...current.order,...result.order}}))};
  const copyAddress=async()=>{try{await navigator.clipboard.writeText(addressText);setCopied(true);setTimeout(()=>setCopied(false),1500)}catch{}};
+ const testShiprocketConnection=async()=>{
+  setConnectionBusy(true);setConnectionResult(null);setShipErr('');setShipMsg('');
+  try{
+   const result=await api('/api/website/shiprocket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'test'})});
+   setConnectionResult(result);setShipMsg(result.note||'Shiprocket API connection verified.');
+  }catch(error){setShipErr(error.message||'Shiprocket connection test failed.')}
+  finally{setConnectionBusy(false)}
+ };
  const createShiprocketOrder=async()=>{
   if(!window.confirm('Create a Shiprocket order for '+o.order_number+'? This sends the customer and parcel details to Shiprocket.'))return;
   setShipBusy(true);setShipErr('');setShipMsg('');
@@ -81,12 +90,20 @@ function OrderDetailModal({id,onClose}){
     <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">{o.shiprocket_status||"Not created"}</span>
    </div>
    <p className="mt-2 text-xs text-slate-600">Parcel: 480 g · 20 × 15 × 8 cm</p>
+   <div className="mt-3 flex flex-wrap items-center gap-2">
+    <button type="button" onClick={testShiprocketConnection} disabled={connectionBusy} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 disabled:opacity-50">
+     <RefreshCw size={14}/>{connectionBusy?'Testing connection…':'Test Shiprocket Connection'}
+    </button>
+    {connectionResult?.connection==='connected'&&<span className="text-xs font-medium text-emerald-700">API connected · {connectionResult.pickup_locations?.length||0} pickup location(s)</span>}
+   </div>
+   {connectionResult?.pickup_locations?.length>0&&<p className="mt-2 text-xs text-slate-600">Pickup locations: {connectionResult.pickup_locations.map((item)=>item.pickup_location+(item.is_primary_location?' (Primary)':'')).join(' · ')}</p>}
    {o.shiprocket_order_id&&<div className="mt-2 grid gap-1 text-xs text-slate-700 sm:grid-cols-2">
     <p>Shiprocket Order ID: <b>{o.shiprocket_order_id}</b></p>
     <p>Shipment ID: <b>{o.shiprocket_shipment_id||"—"}</b></p>
     <p>AWB: <b>{o.shiprocket_awb_code||"Not assigned yet"}</b></p>
     <p>Courier: <b>{o.shiprocket_courier_name||"Not assigned yet"}</b></p>
     <p>Pickup location: <b>{o.shiprocket_pickup_location||"—"}</b></p>
+    {o.shiprocket_tracking_data?.manifest_url&&<p><a href={o.shiprocket_tracking_data.manifest_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Download Shiprocket Manifest</a></p>}
     {o.shiprocket_pickup_requested_at&&<p>Pickup requested: <b>{new Date(o.shiprocket_pickup_requested_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}</b></p>}
    </div>}
    {shipErr&&<p className="mt-3 rounded-lg bg-red-100 p-2.5 text-xs text-red-700">{shipErr}</p>}
