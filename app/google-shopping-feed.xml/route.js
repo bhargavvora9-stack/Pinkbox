@@ -5,7 +5,7 @@ export const revalidate = 0;
 
 function feedDescription(value) {
   return String(value ?? '')
-    .replace(/\\s*\\|\\s*Brochure case badge printed\\s*["“]?\\s*80\\s*Pcs\\s*["”]?\\s*/i, '')
+    .replace(/\s*\|\s*Brochure case badge printed\s*["“]?\s*80\s*Pcs\s*["”]?\s*/i, '')
     .trim();
 }
 
