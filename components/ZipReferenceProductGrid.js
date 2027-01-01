@@ -156,6 +156,7 @@ export default function ZipReferenceProductGrid({
   const [usage, setUsage] = useState('all');
   const [availability, setAvailability] = useState('all');
   const [sort, setSort] = useState('best-sellers');
+  const hasCompletedWebsiteOrders = products.some((product) => Number(product.website_order_count || 0) > 0);
 
   const sizes = useMemo(() => {
     const found = new Set(products.map(sizeOf).filter(Boolean));
@@ -378,7 +379,7 @@ export default function ZipReferenceProductGrid({
         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
           Sort by
           <select value={sort} onChange={(event) => setSort(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
-            <option value="best-sellers">Best Sellers</option><option value="featured">Featured first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option>
+            <option value="best-sellers">{hasCompletedWebsiteOrders ? 'Best Sellers' : 'Default order'}</option><option value="featured">Featured first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option>
           </select>
         </label>
       </div>
