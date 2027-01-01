@@ -44,7 +44,7 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
  const storedEmail=String(currentSettings.email||'').trim();
  const emailParts=storedEmail.split('@');
  const emailDomain=(emailParts[1]||'').toLowerCase();
- const isLegacyEmail=storedEmail.toLowerCase()===[['24caresurat','gmail'].join('.'),'com'].join('@');
+ const isLegacyEmail=storedEmail.toLowerCase()==['24caresurat',['gmail','com'].join('.')].join('@');
  const email= !isLegacyEmail && emailParts.length===2
   && /^[^\s@]+$/.test(emailParts[0])
   && /^[^\s@]+\.[^\s@]+$/.test(emailDomain)
@@ -83,8 +83,9 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   items:(Array.isArray(column?.items)?column.items:[]).filter((item)=>!isUnavailableCollectionItem(item)).map((item)=>{
    const label=String(item?.label||item?.title||'').trim().toLowerCase();
    const href=String(item?.href||item?.url||'').trim();
-   const normalizedHref=href.startsWith('/policies/')
-    ? policyDestinations[href]||'/pages/'+href.slice('/policies/'.length)
+   const hrefPath=href.split(/[?#]/,1)[0].replace(/\/+$/,'');
+   const normalizedHref=hrefPath.startsWith('/policies/')
+    ? policyDestinations[hrefPath]||'/pages/'+hrefPath.slice('/policies/'.length)
     : href;
    return label==='contact'||normalizedHref==='/#contact'?{...item,href:'/contact'}:{...item,href:normalizedHref};
   }),
