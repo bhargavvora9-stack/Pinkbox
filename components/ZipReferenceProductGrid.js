@@ -59,12 +59,25 @@ function padLengthOf(product) {
   const match = text.match(/\b(235|280|320)\s*mm\b/i);
   if (match) return match[1] + ' mm';
 
-  // PinkBox's sanitary-pad size labels correspond to its three stocked lengths:
-  // L = 235 mm, XL = 280 mm, and XXL/XXXL = 320 mm.
+  const brand = String(product.brand || '').trim().toLowerCase();
   const size = sizeOf(product);
-  if (size === 'L') return '235 mm';
-  if (size === 'XL') return '280 mm';
-  if (size === 'XXL' || size === 'XXXL') return '320 mm';
+
+  // 7 Soft's manufacturer catalog: L = 235 mm, XL = 280 mm, XXL = 320 mm.
+  if (brand === '7 soft') {
+    if (size === 'L') return '235 mm';
+    if (size === 'XL') return '280 mm';
+    if (size === 'XXL') return '320 mm';
+  }
+
+  // MD Hygiene's 24 Care antibacterial 8-pad pack is listed as 280 mm.
+  if (brand === '24 care' && packOf(product) === 8) return '280 mm';
+
+  // MD Hygiene's Extra Sure 3X 40/40+10 jumbo pack is listed as 320 mm.
+  if (brand === 'extra sure' && /\b3x\b/i.test(text) && packOf(product) >= 40) {
+    return '320 mm';
+  }
+
+  // Do not infer lengths from size labels for other brands without confirmation.
   return '';
 }
 
