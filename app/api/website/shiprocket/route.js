@@ -265,37 +265,94 @@ export async function POST(request) {
     }
 
     if (action === 'assign') {
-      if (order.shiprocket_awb_code) return jsonError('An AWB is already assigned to this shipment.', 409);
+      if (order.shiprocket_awb_code) return jsonError('An AWB is already saved for this shipment.', 409);
       const courierId = Number(body.courier_id);
       if (!Number.isInteger(courierId) || courierId <= 0) return jsonError('Select a valid courier.', 400);
+
+      const shipmentId = Number(order.shiprocket_shipment_id);
+      if (!Number.isInteger(shipmentId) || shipmentId <= 0) return jsonError('The saved Shiprocket shipment ID is invalid.', 409);
+
+      // Fail closed on a read-only preflight. A previous AWB attempt may have
+      // succeeded at Shiprocket even if PinkBox failed to parse/save the result.
+      // This prevents a duplicate paid courier assignment.
+      const beforeAssign = await shiprocketRequest(`/shipments/${encodeURIComponent(String(shipmentId))}`, token);
+      const beforeData = responseData(beforeAssign);
+      const existingAwb = String(beforeData.awb || beforeData.awb_code || '').trim();
+      if (existingAwb) {
+        const saved = await saveOrder(db, context, order.id, {
+          shiprocket_awb_code: existingAwb,
+          shiprocket_courier_name: String(beforeData.courier || beforeData.courier_name || '').trim() || null,
+          shiprocket_status: 'AWB ASSIGNED',
+          shiprocket_error: null,
+        });
+        return Response.json({
+          ok: true,
+          already_assigned: true,
+          order: saved,
+          note: 'An AWB was already present in Shiprocket and has now been synced to PinkBox. No new courier assignment was made.',
+        });
+      }
+
       const parcel = packageSettings();
       const assigned = await shiprocketRequest('/courier/assign/awb', token, {
         method: 'POST',
         body: JSON.stringify({
-          shipment_id: Number(order.shiprocket_shipment_id),
+          shipment_id: shipmentId,
           courier_id: courierId,
+          is_return: 0,
           cod: String(order.payment_method || '').toUpperCase() === 'COD' ? 1 : 0,
           weight: parcel.weight,
           length: parcel.length,
           breadth: parcel.breadth,
           height: parcel.height,
           declared_value: Number(order.total_amount || 0),
-          is_return: 0,
         }),
       });
+
       const assignedData = responseData(assigned);
-      const awb = String(assignedData.awb_code || assigned.awb_code || '').trim();
-      const courierName = String(assignedData.courier_name || assigned.courier_name || '').trim();
-      if (!awb) return jsonError('Shiprocket did not return an AWB. Check the shipment in Shiprocket before retrying.', 502);
+      let awb = String(assignedData.awb_code || assignedData.awb || assigned.awb_code || '').trim();
+      let courierName = String(assignedData.courier_name || assignedData.courier || assigned.courier_name || '').trim();
+
+      // Shiprocket can return HTTP 200 with awb_assign_status=0. If the
+      // assignment envelope is incomplete, verify the live shipment before
+      // showing an error or allowing the admin to retry.
+      if (!awb || Number(assigned.awb_assign_status ?? assignedData.awb_assign_status) === 0) {
+        const afterAssign = await shiprocketRequest(`/shipments/${encodeURIComponent(String(shipmentId))}`, token);
+        const afterData = responseData(afterAssign);
+        const verifiedAwb = String(afterData.awb || afterData.awb_code || '').trim();
+        if (verifiedAwb) {
+          awb = verifiedAwb;
+          courierName = String(afterData.courier || afterData.courier_name || courierName).trim();
+        } else {
+          const statusCode = Number(assigned.status_code || assignedData.status_code || 0);
+          const providerReason = String(
+            assignedData.awb_assign_error ||
+            assignedData.message ||
+            assigned.message ||
+            assigned.error ||
+            ''
+          ).trim();
+          const failureReason = statusCode === 350
+            ? 'Shiprocket wallet balance is below the minimum required to assign an AWB. Recharge the Shiprocket wallet, then retry.'
+            : providerReason
+              ? `Shiprocket AWB assignment failed: ${providerReason.slice(0, 350)}`
+              : 'Shiprocket did not assign an AWB and the shipment lookup confirms that no AWB is saved.';
+          return jsonError(failureReason, 502);
+        }
+      }
 
       const saved = await saveOrder(db, context, order.id, {
         shiprocket_awb_code: awb,
         shiprocket_courier_name: courierName || null,
-        shiprocket_status: String(assignedData.status || 'AWB ASSIGNED'),
+        shiprocket_status: 'AWB ASSIGNED',
         shiprocket_tracking_data: null,
         shiprocket_error: null,
       });
-      return Response.json({ ok: true, order: saved, note: 'AWB assigned successfully. Request pickup to start the shipment.' });
+      return Response.json({
+        ok: true,
+        order: saved,
+        note: 'AWB assignment verified against Shiprocket and saved in PinkBox. Request pickup to start the shipment.',
+      });
     }
 
     if (action === 'pickup') {
