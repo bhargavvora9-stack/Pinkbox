@@ -13,7 +13,7 @@ if(resource==='reviews'){
   const {data:existing,error:existingError}=await supabase.from(table).select('is_verified_purchase,verified_order_id').eq('company_id',companyId).eq('id',body.id).maybeSingle();
   if(existingError)return jsonError(existingError.message,500);
   if(!existing)return jsonError('Review not found.',404);
-  if(body.is_approved&&(!existing.is_verified_purchase||!existing.verified_order_id))return jsonError('Only reviews linked to a genuine delivered order can be approved.',409);
+  if((body.is_approved||body.is_featured)&&(!existing.is_verified_purchase||!existing.verified_order_id))return jsonError('Only reviews linked to a genuine delivered order can be approved or featured.',409);
   const {data,error:updateError}=await supabase.from(table).update({is_approved:body.is_approved,is_featured:body.is_featured}).eq('company_id',companyId).eq('id',body.id).select().single();
   if(updateError)return jsonError(updateError.message,updateError.code==='42501'?403:400);
   await audit(supabase,{companyId,userId:user.id,action:'reviews.update',entityType:table,entityId:body.id,newData:data});
