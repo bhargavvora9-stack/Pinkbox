@@ -14,7 +14,7 @@ alter table public.website_product_reviews
   drop constraint if exists website_product_reviews_approval_requires_verified_order;
 alter table public.website_product_reviews
   add constraint website_product_reviews_approval_requires_verified_order
-  check (not is_approved or (is_verified_purchase and verified_order_id is not null));
+  check (not (is_approved or is_featured) or (is_verified_purchase and verified_order_id is not null));
 
 create unique index if not exists website_product_reviews_one_verified_review_per_order_product
   on public.website_product_reviews (company_id, verified_order_id, product_id)
