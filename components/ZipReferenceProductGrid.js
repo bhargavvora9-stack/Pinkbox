@@ -122,7 +122,11 @@ const SIZE_ORDER = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 const FEATURE_ORDER = ['Cottony feel', 'Dry cover / net', 'Ultra-thin', 'Active anion chip', 'Antibacterial', 'Extra-long wings'];
 const USAGE_ORDER = ['Day & night', 'Overnight'];
 
-export default function ZipReferenceProductGrid({ products = [], collectionSlug = '' }) {
+export default function ZipReferenceProductGrid({
+  products = [],
+  collectionSlug = '',
+  showPadLengthFilter = false,
+}) {
   const normalizedCollectionSlug = String(collectionSlug || '').trim().toLowerCase();
   const collectionProductText = products.map(productText);
   const hasSanitaryProducts = collectionProductText.some((text) =>
@@ -135,7 +139,8 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
   // Keep collection-specific controls reliable even when a listing is rendered
   // without its slug prop. Mixed /shop listings contain both product families,
   // so they intentionally do not activate either collection-only filter set.
-  const isSanitaryCollection = normalizedCollectionSlug === 'sanitary-pads'
+  const isSanitaryCollection = showPadLengthFilter
+    || normalizedCollectionSlug === 'sanitary-pads'
     || (products.length > 0 && hasSanitaryProducts && !hasDiaperProducts);
   const isDiaperCollection = normalizedCollectionSlug === 'baby-diapers'
     || (products.length > 0 && hasDiaperProducts && !hasSanitaryProducts);
@@ -182,12 +187,10 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
     [products],
   );
 
-  const padLengths = useMemo(
-    () => ['235 mm', '280 mm', '320 mm'].filter(
-      (value) => products.some((product) => padLengthOf(product) === value),
-    ),
-    [products],
-  );
+  // PinkBox stocks exactly these three sanitary-pad lengths.
+  // Keep the filter visible even when a product has not yet been mapped;
+  // product matching below still uses only verified length data.
+  const padLengths = ['235 mm', '280 mm', '320 mm'];
 
   const absorbencies = useMemo(
     () => [...new Set(products.map(absorbencyOf).filter(Boolean))],
@@ -312,7 +315,7 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
             </select>
           </label>
         )}
-        {isSanitaryCollection && padLengths.length > 0 && (
+        {isSanitaryCollection && (
           <label className="grid gap-1 text-xs font-medium text-muted-foreground">
             Pad length
             <select value={padLength} onChange={(event) => setPadLength(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
