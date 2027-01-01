@@ -8,7 +8,7 @@ import ZipReferenceCartDrawer from '@/components/ZipReferenceCartDrawer';
 const NAV = [
   { label: 'Home', href: '/#top' },{ label: 'Shop', href: '/shop' },
   { label: 'About', href: '/about' },{ label: 'Blog', href: '/blog' },
-  { label: 'FAQ', href: '/faq' },{ label: 'Contact', href: '/#contact' },
+  { label: 'FAQ', href: '/faq' },{ label: 'Contact', href: '/contact' },
 ];
 const CORE_COLLECTION_NAV = [
   { label: 'Sanitary Pads', href: '/collections/sanitary-pads' },
@@ -28,9 +28,13 @@ function isUnavailableCollectionItem(item) {
 }
 
 function withShopDropdown(items) {
-  const currentItems = (Array.isArray(items) ? items : []).filter(
-    (item) => !isUnavailableCollectionItem(item),
-  );
+  const currentItems = (Array.isArray(items) ? items : [])
+    .filter((item) => !isUnavailableCollectionItem(item))
+    .map((item) => {
+      const label = String(item?.label || item?.title || '').trim().toLowerCase();
+      const href = String(item?.href || item?.url || '').trim();
+      return label === 'contact' || href === '/#contact' ? { ...item, href: '/contact' } : item;
+    });
   const collectionHrefs = new Set(CORE_COLLECTION_NAV.map((item) => item.href));
   const separateCollections = currentItems.filter((item) =>
     collectionHrefs.has(String(item?.href || item?.url || '').trim()),
