@@ -36,6 +36,14 @@ function weightRangeOf(product) {
   if (upTo) return `Up to ${upTo[1]} kg`;
   const plus = text.match(/\b(\d{1,2}(?:\.\d+)?)\s*kg\s*(?:and\s*above|plus|\+)\b/i);
   if (plus) return `${plus[1]} kg and above`;
+
+  // 7 Soft's published fit chart: S up to 7kg, M 5–11kg, L 8–14kg.
+  // XL is intentionally omitted because the published chart does not list it.
+  const brand = String(product.brand || '').trim().toLowerCase();
+  if (brand === '7 soft' || text.toLowerCase().includes('7 soft')) {
+    const size = sizeOf(product);
+    return ({ S: 'Up to 7 kg', M: '5–11 kg', L: '8–14 kg' })[size] || '';
+  }
   return '';
 }
 
@@ -67,10 +75,14 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
     [products],
   );
 
-  const weightRanges = useMemo(
-    () => [...new Set(products.map(weightRangeOf).filter(Boolean))],
-    [products],
-  );
+  const weightRanges = useMemo(() => {
+    const found = new Set(products.map(weightRangeOf).filter(Boolean));
+    const preferredOrder = ['Up to 7 kg', '5–11 kg', '8–14 kg'];
+    return [
+      ...preferredOrder.filter((value) => found.has(value)),
+      ...[...found].filter((value) => !preferredOrder.includes(value)),
+    ];
+  }, [products]);
 
   const diaperTypes = useMemo(
     () => [...new Set(products.map(diaperTypeOf).filter(Boolean))].sort(),
@@ -137,7 +149,7 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
             </select>
           </label>
         )}
-        {isDiaperCollection && diaperTypes.length > 0 && (
+        {isDiaperCollection && diaperTypes.length > 1 && (
           <label className="grid gap-1 text-xs font-medium text-muted-foreground">
             Diaper style
             <select value={diaperType} onChange={(event) => setDiaperType(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
