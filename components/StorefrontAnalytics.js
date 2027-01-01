@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { trackMetaPageView } from '@/lib/analytics';
+import { captureStorefrontAttribution, getStorefrontAttribution } from '@/lib/storefront-attribution';
 
 // Use the canonical production hostname directly. A stale NEXT_PUBLIC_SITE_URL
 // value must not silently disable first-party tracking on the live domain.
@@ -62,18 +63,22 @@ function sendTrafficEvent(identityRef, eventType, pagePath, target = {}) {
   const identity = getTrafficIdentity(identityRef);
   if (!identity || typeof window === 'undefined') return;
 
-  let referrerHost = '';
-  try {
-    if (document.referrer) referrerHost = new URL(document.referrer).hostname.toLowerCase();
-  } catch {
-    referrerHost = '';
+  const attribution = captureStorefrontAttribution() || getStorefrontAttribution();
+  const lastTouch = attribution?.last_touch;
+  let referrerHost = lastTouch?.referrer || '';
+  if (!referrerHost) {
+    try {
+      const candidate = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : '';
+      if (candidate && candidate !== window.location.hostname.toLowerCase()) referrerHost = candidate;
+    } catch {
+      referrerHost = '';
+    }
   }
 
   const params = new URLSearchParams(window.location.search);
-  const externalReferrer = referrerHost && referrerHost !== window.location.hostname.toLowerCase();
-  const source = cleanTrafficText(params.get('utm_source') || (externalReferrer ? referrerHost : 'direct'), 80)
+  const source = cleanTrafficText(lastTouch?.source || params.get('utm_source') || (referrerHost || 'direct'), 80)
     .toLowerCase().replace(/[^a-z0-9_.-]/g, '') || 'direct';
-  const medium = cleanTrafficText(params.get('utm_medium') || (externalReferrer ? 'referral' : '(none)'), 80)
+  const medium = cleanTrafficText(lastTouch?.medium || params.get('utm_medium') || (referrerHost ? 'referral' : '(none)'), 80)
     .toLowerCase().replace(/[^a-z0-9_.()-]/g, '') || '(none)';
 
   fetch('/api/storefront/traffic', {
