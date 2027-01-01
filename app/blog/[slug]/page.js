@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import {createAdminClient} from '@/lib/supabase-admin';
-import {notFound} from 'next/navigation';
+import {notFound,permanentRedirect} from 'next/navigation';
 import { absoluteUrl, limitMetaText, safeJsonLd } from '@/lib/seo';
 import { sanitizeCmsHtml } from '@/lib/sanitize-html';
 import { isContentLiveForAvailableCategory } from '@/lib/available-content';
@@ -28,7 +28,9 @@ async function isPostLive(db, companyId, post){
 }
 
 export default async function BlogPage({params}){
- const {slug}=await params; const {db,settings}=await getStore(); if(!settings)return notFound();
+ const {slug}=await params;
+ if(slug==='personalized-cotton-tote-bags-pinkbox') permanentRedirect('/shop');
+ const {db,settings}=await getStore(); if(!settings)return notFound();
  const {data:post}=await db.from('website_blog_posts').select('*').eq('company_id',settings.company_id).eq('slug',slug).eq('is_published',true).lte('published_at',new Date().toISOString()).maybeSingle();
  if(!post || !(await isPostLive(db,settings.company_id,post)))return notFound();
  const image=post.cover_image_url||post.featured_image_url;
