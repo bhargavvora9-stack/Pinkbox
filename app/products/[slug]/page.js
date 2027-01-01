@@ -7,6 +7,7 @@ import BulkEnquiryForm from '@/components/BulkEnquiryForm';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import ProductImageGallery from '@/components/ProductImageGallery';
 import ProductEducationCards from '@/components/ProductEducationCards';
+import { getSampleProductFeedback } from '@/lib/sample-product-feedback';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
@@ -183,6 +184,8 @@ export default async function ProductPage({ params }) {
   });
   // Keep older customer feedback distinct from new order-linked verified-purchase reviews.
   const displayReviews = publishableReviews;
+  // Each approved, order-verified review replaces one illustrative sample entry.
+  const sampleFeedback = getSampleProductFeedback(p.title, publishableReviews.length);
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -459,6 +462,10 @@ export default async function ProductPage({ params }) {
                   <ReviewStars rating={averageRating} />
                   <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {publishableReviews.length} verified-purchase {publishableReviews.length === 1 ? 'review' : 'reviews'}</span>
                 </div>
+              ) : sampleFeedback.length > 0 ? (
+                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                  The cards marked Sample below are illustrative examples from the supplied content, not customer-submitted or verified reviews. They are not included in ratings or review counts.
+                </p>
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Reviews from eligible orders appear after verification and approval.</p>
               )}
@@ -491,6 +498,25 @@ export default async function ProductPage({ params }) {
                 );
               })}
             </ul>
+          )}
+
+          {sampleFeedback.length > 0 && (
+            <div className="mt-8" aria-label="Illustrative sample product feedback">
+              <div className="mb-4 inline-flex rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
+                Sample feedback · illustrative only
+              </div>
+              <ul className="space-y-4">
+                {sampleFeedback.map((sample, index) => (
+                  <li key={p.slug + '-sample-' + index} className="rounded-xl border border-dashed border-amber-300 bg-card p-6">
+                    <h3 className="font-semibold text-foreground">{sample.title}</h3>
+                    <p className="mt-3 leading-relaxed text-muted-foreground">{sample.text}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                Illustrative preview content only. No customer name, purchase verification, star rating or review count is represented.
+              </p>
+            </div>
           )}
         </section>
       </main>
