@@ -11,7 +11,12 @@ const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFract
 export default function ProductPurchasePanel({ product }) {
   const router = useRouter();
   const variants = useMemo(() => Array.isArray(product.variants) ? product.variants.filter(v => v?.is_active !== false) : [], [product.variants]);
-  const [selectedVariantId, setSelectedVariantId] = useState(variants[0]?.id || null);
+  const initialSellableVariant = variants.find((variant) =>
+    product.track_inventory === false ||
+    product.allow_backorder === true ||
+    Number(variant?.stock_quantity || 0) > 0
+  ) || variants[0] || null;
+  const [selectedVariantId, setSelectedVariantId] = useState(initialSellableVariant?.id || null);
   const selectedVariant = useMemo(() => variants.find(v => v.id === selectedVariantId) || variants[0] || null, [variants, selectedVariantId]);
   const effectivePrice = Number(selectedVariant && Number(selectedVariant.price) > 0 ? selectedVariant.price : product.price ?? 0);
   const effectiveImage = selectedVariant?.image_url || product.image_url || product.images?.[0]?.image_url || null;
