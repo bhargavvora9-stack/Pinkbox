@@ -10,7 +10,6 @@ import ProductEducationCards from '@/components/ProductEducationCards';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
-import { LEGACY_CUSTOMER_FEEDBACK } from '@/lib/legacy-customer-feedback';
 import { absoluteUrl, limitMetaText, safeJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -175,18 +174,15 @@ export default async function ProductPage({ params }) {
   const inStock = p.track_inventory === false || hasAvailableVariant || p.allow_backorder === true;
   const publishableReviews = (p.reviews || []).filter((review) => {
     const rating = Number(review.rating);
-    return Number.isFinite(rating) && rating >= 1 && rating <= 5 && String(review.customer_name || '').trim();
+    return review.is_verified_purchase === true
+      && Boolean(review.verified_order_id)
+      && Number.isFinite(rating)
+      && rating >= 1
+      && rating <= 5
+      && String(review.customer_name || '').trim();
   });
-  // Keep legacy feedback attached only to its matching product slug. These
-  // entries are shown to shoppers but are never passed into purchase-review
-  // verification or Product review structured data.
-  const legacyProductReviews = LEGACY_CUSTOMER_FEEDBACK.filter(
-    (review) => review.product_slug === p.slug,
-  );
-  const displayReviews = [
-    ...publishableReviews.map((review) => ({ ...review, source_type: 'verified_order' })),
-    ...legacyProductReviews,
-  ];
+  // Only order-linked, admin-approved verified-purchase reviews are shown.
+  const displayReviews = publishableReviews;
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -460,10 +456,10 @@ export default async function ProductPage({ params }) {
           </section>
         )}
 
-        <section id="reviews" className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
+        <section id="reviews" className="mt-16 border-t border-border pt-10" aria-label="Verified customer feedback">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-foreground">PinkBox Product Reviews</h2>
+              <h2 className="text-2xl font-bold text-foreground">Customer Feedback</h2>
               {displayReviews.length > 0 ? (
                 <div className="mt-2 flex items-center gap-2">
                   <ReviewStars rating={averageRating} />
@@ -472,11 +468,6 @@ export default async function ProductPage({ params }) {
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">No customer feedback yet. Review invitations for new orders are sent after delivery.</p>
               )}
-              {legacyProductReviews.length > 0 && (
-                <p className="mt-3 max-w-2xl text-xs leading-5 text-muted-foreground">
-                  Legacy feedback is confirmed by PinkBox. Old OpenCart order records are unavailable, so this label is separate from Verified Buyer, which is shown only for eligible delivered orders.
-                </p>
-              )}
             </div>
             <ProductReviewForm productId={p.id} />
           </div>
@@ -484,7 +475,6 @@ export default async function ProductPage({ params }) {
           {displayReviews.length > 0 && (
             <ul className="mt-8 space-y-6">
               {displayReviews.map((review) => {
-                const isLegacyFeedback = review.source_type === 'legacy_feedback';
                 const reviewDate = review.created_at
                   ? new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
                   : null;
@@ -493,15 +483,11 @@ export default async function ProductPage({ params }) {
                     <div className="flex flex-wrap items-center gap-3">
                       <ReviewStars rating={review.rating} />
                       {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
-                      {isLegacyFeedback ? (
+                      {review.is_verified_purchase && review.verified_order_id && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
                           Customer Feedback — Verified
                         </span>
-                      ) : review.is_verified_purchase && review.verified_order_id ? (
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
-                          Verified Buyer
-                        </span>
-                      ) : null}
+                      )}
                     </div>
                     <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
                     <p className="mt-3 text-sm text-muted-foreground">

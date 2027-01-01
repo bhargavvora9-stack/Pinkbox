@@ -5,7 +5,6 @@ import { zipHeroImage, zipAboutImage } from '@/lib/zip-reference-artwork';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import ZipReferenceProductCard from '@/components/ZipReferenceProductCard';
-import { LEGACY_CUSTOMER_FEEDBACK } from '@/lib/legacy-customer-feedback';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -248,11 +247,16 @@ function ProductFinder({ section }) {
 }function Testimonials({ section, reviews = [] }) {
   if (section && section.is_active === false) return null;
 
-  // Order-backed reviews remain distinct from owner-confirmed legacy feedback.
-  const verifiedOrderReviews = reviews
-    .filter((review) => review?.review_text)
-    .map((review) => ({ ...review, source_type: 'verified_order' }));
-  const visibleReviews = [...verifiedOrderReviews, ...LEGACY_CUSTOMER_FEEDBACK].slice(0, 6);
+  const visibleReviews = reviews
+    .filter((review) => review?.is_verified_purchase === true && Boolean(review?.verified_order_id))
+    .filter((review) => {
+      const rating = Number(review.rating);
+      return Boolean(String(review.review_text || '').trim())
+        && Number.isFinite(rating)
+        && rating >= 1
+        && rating <= 5;
+    })
+    .slice(0, 6);
 
   return (
     <section id="reviews" className="bg-secondary/40">
@@ -265,14 +269,13 @@ function ProductFinder({ section }) {
             {section?.title || 'Customer feedback'}
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Feedback confirmed by PinkBox. Legacy OpenCart order records are unavailable, so this label does not mean purchase-verified. New order-linked reviews are marked separately as Verified Buyer.
+            Only reviews linked to eligible delivered orders are shown here after moderation.
           </p>
         </div>
         {visibleReviews.length ? (
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {visibleReviews.map((review) => {
               const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
-              const isLegacyFeedback = review.source_type === 'legacy_feedback';
               return (
                 <article key={review.id} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
                   <div className="flex items-center gap-1" aria-label={rating + ' out of 5 stars'}>
@@ -302,17 +305,10 @@ function ProductFinder({ section }) {
                   )}
                   <div className="mt-5 flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-foreground">{review.customer_name || 'PinkBox customer'}</p>
-                    {isLegacyFeedback ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                        <BadgeCheck className="h-3 w-3" />
-                        Customer Feedback — Verified
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                        <BadgeCheck className="h-3 w-3" />
-                        Verified Buyer
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                      <BadgeCheck className="h-3 w-3" />
+                      Customer Feedback — Verified
+                    </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {[review.city, review.created_at ? new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null].filter(Boolean).join(' · ')}
