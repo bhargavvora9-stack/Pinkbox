@@ -2,7 +2,7 @@ import { getWebsiteAdminContext, jsonError } from '@/lib/website-admin';
 import { createAdminClient } from '@/lib/supabase-admin';
 
 const TERMINAL_INVALID = new Set(['cancelled', 'returned', 'refunded']);
-const REVENUE_ORDER_STATUSES = new Set(['confirmed', 'processing', 'packed', 'shipped', 'delivered']);
+const ONLINE_REVENUE_ORDER_STATUSES = new Set(['confirmed', 'processing', 'shipped', 'delivered']);
 const PAID_PAYMENT_STATUSES = new Set(['paid', 'captured', 'success']);
 const INDIA_OFFSET_MS = 330 * 60 * 1000;
 
@@ -13,10 +13,18 @@ function startOfIndiaDay() {
 }
 
 function isRecognisedRevenue(order) {
+  if (order.is_test) return false;
+
   const orderStatus = String(order.order_status || '').toLowerCase();
   const paymentStatus = String(order.payment_status || '').toLowerCase();
-  return !order.is_test &&
-    REVENUE_ORDER_STATUSES.has(orderStatus) &&
+  const paymentMethod = String(order.payment_method || '').toUpperCase();
+
+  // Match the store's established packets-sold rule:
+  // COD is recognised on delivery; online orders require confirmed payment.
+  if (paymentMethod === 'COD') return orderStatus === 'delivered';
+
+  return paymentMethod === 'ONLINE' &&
+    ONLINE_REVENUE_ORDER_STATUSES.has(orderStatus) &&
     PAID_PAYMENT_STATUSES.has(paymentStatus);
 }
 
@@ -43,8 +51,9 @@ export async function GET(request) {
   const errs = [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, b2bRes].map(x => x.error).filter(Boolean);
   if (errs.length) return jsonError(errs[0].message, 500);
 
-  // Match Analytics' non-test and non-terminal order definition. Revenue is stricter:
-  // only paid/captured orders that have moved beyond the initial pending state count.
+  // Match the store's existing packets-sold rule for recognised revenue:
+  // COD counts only at delivery; online orders require confirmed payment and
+  // a non-pending fulfilment status. Test and terminal orders never count.
   const allOrders = ordersRes.data || [];
   const b2bLeads = b2bRes.data || [];
   const b2bQueue = Object.fromEntries(['new', 'contacted', 'qualified', 'converted', 'lost'].map(status => [status, b2bLeads.filter(lead => String(lead.status || 'new').toLowerCase() === status).length]));
