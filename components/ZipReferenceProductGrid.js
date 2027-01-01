@@ -31,11 +31,11 @@ function packOf(product) {
 function weightRangeOf(product) {
   const text = productText(product);
   const range = text.match(/\b(\d{1,2}(?:\.\d+)?)\s*(?:-|to)\s*(\d{1,2}(?:\.\d+)?)\s*kg\b/i);
-  if (range) return `${range[1]}–${range[2]} kg`;
+  if (range) return range[1] + '–' + range[2] + ' kg';
   const upTo = text.match(/\bup\s*to\s*(\d{1,2}(?:\.\d+)?)\s*kg\b/i);
-  if (upTo) return `Up to ${upTo[1]} kg`;
+  if (upTo) return 'Up to ' + upTo[1] + ' kg';
   const plus = text.match(/\b(\d{1,2}(?:\.\d+)?)\s*kg\s*(?:and\s*above|plus|\+)\b/i);
-  if (plus) return `${plus[1]} kg and above`;
+  if (plus) return plus[1] + ' kg and above';
 
   // 7 Soft's published fit chart: S up to 7kg, M 5–11kg, L 8–14kg.
   // XL is intentionally omitted because the published chart does not list it.
@@ -54,15 +54,66 @@ function diaperTypeOf(product) {
   return '';
 }
 
+function padLengthOf(product) {
+  const match = productText(product).match(/\b(\d{2,3})\s*mm\b/i);
+  return match ? match[1] + ' mm' : '';
+}
+
+function absorbencyOf(product) {
+  const text = productText(product);
+  const range = text.match(/\b(\d{2,3})\s*(?:-|–|to)\s*(\d{2,3})\s*ml\b/i);
+  if (range) return range[1] + '–' + range[2] + ' ml';
+  const upTo = text.match(/\bup\s*to\s*(\d{2,3})\s*ml\b/i);
+  if (upTo) return 'Up to ' + upTo[1] + ' ml';
+  const value = text.match(/\b(\d{2,3})\s*ml\s*absorbency\b/i);
+  if (value) return value[1] + ' ml';
+  return '';
+}
+
+function sanitaryFeaturesOf(product) {
+  const text = productText(product).toLowerCase();
+  const features = [];
+  if (/cottony|cotton[- ]fabric|cottony[- ]soft/.test(text)) features.push('Cottony feel');
+  if (/dry[- ](?:net|cover)|dry cover/.test(text)) features.push('Dry cover / net');
+  if (/ultra[- ]thin/.test(text)) features.push('Ultra-thin');
+  if (/anion[- ]chip|active anions?/.test(text)) features.push('Active anion chip');
+  if (/antibacterial/.test(text)) features.push('Antibacterial');
+  if (/extra[- ]long wings|long wings/.test(text)) features.push('Extra-long wings');
+  return features;
+}
+
+function usageOf(product) {
+  const text = productText(product).toLowerCase();
+  if (/overnight|over[- ]night|night[- ]time/.test(text)) return 'Overnight';
+  if (/day[- ]and[- ]night|day and night/.test(text)) return 'Day & night';
+  return '';
+}
+
+function isAvailable(product) {
+  if (product.track_inventory === false || product.allow_backorder === true) return true;
+  const variants = Array.isArray(product.variants) ? product.variants.filter((variant) => variant?.is_active !== false) : [];
+  if (variants.length) return variants.some((variant) => variant.track_inventory === false || variant.allow_backorder === true || Number(variant.stock_quantity || 0) > 0);
+  return Number(product.stock_quantity || 0) > 0;
+}
+
 const SIZE_ORDER = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+const FEATURE_ORDER = ['Cottony feel', 'Dry cover / net', 'Ultra-thin', 'Active anion chip', 'Antibacterial', 'Extra-long wings'];
+const USAGE_ORDER = ['Day & night', 'Overnight'];
 
 export default function ZipReferenceProductGrid({ products = [], collectionSlug = '' }) {
   const isDiaperCollection = collectionSlug === 'baby-diapers';
+  const isSanitaryCollection = collectionSlug === 'sanitary-pads';
   const [size, setSize] = useState('all');
   const [pack, setPack] = useState('all');
   const [priceBand, setPriceBand] = useState('all');
   const [babyWeight, setBabyWeight] = useState('all');
   const [diaperType, setDiaperType] = useState('all');
+  const [brand, setBrand] = useState('all');
+  const [padLength, setPadLength] = useState('all');
+  const [absorbency, setAbsorbency] = useState('all');
+  const [sanitaryFeature, setSanitaryFeature] = useState('all');
+  const [usage, setUsage] = useState('all');
+  const [availability, setAvailability] = useState('all');
   const [sort, setSort] = useState('best-sellers');
 
   const sizes = useMemo(() => {
@@ -89,6 +140,33 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
     [products],
   );
 
+  const brands = useMemo(
+    () => [...new Set(products.map((product) => String(product.brand || '').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b)),
+    [products],
+  );
+
+  const padLengths = useMemo(
+    () => [...new Set(products.map(padLengthOf).filter(Boolean))]
+      .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10)),
+    [products],
+  );
+
+  const absorbencies = useMemo(
+    () => [...new Set(products.map(absorbencyOf).filter(Boolean))],
+    [products],
+  );
+
+  const sanitaryFeatures = useMemo(() => {
+    const found = new Set(products.flatMap(sanitaryFeaturesOf));
+    return FEATURE_ORDER.filter((value) => found.has(value));
+  }, [products]);
+
+  const usages = useMemo(() => {
+    const found = new Set(products.map(usageOf).filter(Boolean));
+    return USAGE_ORDER.filter((value) => found.has(value));
+  }, [products]);
+
   const visible = useMemo(() => {
     const rows = products.filter((product) => {
       const price = Number(product.price || 0);
@@ -96,6 +174,11 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
       const productPack = packOf(product);
       const productWeight = weightRangeOf(product);
       const productType = diaperTypeOf(product);
+      const productBrand = String(product.brand || '').trim();
+      const productLength = padLengthOf(product);
+      const productAbsorbency = absorbencyOf(product);
+      const productFeatures = sanitaryFeaturesOf(product);
+      const productUsage = usageOf(product);
       const matchesSize = size === 'all' || productSize === size;
       const matchesPack = pack === 'all' || String(productPack || '') === pack;
       const matchesPrice = priceBand === 'all'
@@ -105,17 +188,27 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
         || (priceBand === '500-plus' && price >= 500);
       const matchesWeight = babyWeight === 'all' || productWeight === babyWeight;
       const matchesType = diaperType === 'all' || productType === diaperType;
-      return matchesSize && matchesPack && matchesPrice && matchesWeight && matchesType;
+      const matchesBrand = brand === 'all' || productBrand === brand;
+      const matchesLength = padLength === 'all' || productLength === padLength;
+      const matchesAbsorbency = absorbency === 'all' || productAbsorbency === absorbency;
+      const matchesFeature = sanitaryFeature === 'all' || productFeatures.includes(sanitaryFeature);
+      const matchesUsage = usage === 'all' || productUsage === usage;
+      const matchesAvailability = availability === 'all' || (availability === 'in-stock' && isAvailable(product));
+      return matchesSize && matchesPack && matchesPrice && matchesWeight && matchesType
+        && matchesBrand && matchesLength && matchesAbsorbency && matchesFeature && matchesUsage && matchesAvailability;
     });
 
     if (sort === 'price-low') rows.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
     if (sort === 'price-high') rows.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
     if (sort === 'featured') rows.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+    if (sort === 'name') rows.sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
     return rows;
-  }, [products, size, pack, priceBand, babyWeight, diaperType, sort]);
+  }, [products, size, pack, priceBand, babyWeight, diaperType, brand, padLength, absorbency, sanitaryFeature, usage, availability, sort]);
 
   const hasActiveFilters = size !== 'all' || pack !== 'all' || priceBand !== 'all'
-    || babyWeight !== 'all' || diaperType !== 'all';
+    || babyWeight !== 'all' || diaperType !== 'all' || brand !== 'all'
+    || padLength !== 'all' || absorbency !== 'all' || sanitaryFeature !== 'all'
+    || usage !== 'all' || availability !== 'all';
 
   const resetFilters = () => {
     setSize('all');
@@ -123,6 +216,12 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
     setPriceBand('all');
     setBabyWeight('all');
     setDiaperType('all');
+    setBrand('all');
+    setPadLength('all');
+    setAbsorbency('all');
+    setSanitaryFeature('all');
+    setUsage('all');
+    setAvailability('all');
     setSort('best-sellers');
   };
 
@@ -130,7 +229,7 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
 
   return (
     <div>
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {sizes.length > 0 && (
           <label className="grid gap-1 text-xs font-medium text-muted-foreground">
             {isDiaperCollection ? 'Diaper size' : 'Size'}
@@ -167,6 +266,60 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
             </select>
           </label>
         )}
+        {isSanitaryCollection && brands.length > 1 && (
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            Brand
+            <select value={brand} onChange={(event) => setBrand(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
+              <option value="all">All brands</option>
+              {brands.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+        )}
+        {isSanitaryCollection && padLengths.length > 0 && (
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            Pad length
+            <select value={padLength} onChange={(event) => setPadLength(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
+              <option value="all">All listed lengths</option>
+              {padLengths.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+        )}
+        {isSanitaryCollection && absorbencies.length > 0 && (
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            Listed absorbency
+            <select value={absorbency} onChange={(event) => setAbsorbency(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
+              <option value="all">All listed absorbencies</option>
+              {absorbencies.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+        )}
+        {isSanitaryCollection && sanitaryFeatures.length > 0 && (
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            Product feature
+            <select value={sanitaryFeature} onChange={(event) => setSanitaryFeature(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
+              <option value="all">All features</option>
+              {sanitaryFeatures.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+        )}
+        {isSanitaryCollection && usages.length > 0 && (
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            Usage listed on product
+            <select value={usage} onChange={(event) => setUsage(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
+              <option value="all">All listed usage types</option>
+              {usages.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+        )}
+        {isSanitaryCollection && (
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            Availability
+            <select value={availability} onChange={(event) => setAvailability(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
+              <option value="all">All products</option>
+              <option value="in-stock">In stock only</option>
+            </select>
+          </label>
+        )}
         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
           Price range
           <select value={priceBand} onChange={(event) => setPriceBand(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
@@ -176,7 +329,7 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
           Sort by
           <select value={sort} onChange={(event) => setSort(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
-            <option value="best-sellers">Best Sellers</option><option value="featured">Featured first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option>
+            <option value="best-sellers">Best Sellers</option><option value="featured">Featured first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option>
           </select>
         </label>
       </div>
