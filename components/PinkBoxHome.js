@@ -35,10 +35,10 @@ const FEATURES = [
 ];
 
 const TRUST = [
-  { icon: PackageCheck, label: 'Listed brands and pack options' },
-  { icon: Truck, label: 'Current price and availability' },
-  { icon: HeartHandshake, label: 'Retail and bulk enquiries' },
-  { icon: BadgeCheck, label: 'Clear size and pack details' },
+  { icon: Truck, label: 'Free standard shipping on every order' },
+  { icon: PackageCheck, label: 'Plain, discreet packaging' },
+  { icon: BadgeCheck, label: 'Cash on Delivery on eligible orders' },
+  { icon: ShieldCheck, label: 'UPI and online payment' },
 ];
 
 function Hero({ banner, featuredProducts = [], categories = [] }) {
@@ -200,8 +200,7 @@ function CouponStrip({ coupons = [] }) {
 
 function TrustBadges({ section }) {
   if (section && section.is_active === false) return null;
-  const configured = section?.settings?.items;
-  const items = Array.isArray(configured) && configured.length ? configured : TRUST.map((item) => item.label);
+  const items = TRUST.map((item) => item.label);
   return (
     <section className="border-y border-border bg-background">
       <div className="container mx-auto px-4 py-10">
@@ -248,6 +247,7 @@ function TrustBadges({ section }) {
 }
 
 function ProductFinder({ section }) {
+  if (section && section.is_active === false) return null;
   const eyebrow=section?.settings?.eyebrow||'AI-powered product finder';
   const title=section?.title||'Tell us what you need';
   const description=section?.settings?.description||'Describe your flow, comfort or skin needs — we’ll suggest the right pads.';
@@ -371,6 +371,9 @@ function BrandReelSection({ instagramUrl }) {
       .catch(() => { if (active) setFeedState('not-connected'); });
     return () => { active = false; };
   }, []);
+
+  // Keep the homepage clean while the API connection is pending or unavailable.
+  if (feedState !== 'ready' || posts.length === 0) return null;
 
   return (
     <section className="bg-secondary/40 py-16 md:py-24" aria-labelledby="instagram-heading">
@@ -520,7 +523,8 @@ export default function PinkBoxHome({ initialData }) {
         <Hero banner={banners} featuredProducts={data.featuredProducts || []} categories={data.categories || []}/>
         <CouponStrip coupons={coupons}/>
         <FeaturedProducts products={data.featuredProducts || []} hasBestSellers={Boolean(data.hasBestSellers)}/>
-        {orderedSections.map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
+        <ProductFinder section={section('product-finder')} />
+        {orderedSections.filter((row) => row.section_type !== 'product-finder').map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
         <BrandReelSection instagramUrl={settings.instagram_url} />
       </main>
       <ZipReferenceFooter settings={settings}/>
