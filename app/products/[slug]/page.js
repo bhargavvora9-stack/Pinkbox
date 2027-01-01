@@ -10,6 +10,7 @@ import ProductEducationCards from '@/components/ProductEducationCards';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
+import { LEGACY_CUSTOMER_FEEDBACK } from '@/lib/legacy-customer-feedback';
 import { absoluteUrl, limitMetaText, safeJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -181,8 +182,12 @@ export default async function ProductPage({ params }) {
       && rating <= 5
       && String(review.customer_name || '').trim();
   });
-  // Only order-linked, admin-approved verified-purchase reviews are shown.
-  const displayReviews = publishableReviews;
+  // Keep older customer feedback distinct from new order-linked verified-purchase reviews.
+  const legacyReviewsForProduct = LEGACY_CUSTOMER_FEEDBACK.filter((review) => review.product_slug === p.slug);
+  const displayReviews = [
+    ...publishableReviews.map((review) => ({ ...review, source_type: 'verified_order' })),
+    ...legacyReviewsForProduct,
+  ];
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -456,10 +461,15 @@ export default async function ProductPage({ params }) {
           </section>
         )}
 
-        <section id="reviews" className="mt-16 border-t border-border pt-10" aria-label="Verified customer feedback">
+        <section id="reviews" className="mt-16 border-t border-border pt-10" aria-label="Customer feedback">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">Customer Feedback</h2>
+              {legacyReviewsForProduct.length > 0 && (
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  Older customer feedback from PinkBox&apos;s historical records. Dates are not shown because the imported date values were changed.
+                </p>
+              )}
               {displayReviews.length > 0 ? (
                 <div className="mt-2 flex items-center gap-2">
                   <ReviewStars rating={averageRating} />
@@ -483,11 +493,15 @@ export default async function ProductPage({ params }) {
                     <div className="flex flex-wrap items-center gap-3">
                       <ReviewStars rating={review.rating} />
                       {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
-                      {review.is_verified_purchase && review.verified_order_id && (
+                      {review.source_type === 'legacy_customer_feedback' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700">
+                          Historical Customer Feedback
+                        </span>
+                      ) : review.is_verified_purchase && review.verified_order_id ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
                           Customer Feedback — Verified
                         </span>
-                      )}
+                      ) : null}
                     </div>
                     <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
                     <p className="mt-3 text-sm text-muted-foreground">
