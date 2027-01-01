@@ -299,9 +299,7 @@ function ProductFinder({ section }) {
               {section?.title || 'Customer feedback'}
             </h2>
             <p className="mt-3 text-muted-foreground">
-              {historicalReviews.length
-                ? 'Browse older feedback from PinkBox customers. Historical entries are shown without dates and are kept separate from order-verified reviews.'
-                : 'Reviews linked to eligible delivered orders are shown here after moderation.'}
+              A selection of feedback shared by PinkBox customers.
             </p>
           </div>
           {totalPages > 1 && (
@@ -369,13 +367,13 @@ function ProductFinder({ section }) {
                     <div className="mt-5 flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold text-foreground">{review.customer_name || 'PinkBox customer'}</p>
                       {isHistorical ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-700">
-                          Historical Customer Feedback
+                        <span className="inline-flex items-center rounded-full border border-border bg-secondary px-2 py-1 text-[10px] font-semibold text-muted-foreground">
+                          Customer Feedback
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
                           <BadgeCheck className="h-3 w-3" />
-                          Customer Feedback — Verified
+                          Verified Buyer
                         </span>
                       )}
                     </div>
@@ -386,11 +384,6 @@ function ProductFinder({ section }) {
                 );
               })}
             </div>
-            {historicalReviews.length > 0 && (
-              <p className="mt-5 text-center text-xs text-muted-foreground">
-                Showing rotating feedback from {historicalReviews.length} historical entries. No changed dates are displayed.
-              </p>
-            )}
           </>
         ) : (
           <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-8 text-center">
