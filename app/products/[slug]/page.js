@@ -10,7 +10,6 @@ import ProductEducationCards from '@/components/ProductEducationCards';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
-import { LEGACY_CUSTOMER_FEEDBACK } from '@/lib/legacy-customer-feedback';
 import { absoluteUrl, limitMetaText, safeJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -182,14 +181,8 @@ export default async function ProductPage({ params }) {
       && rating <= 5
       && String(review.customer_name || '').trim();
   });
-  // Keep older customer feedback distinct from new order-linked verified-purchase reviews.
-  const legacyReviewsForProduct = LEGACY_CUSTOMER_FEEDBACK
-    .filter((review) => review.product_slug === p.slug)
-    .map((review) => ({ ...review, source_type: 'legacy_customer_feedback' }));
-  const displayReviews = [
-    ...publishableReviews.map((review) => ({ ...review, source_type: 'verified_order' })),
-    ...legacyReviewsForProduct,
-  ];
+  // Only approved reviews linked to a genuine order are published.
+  const displayReviews = publishableReviews.map((review) => ({ ...review, source_type: 'verified_order' }));
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
