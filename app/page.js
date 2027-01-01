@@ -224,7 +224,7 @@ const getStoreData = cache(async function getStoreData() {
         min_order_amount: coupon.minimum_order_amount || 0,
       })),
   };
-}));
+});
 export async function generateMetadata() {
   const data = await getStoreData();
   const s = data?.settings || null;
