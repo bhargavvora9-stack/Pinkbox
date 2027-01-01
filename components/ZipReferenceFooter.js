@@ -46,7 +46,7 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   && emailDomain!=='example.com'
   ? storedEmail
   : '';
- const address=String(currentSettings.address||'').trim();
+ const address=String(currentSettings.address||'').trim().replace(/\s+,/g, ',').replace(/,\s*/g, ', ');
  const name=currentSettings.website_name||'PinkBox';
  const whatsappRaw=String(currentSettings.whatsapp_number||currentSettings.phone||'').replace(/\D/g,'');
  const whatsappNumber=whatsappRaw.length===10?'91'+whatsappRaw:whatsappRaw;
