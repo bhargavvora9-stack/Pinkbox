@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import Image from 'next/image';
 import { toAnalyticsItems, trackGa4Event, trackPurchaseEvent } from '@/lib/analytics';
+import { captureStorefrontAttribution, getStorefrontAttribution } from '@/lib/storefront-attribution';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const readCart = () => {
@@ -47,6 +48,7 @@ export default function CartPage() {
   const [pincodeStatus, setPincodeStatus] = useState('');
 
   useEffect(() => {
+    captureStorefrontAttribution();
     let initialItems = readCart();
     const isBuyNowCheckout = new URLSearchParams(window.location.search).get('buyNow') === '1';
     if (isBuyNowCheckout) {
@@ -300,7 +302,7 @@ export default function CartPage() {
       const orderRes = await fetch('/api/storefront', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId() }),
+        body: JSON.stringify({ ...form, payment_method: payment, items, session_id: getSessionId(), attribution: getStorefrontAttribution() }),
       });
       const order = await orderRes.json();
       if (!orderRes.ok || !order?.order_id) throw Error(order?.error || 'Unable to place the order.');
