@@ -25,21 +25,9 @@ const EXAMPLES = [
   'Light days, thin and discreet',
 ];
 
-const FEATURES = [
-  { icon: Feather, title: 'Ultra-soft top sheet', text: 'Cotton-feel surface that stays gentle against sensitive skin.' },
-  { icon: Droplets, title: '12-hour absorbency', text: 'High-capacity gel core locks moisture and prevents side leaks.' },
-  { icon: Wind, title: 'Breathable back sheet', text: 'Air-flow layers keep you fresh and rash-free all day.' },
-  { icon: ShieldCheck, title: 'Anti-bacterial layer', text: 'Odour control and hygiene protection you can trust.' },
-  { icon: Leaf, title: 'Skin-safe materials', text: 'No chlorine bleaching, no harsh fragrance, dermatologist tested.' },
-  { icon: Truck, title: 'Discreet fast delivery', text: 'Plain packaging and free standard delivery on every order across India.' },
-];
+undefined
 
-const TRUST = [
-  { icon: PackageCheck, label: 'Discreet packaging' },
-  { icon: Truck, label: 'Shipping across India' },
-  { icon: HeartHandshake, label: 'Retail & bulk enquiries' },
-  { icon: BadgeCheck, label: 'Product details upfront' },
-];
+undefined
 
 function Hero({ banner, featuredProducts = [], categories = [] }) {
   const [index, setIndex] = useState(0);
@@ -245,9 +233,7 @@ function ProductFinder({ section }) {
 }function AboutStrip({ section, featuredProducts = [] }) {
   if (section && section.is_active === false) return null;
   const eyebrow=section?.settings?.eyebrow||'Our promise';
-  const title=section?.title||'Hygiene is not a luxury — it’s a right';
-  const description=section?.settings?.description||'PinkBox brings together everyday hygiene essentials for different needs. Explore our current range and check each product page for clear sizes, pack counts and product details before choosing.';
-  const points=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:['Made in an ISO-certified, hygienic facility','Lab-tested for absorbency and skin safety','Sizes for day, night and heavy flow','Bulk supply for retailers, schools and NGOs'];
+  undefined
   const image=section?.settings?.image_url||featuredProducts.find((product)=>product?.image_url)?.image_url||zipAboutImage;
   return <section className="bg-cream/60"><div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2"><Image src={image} alt={section?.settings?.image_alt||'PinkBox sanitary care and cotton flowers'} width={1200} height={912} unoptimized loading="lazy" className="w-full rounded-[2rem] object-cover shadow-soft"/><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-muted-foreground">{description}</p><ul className="mt-7 space-y-3">{points.map((point,index)=><li key={String(point)+index} className="flex items-start gap-3 text-sm text-foreground"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-3 w-3"/></span>{typeof point==='string'?point:point?.title}</li>)}</ul></div></div></section>;
 }function Features({ section }) {
