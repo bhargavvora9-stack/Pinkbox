@@ -87,7 +87,7 @@ test('first touch stays fixed while a new external campaign refreshes last touch
 
   try {
     const first = captureStorefrontAttribution();
-    window.location.href = 'https://mypinkbox.vercel.app/shop?utm_source=whatsapp&utm_medium=referral';
+    window.location.href = 'https://mypinkbox.vercel.app/products/pads';
     document.referrer = 'https://mypinkbox.vercel.app/';
     const sameSessionInternalVisit = captureStorefrontAttribution();
 
@@ -96,7 +96,7 @@ test('first touch stays fixed while a new external campaign refreshes last touch
     document.referrer = 'https://www.google.co.in/';
     const externalVisit = captureStorefrontAttribution();
     assert.equal(externalVisit.first_touch.source, 'direct-mail');
-    assert.equal(externalVisit.last_touch.source, 'whatsapp');
+    assert.equal(externalVisit.last_touch.source, 'google');
 
     session.clear();
     window.location.href = 'https://mypinkbox.vercel.app/shop';
