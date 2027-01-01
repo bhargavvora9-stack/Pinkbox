@@ -298,9 +298,6 @@ function ProductFinder({ section }) {
             <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">
               {section?.title || 'Customer feedback'}
             </h2>
-            <p className="mt-3 text-muted-foreground">
-              These are legacy entries from the supplied PinkBox review workbook. They are not linked to verified order IDs, and workbook dates are not shown.
-            </p>
           </div>
           {totalPages > 1 && (
             <div className="flex items-center gap-3" aria-label="Customer feedback carousel controls">
