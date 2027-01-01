@@ -244,30 +244,144 @@ function ProductFinder({ section }) {
   if(section&&section.is_active===false)return null;
   const items=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:FEATURES;
   return <section id="why" className="container mx-auto px-4 py-16 md:py-24"><div className="max-w-2xl"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow||'Why PinkBox'}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title||'Built on comfort, tested for safety'}</h2><p className="mt-4 text-muted-foreground">{section?.settings?.description||'Every pad goes through six quality checks before it reaches you.'}</p></div><div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map((item,index)=>{const Icon=FEATURES[index%FEATURES.length]?.icon||Leaf;const title=typeof item==='string'?item:item?.title||'';const text=typeof item==='string'?'':item?.text||item?.description||'';return <article key={title||index} className="group rounded-3xl border border-border bg-card p-7 transition-all hover:-translate-y-1 hover:shadow-soft"><span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary transition-colors group-hover:bg-gradient-brand group-hover:text-primary-foreground"><Icon className="h-6 w-6"/></span><h3 className="mt-5 font-display text-xl font-semibold text-card-foreground">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p></article>})}</div></section>;
-}function Testimonials({ section, reviews = [] }) {
+}const LEGACY_CUSTOMER_FEEDBACK = [
+  {
+    id: 'legacy-priya-patel',
+    customer_name: 'Priya Patel',
+    city: 'Surat',
+    product_label: '24 Care Active Anions XXL · 8 pcs',
+    rating: 5,
+    title: 'Very soft and rash-free',
+    review_text: 'Very soft and rash-free.',
+    source_type: 'legacy_feedback',
+  },
+  {
+    id: 'legacy-sneha-shah',
+    customer_name: 'Sneha Shah',
+    city: 'Ahmedabad',
+    product_label: 'Extra Sure 3X XXL · 40 pcs',
+    rating: 5,
+    title: 'Good for heavy-flow nights',
+    review_text: 'Best for heavy-flow nights and worth the price.',
+    source_type: 'legacy_feedback',
+  },
+  {
+    id: 'legacy-komal-desai',
+    customer_name: 'Komal Desai',
+    city: 'Surat',
+    product_label: '7 Soft Diaper Jumbo S · 40 pcs',
+    rating: 5,
+    title: 'Soft material and no leakage',
+    review_text: 'Soft material with no leakage. The pant-style fit was comfortable overnight, and delivery to Surat was quick.',
+    source_type: 'legacy_feedback',
+  },
+  {
+    id: 'legacy-ritu-verma',
+    customer_name: 'Ritu Verma',
+    city: 'Vadodara',
+    product_label: '24 Care Active Anions',
+    rating: 4.5,
+    title: 'Repeat-order experience',
+    review_text: 'Mentioned good odor control, a parcel received within two days, and free shipping on a repeat order.',
+    source_type: 'legacy_feedback',
+  },
+  {
+    id: 'legacy-hetal-patel',
+    customer_name: 'Hetal Patel',
+    city: 'Surat',
+    product_label: 'Extra Sure 3X XXL · 40 pcs',
+    rating: 5,
+    title: 'Monthly repeat order',
+    review_text: 'હું દર મહિને ફરી ઓર્ડર કરું છું.',
+    source_type: 'legacy_feedback',
+  },
+  {
+    id: 'legacy-neha-joshi',
+    customer_name: 'Neha Joshi',
+    city: 'Rajkot',
+    product_label: '7 Soft Diapers',
+    rating: 5,
+    title: 'Good value for bulk orders',
+    review_text: 'Good value for bulk orders. The wetness indicator and absorbency were useful.',
+    source_type: 'legacy_feedback',
+  },
+];
+
+function Testimonials({ section, reviews = [] }) {
   if (section && section.is_active === false) return null;
-  const visibleReviews = reviews.filter((review) => review?.review_text).slice(0, 3);
+
+  // Order-backed reviews remain distinct from owner-confirmed legacy feedback.
+  const verifiedOrderReviews = reviews
+    .filter((review) => review?.review_text)
+    .map((review) => ({ ...review, source_type: 'verified_order' }));
+  const visibleReviews = [...verifiedOrderReviews, ...LEGACY_CUSTOMER_FEEDBACK].slice(0, 6);
+
   return (
     <section id="reviews" className="bg-secondary/40">
       <div className="container mx-auto px-4 py-16 md:py-24">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow || 'Real voices'}</p>
-          <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title || 'Customer reviews'}</h2>
-          <p className="mt-3 text-muted-foreground">Feedback shared by customers about their PinkBox orders.</p>
+          <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+            {section?.settings?.eyebrow || 'Customer Feedback — Verified'}
+          </p>
+          <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">
+            {section?.title || 'Customer feedback'}
+          </h2>
+          <p className="mt-3 text-muted-foreground">
+            Feedback confirmed by PinkBox. Legacy OpenCart order records are unavailable, so this label does not mean purchase-verified. New order-linked reviews are marked separately as Verified Buyer.
+          </p>
         </div>
         {visibleReviews.length ? (
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {visibleReviews.map((review) => (
-              <article key={review.id} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                <div className="flex items-center gap-1" aria-label={Number(review.rating || 0) + ' out of 5 stars'}>
-                  {Array.from({ length: 5 }).map((_, index) => <Star key={index} className={'h-4 w-4 ' + (index < Number(review.rating || 0) ? 'fill-primary text-primary' : 'text-muted-foreground/30')} />)}
-                </div>
-                {review.title && <h3 className="mt-4 font-semibold text-foreground">{review.title}</h3>}
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{review.review_text}</p>
-                <p className="mt-5 text-sm font-semibold text-foreground">{review.customer_name || 'PinkBox customer'}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-              </article>
-            ))}
+            {visibleReviews.map((review) => {
+              const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
+              const isLegacyFeedback = review.source_type === 'legacy_feedback';
+              return (
+                <article key={review.id} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                  <div className="flex items-center gap-1" aria-label={rating + ' out of 5 stars'}>
+                    {Array.from({ length: 5 }).map((_, index) => {
+                      const fill = rating - index;
+                      return (
+                        <span key={index} className="relative inline-flex h-4 w-4" aria-hidden="true">
+                          <Star className="absolute inset-0 h-4 w-4 text-muted-foreground/30" />
+                          {fill >= 1 ? (
+                            <Star className="absolute inset-0 h-4 w-4 fill-primary text-primary" />
+                          ) : fill >= 0.5 ? (
+                            <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+                              <Star className="h-4 w-4 fill-primary text-primary" />
+                            </span>
+                          ) : null}
+                        </span>
+                      );
+                    })}
+                    <span className="ml-1 text-xs text-muted-foreground">{rating.toFixed(rating % 1 ? 1 : 0)}/5</span>
+                  </div>
+                  {review.title && <h3 className="mt-4 font-semibold text-foreground">{review.title}</h3>}
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{review.review_text}</p>
+                  {review.product_label && (
+                    <p className="mt-4 text-xs font-medium text-muted-foreground">
+                      {review.product_label}
+                    </p>
+                  )}
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-foreground">{review.customer_name || 'PinkBox customer'}</p>
+                    {isLegacyFeedback ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                        <BadgeCheck className="h-3 w-3" />
+                        Customer Feedback — Verified
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                        <BadgeCheck className="h-3 w-3" />
+                        Verified Buyer
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {[review.city, review.created_at ? new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null].filter(Boolean).join(' · ')}
+                  </p>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-8 text-center">
