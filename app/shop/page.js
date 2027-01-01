@@ -80,6 +80,8 @@ async function getShopData() {
       .select('product_id,rating')
       .eq('company_id', settings.company_id)
       .eq('is_approved', true)
+      .eq('is_verified_purchase', true)
+      .not('verified_order_id', 'is', null)
       .in('product_id', ids),
   ]);
 
