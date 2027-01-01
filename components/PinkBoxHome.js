@@ -244,10 +244,8 @@ function ProductFinder({ section }) {
   if(section&&section.is_active===false)return null;
   const items=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:FEATURES;
   return <section id="why" className="container mx-auto px-4 py-16 md:py-24"><div className="max-w-2xl"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow||'Why PinkBox'}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title||'Built on comfort, tested for safety'}</h2><p className="mt-4 text-muted-foreground">{section?.settings?.description||'Every pad goes through six quality checks before it reaches you.'}</p></div><div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map((item,index)=>{const Icon=FEATURES[index%FEATURES.length]?.icon||Leaf;const title=typeof item==='string'?item:item?.title||'';const text=typeof item==='string'?'':item?.text||item?.description||'';return <article key={title||index} className="group rounded-3xl border border-border bg-card p-7 transition-all hover:-translate-y-1 hover:shadow-soft"><span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary transition-colors group-hover:bg-gradient-brand group-hover:text-primary-foreground"><Icon className="h-6 w-6"/></span><h3 className="mt-5 font-display text-xl font-semibold text-card-foreground">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p></article>})}</div></section>;
-}function Testimonials({ section, reviews = [] }) {
-  if (section && section.is_active === false) return null;
-
-  const visibleReviews = reviews
+}function Testimonials({ section, reviews = [], legacyReviews = [] }) {
+  const verifiedReviews = reviews
     .filter((review) => review?.is_verified_purchase === true && Boolean(review?.verified_order_id))
     .filter((review) => {
       const rating = Number(review.rating);
@@ -256,67 +254,144 @@ function ProductFinder({ section }) {
         && rating >= 1
         && rating <= 5;
     })
-    .slice(0, 6);
+    .slice(0, 6)
+    .map((review) => ({ ...review, source_type: 'verified_order' }));
+
+  const historicalReviews = legacyReviews
+    .filter((review) => Boolean(String(review?.review_text || '').trim()) && Boolean(String(review?.customer_name || '').trim()))
+    .filter((review) => {
+      const rating = Number(review.rating);
+      return Number.isFinite(rating) && rating >= 1 && rating <= 5;
+    })
+    .map((review) => ({ ...review, source_type: 'historical' }));
+
+  const allReviews = [...historicalReviews, ...verifiedReviews];
+  const pageSize = 3;
+  const totalPages = Math.ceil(allReviews.length / pageSize);
+  const [activePage, setActivePage] = useState(0);
+
+  useEffect(() => {
+    if (totalPages <= 1) return undefined;
+    const timer = setInterval(() => {
+      setActivePage((current) => (current + 1) % totalPages);
+    }, 6500);
+    return () => clearInterval(timer);
+  }, [totalPages]);
+
+  const shouldHideSection = section?.is_active === false && historicalReviews.length === 0;
+  if (shouldHideSection) return null;
+
+  const visibleReviews = allReviews.slice(activePage * pageSize, (activePage + 1) * pageSize);
+  const movePage = (direction) => {
+    if (totalPages <= 1) return;
+    setActivePage((current) => (current + direction + totalPages) % totalPages);
+  };
 
   return (
-    <section id="reviews" className="bg-secondary/40">
+    <section id="reviews" className="bg-secondary/40" aria-label="Customer feedback">
       <div className="container mx-auto px-4 py-16 md:py-24">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-widest text-primary uppercase">
-            {section?.settings?.eyebrow || 'Customer Feedback — Verified'}
-          </p>
-          <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">
-            {section?.title || 'Customer feedback'}
-          </h2>
-          <p className="mt-3 text-muted-foreground">
-            Only reviews linked to eligible delivered orders are shown here after moderation.
-          </p>
-        </div>
-        {visibleReviews.length ? (
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {visibleReviews.map((review) => {
-              const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
-              return (
-                <article key={review.id} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                  <div className="flex items-center gap-1" aria-label={rating + ' out of 5 stars'}>
-                    {Array.from({ length: 5 }).map((_, index) => {
-                      const fill = rating - index;
-                      return (
-                        <span key={index} className="relative inline-flex h-4 w-4" aria-hidden="true">
-                          <Star className="absolute inset-0 h-4 w-4 text-muted-foreground/30" />
-                          {fill >= 1 ? (
-                            <Star className="absolute inset-0 h-4 w-4 fill-primary text-primary" />
-                          ) : fill >= 0.5 ? (
-                            <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-                              <Star className="h-4 w-4 fill-primary text-primary" />
-                            </span>
-                          ) : null}
-                        </span>
-                      );
-                    })}
-                    <span className="ml-1 text-xs text-muted-foreground">{rating.toFixed(rating % 1 ? 1 : 0)}/5</span>
-                  </div>
-                  {review.title && <h3 className="mt-4 font-semibold text-foreground">{review.title}</h3>}
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{review.review_text}</p>
-                  {review.product_label && (
-                    <p className="mt-4 text-xs font-medium text-muted-foreground">
-                      {review.product_label}
-                    </p>
-                  )}
-                  <div className="mt-5 flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-foreground">{review.customer_name || 'PinkBox customer'}</p>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                      <BadgeCheck className="h-3 w-3" />
-                      Customer Feedback — Verified
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {[review.city, review.created_at ? new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null].filter(Boolean).join(' · ')}
-                  </p>
-                </article>
-              );
-            })}
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+              {section?.settings?.eyebrow || 'PinkBox customer feedback'}
+            </p>
+            <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">
+              {section?.title || 'Customer feedback'}
+            </h2>
+            <p className="mt-3 text-muted-foreground">
+              {historicalReviews.length
+                ? 'Browse older feedback from PinkBox customers. Historical entries are shown without dates and are kept separate from order-verified reviews.'
+                : 'Reviews linked to eligible delivered orders are shown here after moderation.'}
+            </p>
           </div>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-3" aria-label="Customer feedback carousel controls">
+              <button
+                type="button"
+                aria-label="Previous customer feedback"
+                onClick={() => movePage(-1)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="min-w-14 text-center text-xs font-medium tabular-nums text-muted-foreground">
+                {activePage + 1} / {totalPages}
+              </span>
+              <button
+                type="button"
+                aria-label="Next customer feedback"
+                onClick={() => movePage(1)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {visibleReviews.length ? (
+          <>
+            <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {visibleReviews.map((review) => {
+                const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
+                const isHistorical = review.source_type === 'historical';
+                return (
+                  <article key={review.id} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                    <div className="flex items-center gap-1" aria-label={rating + ' out of 5 stars'}>
+                      {Array.from({ length: 5 }).map((_, index) => {
+                        const fill = rating - index;
+                        return (
+                          <span key={index} className="relative inline-flex h-4 w-4" aria-hidden="true">
+                            <Star className="absolute inset-0 h-4 w-4 text-muted-foreground/30" />
+                            {fill >= 1 ? (
+                              <Star className="absolute inset-0 h-4 w-4 fill-primary text-primary" />
+                            ) : fill >= 0.5 ? (
+                              <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+                                <Star className="h-4 w-4 fill-primary text-primary" />
+                              </span>
+                            ) : null}
+                          </span>
+                        );
+                      })}
+                      <span className="ml-1 text-xs text-muted-foreground">{rating.toFixed(rating % 1 ? 1 : 0)}/5</span>
+                    </div>
+                    {review.title && <h3 className="mt-4 font-semibold text-foreground">{review.title}</h3>}
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{review.review_text}</p>
+                    {review.product_label && (
+                      <p className="mt-4 text-xs font-medium text-muted-foreground">
+                        {review.product_slug ? (
+                          <Link href={`/products/${encodeURIComponent(review.product_slug)}`} className="underline decoration-border underline-offset-4 hover:text-primary">
+                            {review.product_label}
+                          </Link>
+                        ) : review.product_label}
+                      </p>
+                    )}
+                    <div className="mt-5 flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-foreground">{review.customer_name || 'PinkBox customer'}</p>
+                      {isHistorical ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-700">
+                          Historical Customer Feedback
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                          <BadgeCheck className="h-3 w-3" />
+                          Customer Feedback — Verified
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {[review.city, !isHistorical && review.created_at ? new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null].filter(Boolean).join(' · ')}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+            {historicalReviews.length > 0 && (
+              <p className="mt-5 text-center text-xs text-muted-foreground">
+                Showing rotating feedback from {historicalReviews.length} historical entries. No changed dates are displayed.
+              </p>
+            )}
+          </>
         ) : (
           <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-8 text-center">
             <MessageSquareHeart className="mx-auto h-9 w-9 text-primary/50" />
@@ -454,7 +529,7 @@ export default function PinkBoxHome({ initialData }) {
     'product-finder': <ProductFinder section={section('product-finder')}/>,
     about: <AboutStrip section={section('about')} featuredProducts={data.featuredProducts || []}/>,
     features: <Features section={section('features')}/>,
-    reviews: <Testimonials section={section('reviews')} reviews={data.reviews || []}/>,
+    reviews: <Testimonials section={section('reviews')} reviews={data.reviews || []} legacyReviews={data.legacyReviews || []}/>,
     contact: <ContactForm section={section('contact')}/>,
     newsletter: <Newsletter section={section('newsletter')}/>,
   };
