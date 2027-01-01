@@ -374,7 +374,7 @@ function Testimonials({ section, reviews = [], sampleReviews = [] }) {
         {sampleReviews.length > 0 && (
           <div className="mt-10">
             <div className="mb-5 inline-flex rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
-              Sample feedback · illustrative only
+              Sample feedback
             </div>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {sampleReviews.map((review, index) => {
