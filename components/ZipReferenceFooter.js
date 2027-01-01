@@ -36,6 +36,8 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
  },[settings]);
  const currentSettings=siteSettings||settings||{};
  const phone=String(currentSettings.phone||'').trim();
+ const phoneDigits=phone.replace(/\D/g,'');
+ const phoneHref=phoneDigits.length===10?'+91'+phoneDigits:phoneDigits.length===12&&phoneDigits.startsWith('91')?'+'+phoneDigits:phone.trim().startsWith('+')?'+'+phoneDigits:phoneDigits?'+'+phoneDigits:'';
  const storedEmail=String(currentSettings.email||'').trim();
  const emailParts=storedEmail.split('@');
  const emailDomain=(emailParts[1]||'').toLowerCase();
@@ -49,7 +51,7 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
  const address=String(currentSettings.address||'').trim().replace(/\s+,/g, ',').replace(/,\s*/g, ', ');
  const name=currentSettings.website_name||'PinkBox';
  const whatsappRaw=String(currentSettings.whatsapp_number||currentSettings.phone||'').replace(/\D/g,'');
- const whatsappNumber=whatsappRaw.length===10?'91'+whatsappRaw:whatsappRaw;
+ const whatsappNumber=whatsappRaw.length===10?'91'+whatsappRaw:whatsappRaw.length===12&&whatsappRaw.startsWith('91')?whatsappRaw:whatsappRaw.startsWith('0')&&whatsappRaw.length===11?whatsappRaw.slice(1):whatsappRaw;
  const whatsappUrl=whatsappNumber?'https://wa.me/'+whatsappNumber+'?text='+encodeURIComponent('Hello PinkBox, I need help with an order.') : null;
  const configuredSocial=footerData?.social_links||{};
  const socialLinks=[
@@ -73,7 +75,7 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
      <div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-brand text-primary-foreground"><Flower2 className="h-5 w-5"/></span><span className="font-display text-xl font-semibold text-foreground">PinkBox</span></div>
      <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">Everyday hygiene and baby care essentials, selected with quality and comfort in mind. Explore sanitary pads and baby diapers for everyday needs.</p>
      <div className="mt-5 space-y-2 text-sm text-muted-foreground">
-      {phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/><a href={'tel:' + phone.replace(/[^\d+]/g, '')} className="transition-colors hover:text-primary">{phone}</a></p>}
+      {phone && <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/><a href={'tel:' + phoneHref} className="transition-colors hover:text-primary">{phone}</a></p>{whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-[#168B45] transition-colors hover:underline"><MessageCircle className="h-4 w-4"/>WhatsApp</a>}</div>}
       {email && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-primary"/>{email}</p>}
       {address && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary"/>{address}</p>}
      </div>
