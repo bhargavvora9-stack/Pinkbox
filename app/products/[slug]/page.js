@@ -186,7 +186,7 @@ export default async function ProductPage({ params }) {
   const displayReviews = publishableReviews;
   // Each approved, order-verified review replaces one illustrative sample entry.
   const sampleFeedback = getSampleProductFeedback(p.title, publishableReviews.length);
-  const sampleRatingSummary = getSampleProductRatingSummary(p.title);
+  const sampleRatingSummary = getSampleProductRatingSummary(p.title, publishableReviews.length);
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
