@@ -183,7 +183,6 @@ export default async function CollectionPage({ params }) {
   const isBabyDiapers = category.slug === 'baby-diapers';
   const guideLinks = isSanitary
     ? [
-        ['/pages/sanitary-pads', 'Wholesale Supply (Surat)'],
         ['/pages/320mm-sanitary-pads', '320mm Sanitary Pads'],
         ['/pages/sanitary-pads-for-heavy-flow', 'Sanitary Pads for Heavy Flow'],
         ['/pages/anti-bacterial-sanitary-pads', 'Anti-Bacterial Sanitary Pads'],
@@ -239,6 +238,28 @@ export default async function CollectionPage({ params }) {
               ? 'Shop 7 Soft baby diapers online at PinkBox. Compare available sizes and pack counts, then check product details and current prices before choosing a pack.'
               : category.description || `Explore the PinkBox ${category.name} collection with product details, current prices and availability.`}
         </p>
+        {isSanitary && (
+          <section
+            aria-label="Wholesale sanitary pad supply in Surat"
+            className="mt-5 flex flex-col gap-3 rounded-xl border border-primary/20 bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                For Surat retailers, resellers and distributors
+              </p>
+              <h2 className="mt-1 text-lg font-semibold text-foreground">Wholesale sanitary pad supply</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+                Explore bulk pack options and request a product-wise quote for your required quantity.
+              </p>
+            </div>
+            <Link
+              href="/pages/sanitary-pads"
+              className="inline-flex w-fit shrink-0 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              Wholesale enquiry for Surat
+            </Link>
+          </section>
+        )}
         {isBabyDiapers && (
           <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-card px-4 py-3 text-sm">
             <span className="text-muted-foreground">Not sure which size to choose?</span>

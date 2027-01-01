@@ -271,7 +271,7 @@ export default async function ProductPage({ params }) {
       ]
     : isSanitaryProduct
       ? [
-          { href: '/pages/sanitary-pads', label: 'Sanitary Pads Guide' },
+          { href: '/pages/sanitary-pads', label: 'Wholesale sanitary pad supply in Surat' },
           { href: '/pages/320mm-sanitary-pads', label: '320mm Sanitary Pads' },
           { href: '/pages/sanitary-pads-for-heavy-flow', label: 'Sanitary Pads for Heavy Flow' },
           ...(String(p.brand || '').toLowerCase().includes('24 care') ? [{ href: '/pages/24-care-sanitary-pads', label: '24 Care Sanitary Pads' }] : []),
