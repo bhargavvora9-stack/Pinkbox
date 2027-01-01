@@ -9,9 +9,7 @@ const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFract
 const getCardDescription = (product) => {
  const clean = (value) => String(value || '')
   .replace(/<[^>]*>/g, ' ')
-  .replace(/const packUnit = '(?:pcs?|pieces|pads?|diapers?|nappies|counts?)';
- const bonusPackMatch = packText.match(new RegExp('\\\\b(\\\\d{1,3})\\\\s*\\\\+\\\\s*(\\\\d{1,3})\\\\s*' + packUnit + '\\\\b', 'i'));
- const packMatch = bonusPackMatch || packText.match(new RegExp('\\\\b(\\\\d{1,3})\\\\s*' + packUnit + '\\\\b', 'i'));\s+/g, ' ')
+  .replace(/\\s+/g, ' ')
   .replace(/Please refer to the product photographs for visible details\\.?/gi, '')
   .trim();
  const raw = clean(product?.description) || clean(product?.short_description);
@@ -58,8 +56,8 @@ export default function ZipReferenceProductCard({product, priority = false}){
  const offerPrice=Number(preferredVariant?.price)>0?Number(preferredVariant.price):Number(product.price||0);
  const listPrice=Number(preferredVariant?.compare_at_price)>offerPrice?Number(preferredVariant.compare_at_price):Number(product.compare_at_price||0);
  const packText=[preferredVariant?.title,product.title].filter(Boolean).join(' ');
- const bonusPackMatch=packText.match(/\b(\d{1,3})\s*\+\s*(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
- const packMatch=bonusPackMatch||packText.match(/\b(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
+ const bonusPackMatch=packText.match(/\b(\d{1,3})\s*\+\s*(\d{1,3})\s*(?:pcs?|pieces|pads?|diapers?|nappies|counts?)\b/i);
+ const packMatch=bonusPackMatch||packText.match(/\b(\d{1,3})\s*(?:pcs?|pieces|pads?|diapers?|nappies|counts?)\b/i);
  const packCount=bonusPackMatch?Number(bonusPackMatch[1])+Number(bonusPackMatch[2]):packMatch?Number(packMatch[1]):0;
  const perPiece=packCount>0?offerPrice/packCount:0;
  const available=!bulkOnly&&(variants.length>0
