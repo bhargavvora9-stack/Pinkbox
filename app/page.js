@@ -4,31 +4,9 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
 import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
-import { LEGACY_CUSTOMER_FEEDBACK } from '@/lib/legacy-customer-feedback';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-
-function getAlternatingLegacyFeedback(reviews = []) {
-  const grouped = new Map();
-  for (const review of reviews) {
-    const key = review.product_slug || 'other';
-    const group = grouped.get(key) || [];
-    group.push(review);
-    grouped.set(key, group);
-  }
-
-  const groups = [...grouped.values()];
-  const result = [];
-  let index = 0;
-  while (groups.some((group) => index < group.length)) {
-    for (const group of groups) {
-      if (group[index]) result.push(group[index]);
-    }
-    index += 1;
-  }
-  return result;
-}
 
 function selectAlternatingCategoryProducts(products, categories, mappings, limit = 4) {
   const categoriesByProduct = new Map();
@@ -207,7 +185,6 @@ const getStoreData = cache(async function getStoreData() {
     featuredProducts: homepageFeaturedProducts,
     hasBestSellers,
     reviews: homepageReviews.data || [],
-    legacyReviews: getAlternatingLegacyFeedback(LEGACY_CUSTOMER_FEEDBACK),
     banners: activeBanners,
     homepageSections: (homepageSections.data || []).map((section) => (
       section.section_type === 'reviews'
