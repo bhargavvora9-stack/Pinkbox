@@ -11,7 +11,7 @@ import {
   Award, BadgeCheck, Building2, Check, ChevronLeft, ChevronRight,
   Copy, Droplets, Feather, HeartHandshake, Leaf, Loader2, Tag,
   Mail, MessageSquareHeart, PackageCheck, Search, Send, ShieldCheck,
-  Sparkles, Star, Truck, Wind, Instagram
+  Sparkles, Star, Truck, Wind, Camera
 } from 'lucide-react';
 
 const shouldUnoptimizeImage = (src) => {
@@ -413,13 +413,13 @@ function BrandReelSection({ instagramUrl }) {
             Follow the official PinkBox Instagram profile for product updates and brand news.
           </p>
           <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-            <Instagram className="h-4 w-4" aria-hidden="true" />
+            <Camera className="h-4 w-4" aria-hidden="true" />
             Follow @{handle}
           </a>
         </div>
         <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="mx-auto flex min-h-64 w-full max-w-[420px] flex-col items-center justify-center gap-4 rounded-3xl border border-border bg-background p-8 text-center shadow-soft transition-transform hover:-translate-y-1">
           <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary text-primary">
-            <Instagram className="h-8 w-8" aria-hidden="true" />
+            <Camera className="h-8 w-8" aria-hidden="true" />
           </span>
           <span className="text-xs font-semibold tracking-widest text-primary uppercase">PinkBox on Instagram</span>
           <strong className="text-2xl font-semibold text-foreground">@{handle}</strong>
