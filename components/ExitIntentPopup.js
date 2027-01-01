@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Copy, X } from 'lucide-react';
+import { captureStorefrontAttribution } from '@/lib/storefront-attribution';
 
 const SESSION_KEY = 'pinkbox-exit-offer-shown';
 
@@ -18,6 +19,14 @@ export default function ExitIntentPopup() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    // Capture acquisition metadata globally without changing storefront tracking UI.
+    const path = window.location.pathname.toLowerCase();
+    const isPrivateRoute = path.startsWith('/admin') || path.startsWith('/website')
+      || path.startsWith('/login') || path === '/account' || path.startsWith('/account/');
+    if (window.location.hostname.toLowerCase() === 'mypinkbox.vercel.app' && !isPrivateRoute) {
+      captureStorefrontAttribution();
+    }
+
     let active = true;
     let timer;
     let onLeave;
