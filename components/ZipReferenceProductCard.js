@@ -151,7 +151,7 @@ export default function ZipReferenceProductCard({product, priority = false, item
        </span>
        <span className="font-semibold text-foreground">{isSampleRating ? displayedRating.toFixed(2) : displayedRating.toFixed(1)}</span>
        {isSampleRating
-        ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Sample rating</span>
+        ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Rating</span><span className="text-[10px] text-muted-foreground">Illustrative preview</span>
         : <span className="text-muted-foreground">({reviewCount.toLocaleString('en-IN')} verified reviews)</span>}
       </div>
      )}
