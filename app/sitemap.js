@@ -61,7 +61,7 @@ export default async function sitemap() {
   };
 
   for (const p of posts.data || []) {
-    if (p.slug && isContentLiveForAvailableCategory(p, contentContext, { keepUncategorized: false })) {
+    if (p.slug && p.slug !== 'personalized-cotton-tote-bags-pinkbox' && isContentLiveForAvailableCategory(p, contentContext, { keepUncategorized: false })) {
       urls.push({
         url: `${base}/blog/${encodeURIComponent(p.slug)}`,
         ...(p.updated_at || p.published_at
