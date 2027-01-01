@@ -1,6 +1,7 @@
 import './globals.css';
 import StorefrontAnalytics from '@/components/StorefrontAnalytics';
 import ExitIntentPopup from '@/components/ExitIntentPopup';
+import GlobalWhatsAppButton from '@/components/GlobalWhatsAppButton';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { getSiteUrl, limitMetaText } from '@/lib/seo';
 import { Fraunces, Manrope } from 'next/font/google';
@@ -77,5 +78,5 @@ export async function generateMetadata() {
 }
 
 export default function RootLayout({ children }) {
-  return <html lang="en" className={`${fraunces.variable} ${manrope.variable}`}><body><StorefrontAnalytics />{children}<ExitIntentPopup /></body></html>;
+  return <html lang="en" className={`${fraunces.variable} ${manrope.variable}`}><body><StorefrontAnalytics />{children}<GlobalWhatsAppButton /><ExitIntentPopup /></body></html>;
 }

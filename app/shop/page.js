@@ -136,7 +136,9 @@ async function getShopData() {
   return { settings, products };
 }
 
-export default async function ShopPage() {
+export default async function ShopPage({ searchParams }) {
+  const params = await searchParams;
+  const initialSearch = String(params?.q || '').trim().slice(0, 100);
   const data = await getShopData();
   const collectionSchema = {
     '@context': 'https://schema.org',
@@ -168,7 +170,7 @@ export default async function ShopPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbs) }} />
-      <PinkBoxShopListing settings={data.settings} products={data.products} />
+      <PinkBoxShopListing settings={data.settings} products={data.products} initialSearch={initialSearch} />
     </>
   );
 }

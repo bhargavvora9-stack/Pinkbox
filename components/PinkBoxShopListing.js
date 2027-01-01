@@ -1,13 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import ZipReferenceProductGrid from '@/components/ZipReferenceProductGrid';
 
-export default function PinkBoxShopListing({ settings = {}, products = [] }) {
-  const [search, setSearch] = useState('');
+export default function PinkBoxShopListing({ settings = {}, products = [], initialSearch = '' }) {
+  const [search, setSearch] = useState(initialSearch);
+  useEffect(() => setSearch(initialSearch), [initialSearch]);
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((product) =>
@@ -28,7 +29,7 @@ export default function PinkBoxShopListing({ settings = {}, products = [] }) {
           <Link href="/collections/baby-diapers" className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary hover:text-primary">Shop 7 Soft baby diapers</Link>
         </nav>
         <div className="mt-8">
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search pads and diapers…" aria-label="Search pads and diapers" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground sm:max-w-xs" />
+          <input id="product-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search XXL, Diaper M, brand or pack count…" aria-label="Search pads and diapers" className="h-11 w-full rounded-xl border border-input bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground sm:max-w-md" />
 
         </div>
         <div className="mt-10"><ZipReferenceProductGrid products={visible} /></div>

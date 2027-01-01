@@ -35,10 +35,10 @@ const FEATURES = [
 ];
 
 const TRUST = [
-  { icon: PackageCheck, label: 'Listed brands and pack options' },
-  { icon: Truck, label: 'Current price and availability' },
-  { icon: HeartHandshake, label: 'Retail and bulk enquiries' },
-  { icon: BadgeCheck, label: 'Clear size and pack details' },
+  { icon: Truck, label: 'Free standard shipping on every order' },
+  { icon: PackageCheck, label: 'Plain, discreet packaging' },
+  { icon: BadgeCheck, label: 'Cash on Delivery on eligible orders' },
+  { icon: ShieldCheck, label: 'UPI and online payment' },
 ];
 
 function Hero({ banner, featuredProducts = [], categories = [] }) {
@@ -200,8 +200,7 @@ function CouponStrip({ coupons = [] }) {
 
 function TrustBadges({ section }) {
   if (section && section.is_active === false) return null;
-  const configured = section?.settings?.items;
-  const items = Array.isArray(configured) && configured.length ? configured : TRUST.map((item) => item.label);
+  const items = TRUST.map((item) => item.label);
   return (
     <section className="border-y border-border bg-background">
       <div className="container mx-auto px-4 py-10">
@@ -259,6 +258,7 @@ function ProductFinder({ section }) {
     catch(requestError){setError(requestError instanceof Error?requestError.message:'Couldn’t get suggestions right now. Please try again.')}
     finally{setIsPending(false)}
   }
+  if (section && section.is_active === false) return null;
   return <section id="finder" className="bg-secondary/40 py-16 md:py-24"><div className="container mx-auto px-4"><div className="mx-auto max-w-2xl text-center"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-3 text-muted-foreground">{description}</p></div><form className="mx-auto mt-8 max-w-2xl space-y-3" onSubmit={event=>{event.preventDefault();submit(query)}}><textarea value={query} onChange={event=>setQuery(event.target.value)} placeholder="e.g. I have a heavy flow at night and sensitive skin" maxLength={500} rows={3} className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"/><div className="flex flex-wrap items-center gap-2">{EXAMPLES.map(example=><button key={example} type="button" onClick={()=>submit(example)} disabled={isPending} className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50">{example}</button>)}<button type="submit" className="ml-auto inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50" disabled={isPending||query.trim().length<3}>{isPending?<Loader2 className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>}Find my match</button></div></form>{error&&<p className="mx-auto mt-6 max-w-2xl text-center text-sm text-destructive">{error}</p>}{result&&<div className="mt-10"><p className="mx-auto max-w-2xl text-center text-foreground">{result.message}</p>{result.products?.length>0&&<div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{result.products.map(product=><div key={product.id} className="space-y-2"><ZipReferenceProductCard product={product}/>{result.reasons?.[product.slug]&&<p className="px-1 text-sm text-muted-foreground">{result.reasons[product.slug]}</p>}</div>)}</div>}</div>}</div></section>;
 }function AboutStrip({ section }) {
   if (section && section.is_active === false) return null;
@@ -371,6 +371,9 @@ function BrandReelSection({ instagramUrl }) {
       .catch(() => { if (active) setFeedState('not-connected'); });
     return () => { active = false; };
   }, []);
+
+  // Keep the homepage clean while the API connection is pending or unavailable.
+  if (feedState !== 'ready' || posts.length === 0) return null;
 
   return (
     <section className="bg-secondary/40 py-16 md:py-24" aria-labelledby="instagram-heading">
@@ -520,7 +523,8 @@ export default function PinkBoxHome({ initialData }) {
         <Hero banner={banners} featuredProducts={data.featuredProducts || []} categories={data.categories || []}/>
         <CouponStrip coupons={coupons}/>
         <FeaturedProducts products={data.featuredProducts || []} hasBestSellers={Boolean(data.hasBestSellers)}/>
-        {orderedSections.map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
+        <ProductFinder section={section('product-finder')} />
+        {orderedSections.filter((row) => row.section_type !== 'product-finder').map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
         <BrandReelSection instagramUrl={settings.instagram_url} />
       </main>
       <ZipReferenceFooter settings={settings}/>

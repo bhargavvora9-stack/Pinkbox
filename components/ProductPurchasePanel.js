@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 import { Heart, Minus, Plus, ShoppingBag, Copy, Check, ArrowRight } from 'lucide-react';
+import ProductDeliveryChecker from '@/components/ProductDeliveryChecker';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
@@ -185,6 +186,7 @@ export default function ProductPurchasePanel({ product }) {
       <div className={`rounded-2xl border p-4 text-sm ${canBuy ? 'bg-[#fff8fa] text-gray-700' : 'bg-gray-50 text-gray-500'}`}>
         {canBuy ? (tracksInventory && max > 0 ? `${max} in stock` : 'Available to order') : 'Currently out of stock'}
       </div>
+      <ProductDeliveryChecker />
       {canBuy && (
         <>
           {product.requires_personalization && (
