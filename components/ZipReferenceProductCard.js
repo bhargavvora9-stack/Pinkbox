@@ -41,7 +41,7 @@ const shouldUnoptimizeImage = (src) => {
   if (typeof src !== 'string') return true;
   return !(src.startsWith('/') || /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(src));
 };
-export default function ZipReferenceProductCard({product, priority = false}){
+export default function ZipReferenceProductCard({product, priority = false, itemUnit = 'piece'}){
  const router=useRouter();
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const image=product.image_url||product.images?.[0]?.image_url||null;
@@ -56,8 +56,8 @@ export default function ZipReferenceProductCard({product, priority = false}){
  const offerPrice=Number(preferredVariant?.price)>0?Number(preferredVariant.price):Number(product.price||0);
  const listPrice=Number(preferredVariant?.compare_at_price)>offerPrice?Number(preferredVariant.compare_at_price):Number(product.compare_at_price||0);
  const packText=[preferredVariant?.title,product.title].filter(Boolean).join(' ');
- const bonusPackMatch=packText.match(/\b(\d{1,3})\s*\+\s*(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
- const packMatch=bonusPackMatch||packText.match(/\b(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
+ const bonusPackMatch=packText.match(/\b(\d{1,3})\s*\+\s*(\d{1,3})\s*(?:pcs?|pieces|pads?|diapers?|nappies|counts?)\b/i);
+ const packMatch=bonusPackMatch||packText.match(/\b(\d{1,3})\s*(?:pcs?|pieces|pads?|diapers?|nappies|counts?)\b/i);
  const packCount=bonusPackMatch?Number(bonusPackMatch[1])+Number(bonusPackMatch[2]):packMatch?Number(packMatch[1]):0;
  const perPiece=packCount>0?offerPrice/packCount:0;
  const available=!bulkOnly&&(variants.length>0
@@ -141,7 +141,7 @@ export default function ZipReferenceProductCard({product, priority = false}){
       </div>
      )}
      {description&&<p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground">{description}</p>}
-     {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount}-piece pack · {money(perPiece)} per piece</p>}
+     {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount} {itemUnit}{packCount===1?'':'s'} · {money(perPiece)} per {itemUnit}</p>}
      {!bulkOnly&&!available&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Currently out of stock</p>}
     </div>
    </Link>
