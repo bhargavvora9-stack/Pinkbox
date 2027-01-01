@@ -10,7 +10,10 @@ function sizeOf(product) {
   return productText(product).toUpperCase().match(/\b(XXXL|XXL|XL|L|M|S)\b/)?.[1] || '';
 }
 function packOf(product) {
-  const match = productText(product).match(/\b(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
+  const text = productText(product);
+  const bonusPack = text.match(/\b(\d{1,3})\s*\+\s*(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
+  if (bonusPack) return Number(bonusPack[1]) + Number(bonusPack[2]);
+  const match = text.match(/\b(\d{1,3})\s*(?:pcs?|pieces|pads?|counts?)\b/i);
   return match ? Number(match[1]) : null;
 }
 
