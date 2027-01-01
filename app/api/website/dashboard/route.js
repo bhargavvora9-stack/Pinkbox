@@ -42,7 +42,7 @@ export async function GET(request) {
     db.from('website_products').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_active', true),
     db.from('customers').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     db.from('website_orders').select('id,order_number,total_amount,order_status,payment_status,created_at').eq('company_id', companyId).eq('is_test', false).order('created_at', { ascending: false }).limit(8),
-    db.from('website_products').select('id,title,sku,stock_quantity,low_stock_threshold').eq('company_id', companyId).eq('is_active', true).eq('track_inventory', true),
+    db.from('website_products').select('id,title,sku,stock_quantity,low_stock_threshold').eq('company_id', companyId).eq('is_active', true).eq('track_inventory', true).eq('bulk_enquiry_only', false),
     db.from('website_orders').select('total_amount,payment_method,payment_status,order_status,created_at,is_test').eq('company_id', companyId).eq('is_test', false).gte('created_at', startOfToday.toISOString()),
     db.from('website_settings').select('website_name,whatsapp_number').eq('company_id', companyId).maybeSingle(),
     db.from('website_bulk_enquiries').select('id,status').eq('company_id', companyId),
