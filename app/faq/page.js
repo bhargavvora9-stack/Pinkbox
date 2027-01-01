@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
+import { createAdminClient } from '@/lib/supabase-admin';
 
 const FAQS = [
   {
@@ -36,7 +37,7 @@ const FAQS = [
   {
     question: 'Can I enquire about bulk orders?',
     answer: 'Yes. Use the contact or bulk enquiry section on the homepage and share the products and quantities you need.',
-    links: [{ label: 'Send an enquiry', href: '/#contact' }],
+    links: [{ label: 'Send an enquiry', href: '/contact' }],
   },
 ];
 
@@ -45,10 +46,24 @@ export const metadata = {
   description: 'Answers about PinkBox products, checkout, delivery policies and order support.',
 };
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  let settings = {};
+  try {
+    const db = createAdminClient();
+    const { data } = await db
+      .from('website_settings')
+      .select('website_name,logo_url,phone,whatsapp_number,email,address,instagram_url,facebook_url,youtube_url,announcement_text')
+      .eq('slug', 'pinkbox')
+      .eq('status', 'active')
+      .maybeSingle();
+    settings = data || {};
+  } catch {
+    // Keep the FAQ page available if optional store settings are unavailable.
+  }
+
   return (
     <div className="min-h-screen bg-background">
-      <ZipReferenceHeader />
+      <ZipReferenceHeader settings={settings} />
       <main className="container mx-auto max-w-3xl px-4 py-12 md:py-16">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">PinkBox help</p>
         <h1 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-5xl">Frequently asked questions</h1>
@@ -78,7 +93,7 @@ export default function FaqPage() {
           ))}
         </div>
       </main>
-      <ZipReferenceFooter />
+      <ZipReferenceFooter settings={settings} />
     </div>
   );
 }
