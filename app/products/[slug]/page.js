@@ -10,6 +10,7 @@ import ProductEducationCards from '@/components/ProductEducationCards';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
+import { LEGACY_CUSTOMER_FEEDBACK } from '@/lib/legacy-customer-feedback';
 import { absoluteUrl, limitMetaText, safeJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -63,6 +64,29 @@ function getShippingHighlight(product) {
   if (threshold > 0) return `Free shipping above ₹${threshold.toLocaleString('en-IN')}`;
   if (Number(product?.default_shipping_charge || 0) === 0) return 'Free standard shipping on every order';
   return 'Shipping charges shown at checkout';
+}
+
+function ReviewStars({ rating }) {
+  const safeRating = Math.max(0, Math.min(5, Number(rating) || 0));
+  return (
+    <span className="flex gap-0.5" aria-label={safeRating + ' out of 5 stars'}>
+      {Array.from({ length: 5 }).map((_, index) => {
+        const fill = safeRating - index;
+        return (
+          <span key={index} className="relative inline-flex h-4 w-4" aria-hidden="true">
+            <Star className="absolute inset-0 h-4 w-4 text-muted-foreground/40" />
+            {fill >= 1 ? (
+              <Star className="absolute inset-0 h-4 w-4 fill-primary text-primary" />
+            ) : fill >= 0.5 ? (
+              <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+                <Star className="h-4 w-4 fill-primary text-primary" />
+              </span>
+            ) : null}
+          </span>
+        );
+      })}
+    </span>
+  );
 }
 
 const getProduct = cache(async function getProduct(slug) {
@@ -153,6 +177,16 @@ export default async function ProductPage({ params }) {
     const rating = Number(review.rating);
     return Number.isFinite(rating) && rating >= 1 && rating <= 5 && String(review.customer_name || '').trim();
   });
+  // Keep legacy feedback attached only to its matching product slug. These
+  // entries are shown to shoppers but are never passed into purchase-review
+  // verification or Product review structured data.
+  const legacyProductReviews = LEGACY_CUSTOMER_FEEDBACK.filter(
+    (review) => review.product_slug === p.slug,
+  );
+  const displayReviews = [
+    ...publishableReviews.map((review) => ({ ...review, source_type: 'verified_order' })),
+    ...legacyProductReviews,
+  ];
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -279,8 +313,8 @@ export default async function ProductPage({ params }) {
         ]
       : [];
 
-  const averageRating = p.reviews.length
-    ? p.reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / p.reviews.length
+  const averageRating = displayReviews.length
+    ? displayReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / displayReviews.length
     : 0;
 
   return (
@@ -294,19 +328,10 @@ export default async function ProductPage({ params }) {
 
           <section className="flex min-w-0 flex-col">
             <h1 className="text-3xl font-bold text-foreground">{p.title}</h1>
-            {p.reviews.length > 0 && (
+            {displayReviews.length > 0 && (
               <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-                <span className="flex items-center gap-0.5" aria-label={averageRating.toFixed(1) + ' out of 5 stars'}>
-                  {[1, 2, 3, 4, 5].map((value) => (
-                    <Star
-                      key={value}
-                      className={'h-4 w-4 ' + (value <= Math.round(averageRating)
-                        ? 'fill-primary text-primary'
-                        : 'text-muted-foreground/40')}
-                    />
-                  ))}
-                </span>
-                <span>{averageRating.toFixed(1)} / 5 · {p.reviews.length} {p.reviews.length === 1 ? 'customer review' : 'customer reviews'}</span>
+                <ReviewStars rating={averageRating} />
+                <span>{averageRating.toFixed(1)} / 5 · {displayReviews.length} {displayReviews.length === 1 ? 'customer review' : 'customer reviews'}</span>
               </div>
             )}
             {p.short_description && (
@@ -436,42 +461,57 @@ export default async function ProductPage({ params }) {
         )}
 
         <section id="reviews" className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">PinkBox Product Reviews</h2>
-              {p.reviews.length > 0 ? (
+              {displayReviews.length > 0 ? (
                 <div className="mt-2 flex items-center gap-2">
-                  <div className="flex gap-0.5" aria-label={averageRating.toFixed(1) + ' out of 5 stars'}>
-                    {[1, 2, 3, 4, 5].map((value) => (
-                      <Star key={value} className={'h-4 w-4 ' + (value <= Math.round(averageRating) ? 'fill-primary text-primary' : 'text-muted-foreground/40')} />
-                    ))}
-                  </div>
-                  <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {p.reviews.length} {p.reviews.length === 1 ? 'review' : 'reviews'}</span>
+                  <ReviewStars rating={averageRating} />
+                  <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {displayReviews.length} {displayReviews.length === 1 ? 'review' : 'reviews'}</span>
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Review invitations are sent after genuine orders are delivered.</p>
+                <p className="mt-2 text-sm text-muted-foreground">No customer feedback yet. Review invitations for new orders are sent after delivery.</p>
+              )}
+              {legacyProductReviews.length > 0 && (
+                <p className="mt-3 max-w-2xl text-xs leading-5 text-muted-foreground">
+                  Legacy feedback is confirmed by PinkBox. Old OpenCart order records are unavailable, so this label is separate from Verified Buyer, which is shown only for eligible delivered orders.
+                </p>
               )}
             </div>
             <ProductReviewForm productId={p.id} />
           </div>
 
-          {p.reviews.length > 0 && (
+          {displayReviews.length > 0 && (
             <ul className="mt-8 space-y-6">
-              {p.reviews.map((review) => (
-                <li key={review.id} className="rounded-xl border border-border bg-card p-6">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex gap-0.5" aria-label={review.rating + ' out of 5 stars'}>
-                      {[1, 2, 3, 4, 5].map((value) => (
-                        <Star key={value} className={'h-4 w-4 ' + (value <= Number(review.rating || 0) ? 'fill-primary text-primary' : 'text-muted-foreground/40')} />
-                      ))}
+              {displayReviews.map((review) => {
+                const isLegacyFeedback = review.source_type === 'legacy_feedback';
+                const reviewDate = review.created_at
+                  ? new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                  : null;
+                return (
+                  <li key={review.id} className="rounded-xl border border-border bg-card p-6">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <ReviewStars rating={review.rating} />
+                      {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
+                      {isLegacyFeedback ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+                          Customer Feedback — Verified
+                        </span>
+                      ) : review.is_verified_purchase && review.verified_order_id ? (
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+                          Verified Buyer
+                        </span>
+                      ) : null}
                     </div>
-                    {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
-                    {review.is_verified_purchase && review.verified_order_id && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Verified purchase</span>}
-                  </div>
-                  <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
-                  <p className="mt-3 text-sm text-muted-foreground">— {review.customer_name}, {new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                </li>
-              ))}
+                    <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      — {review.customer_name}
+                      {review.city ? `, ${review.city}` : ''}
+                      {reviewDate ? ` · ${reviewDate}` : ''}
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

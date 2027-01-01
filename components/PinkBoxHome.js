@@ -5,6 +5,7 @@ import { zipHeroImage, zipAboutImage } from '@/lib/zip-reference-artwork';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import ZipReferenceProductCard from '@/components/ZipReferenceProductCard';
+import { LEGACY_CUSTOMER_FEEDBACK } from '@/lib/legacy-customer-feedback';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -244,70 +245,7 @@ function ProductFinder({ section }) {
   if(section&&section.is_active===false)return null;
   const items=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:FEATURES;
   return <section id="why" className="container mx-auto px-4 py-16 md:py-24"><div className="max-w-2xl"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow||'Why PinkBox'}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title||'Built on comfort, tested for safety'}</h2><p className="mt-4 text-muted-foreground">{section?.settings?.description||'Every pad goes through six quality checks before it reaches you.'}</p></div><div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map((item,index)=>{const Icon=FEATURES[index%FEATURES.length]?.icon||Leaf;const title=typeof item==='string'?item:item?.title||'';const text=typeof item==='string'?'':item?.text||item?.description||'';return <article key={title||index} className="group rounded-3xl border border-border bg-card p-7 transition-all hover:-translate-y-1 hover:shadow-soft"><span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary transition-colors group-hover:bg-gradient-brand group-hover:text-primary-foreground"><Icon className="h-6 w-6"/></span><h3 className="mt-5 font-display text-xl font-semibold text-card-foreground">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p></article>})}</div></section>;
-}const LEGACY_CUSTOMER_FEEDBACK = [
-  {
-    id: 'legacy-priya-patel',
-    customer_name: 'Priya Patel',
-    city: 'Surat',
-    product_label: '24 Care Active Anions XXL · 8 pcs',
-    rating: 5,
-    title: 'Very soft and rash-free',
-    review_text: 'Very soft and rash-free.',
-    source_type: 'legacy_feedback',
-  },
-  {
-    id: 'legacy-sneha-shah',
-    customer_name: 'Sneha Shah',
-    city: 'Ahmedabad',
-    product_label: 'Extra Sure 3X XXL · 40 pcs',
-    rating: 5,
-    title: 'Good for heavy-flow nights',
-    review_text: 'Best for heavy-flow nights and worth the price.',
-    source_type: 'legacy_feedback',
-  },
-  {
-    id: 'legacy-komal-desai',
-    customer_name: 'Komal Desai',
-    city: 'Surat',
-    product_label: '7 Soft Diaper Jumbo S · 40 pcs',
-    rating: 5,
-    title: 'Soft material and no leakage',
-    review_text: 'Soft material with no leakage. The pant-style fit was comfortable overnight, and delivery to Surat was quick.',
-    source_type: 'legacy_feedback',
-  },
-  {
-    id: 'legacy-ritu-verma',
-    customer_name: 'Ritu Verma',
-    city: 'Vadodara',
-    product_label: '24 Care Active Anions',
-    rating: 4.5,
-    title: 'Repeat-order experience',
-    review_text: 'Mentioned good odor control, a parcel received within two days, and free shipping on a repeat order.',
-    source_type: 'legacy_feedback',
-  },
-  {
-    id: 'legacy-hetal-patel',
-    customer_name: 'Hetal Patel',
-    city: 'Surat',
-    product_label: 'Extra Sure 3X XXL · 40 pcs',
-    rating: 5,
-    title: 'Monthly repeat order',
-    review_text: 'હું દર મહિને ફરી ઓર્ડર કરું છું.',
-    source_type: 'legacy_feedback',
-  },
-  {
-    id: 'legacy-neha-joshi',
-    customer_name: 'Neha Joshi',
-    city: 'Rajkot',
-    product_label: '7 Soft Diapers',
-    rating: 5,
-    title: 'Good value for bulk orders',
-    review_text: 'Good value for bulk orders. The wetness indicator and absorbency were useful.',
-    source_type: 'legacy_feedback',
-  },
-];
-
-function Testimonials({ section, reviews = [] }) {
+}function Testimonials({ section, reviews = [] }) {
   if (section && section.is_active === false) return null;
 
   // Order-backed reviews remain distinct from owner-confirmed legacy feedback.
