@@ -9,7 +9,9 @@ const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFract
 const getCardDescription = (product) => {
  const clean = (value) => String(value || '')
   .replace(/<[^>]*>/g, ' ')
-  .replace(/\\s+/g, ' ')
+  .replace(/const packUnit = '(?:pcs?|pieces|pads?|diapers?|nappies|counts?)';
+ const bonusPackMatch = packText.match(new RegExp('\\\\b(\\\\d{1,3})\\\\s*\\\\+\\\\s*(\\\\d{1,3})\\\\s*' + packUnit + '\\\\b', 'i'));
+ const packMatch = bonusPackMatch || packText.match(new RegExp('\\\\b(\\\\d{1,3})\\\\s*' + packUnit + '\\\\b', 'i'));\s+/g, ' ')
   .replace(/Please refer to the product photographs for visible details\\.?/gi, '')
   .trim();
  const raw = clean(product?.description) || clean(product?.short_description);
