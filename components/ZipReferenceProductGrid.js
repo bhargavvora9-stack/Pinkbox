@@ -55,8 +55,17 @@ function diaperTypeOf(product) {
 }
 
 function padLengthOf(product) {
-  const match = productText(product).match(/\b(\d{2,3})\s*mm\b/i);
-  return match ? match[1] + ' mm' : '';
+  const text = productText(product);
+  const match = text.match(/\b(235|280|320)\s*mm\b/i);
+  if (match) return match[1] + ' mm';
+
+  // PinkBox's sanitary-pad size labels correspond to its three stocked lengths:
+  // L = 235 mm, XL = 280 mm, and XXL/XXXL = 320 mm.
+  const size = sizeOf(product);
+  if (size === 'L') return '235 mm';
+  if (size === 'XL') return '280 mm';
+  if (size === 'XXL' || size === 'XXXL') return '320 mm';
+  return '';
 }
 
 function absorbencyOf(product) {
@@ -147,8 +156,9 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
   );
 
   const padLengths = useMemo(
-    () => [...new Set(products.map(padLengthOf).filter(Boolean))]
-      .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10)),
+    () => ['235 mm', '280 mm', '320 mm'].filter(
+      (value) => products.some((product) => padLengthOf(product) === value),
+    ),
     [products],
   );
 
