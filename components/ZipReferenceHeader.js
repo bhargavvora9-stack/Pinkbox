@@ -15,7 +15,7 @@ const CORE_COLLECTION_NAV = [
   { label: 'Baby Diapers', href: '/collections/baby-diapers' },
 ];
 
-const UNAVAILABLE_COLLECTION_PATHS = new Set(['/collections/bags', '/hand-bags']);
+const UNAVAILABLE_COLLECTION_PATHS = new Set(['/collections/bags', '/hand-bags', '/collections/tote-bags']);
 
 function isUnavailableCollectionItem(item) {
   const href = String(item?.href || item?.url || '').trim();
@@ -23,7 +23,8 @@ function isUnavailableCollectionItem(item) {
     .replace(/^https?:\/\/(?:www\.)?mypinkbox\.vercel\.app/i, '')
     .split(/[?#]/, 1)[0]
     .replace(/\/+$/, '') || '/';
-  return UNAVAILABLE_COLLECTION_PATHS.has(path);
+  const label = String(item?.label || item?.title || '').trim().toLowerCase();
+  return UNAVAILABLE_COLLECTION_PATHS.has(path) || label === 'tote bags';
 }
 
 function withShopDropdown(items) {
