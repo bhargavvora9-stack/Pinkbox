@@ -30,9 +30,9 @@ const FAQS = [
     ],
   },
   {
-    question: 'How can I check an existing order?',
-    answer: 'Sign in to your PinkBox account to view your orders and their current status.',
-    links: [{ label: 'Open my account', href: '/account' }],
+    question: 'How can I track an existing order?',
+    answer: 'Enter your order number and the mobile number used at checkout on the Track Order page. You do not need to sign in.',
+    links: [{ label: 'Track my order', href: '/track-order' }],
   },
   {
     question: 'Can I enquire about bulk orders?',
