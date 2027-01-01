@@ -13,7 +13,8 @@ const LINKS = [
 function isUnavailableCollectionItem(item){
  const href=String(item?.href||item?.url||'').trim();
  const path=href.replace(/^https?:\/\/(?:www\.)?mypinkbox\.vercel\.app/i,'').split(/[?#]/,1)[0].replace(/\/+$/,'')||'/';
- return path==='/collections/bags'||path==='/hand-bags';
+ const label=String(item?.label||item?.title||'').trim().toLowerCase();
+ return path==='/collections/bags'||path==='/hand-bags'||path==='/collections/tote-bags'||label==='tote bags';
 }
 
 function SocialIcon({name}){
