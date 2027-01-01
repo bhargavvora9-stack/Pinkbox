@@ -38,7 +38,7 @@ export async function GET(request) {
   const startOfToday = startOfIndiaDay();
 
   const [ordersRes, productsRes, customersRes, recentRes, lowStockRes, todayRes, settingsRes, b2bRes] = await Promise.all([
-    db.from('website_orders').select('total_amount,order_status,payment_status,is_test').eq('company_id', companyId).eq('is_test', false),
+    db.from('website_orders').select('total_amount,order_status,payment_status,payment_method,is_test').eq('company_id', companyId).eq('is_test', false),
     db.from('website_products').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('is_active', true),
     db.from('customers').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
     db.from('website_orders').select('id,order_number,total_amount,order_status,payment_status,created_at').eq('company_id', companyId).eq('is_test', false).order('created_at', { ascending: false }).limit(8),
