@@ -432,10 +432,16 @@ const FALLBACK_INSTAGRAM_URL = 'https://www.instagram.com/mypinkbox.official/';
 
 function BrandReelSection({ instagramUrl }) {
   const configuredUrl = String(instagramUrl || '').trim();
-  const profileUrl = /^https:\/\/(?:www\\.)?instagram\\.com\\/[a-z0-9._]+\\/?$/i.test(configuredUrl)
-    ? configuredUrl
-    : FALLBACK_INSTAGRAM_URL;
-  const handle = profileUrl.match(/instagram\\.com\\/([a-z0-9._]+)/i)?.[1] || 'mypinkbox.official';
+  let configuredHandle = '';
+  try {
+    const parsedProfile = new URL(configuredUrl);
+    const pathHandle = parsedProfile.pathname.split('/').filter(Boolean)[0] || '';
+    if (parsedProfile.protocol === 'https:' && ['instagram.com', 'www.instagram.com'].includes(parsedProfile.hostname) && /^[a-z0-9._]+$/i.test(pathHandle)) configuredHandle = pathHandle;
+  } catch {
+    // Use the official PinkBox profile when the configured URL is missing or invalid.
+  }
+  const handle = configuredHandle || 'mypinkbox.official';
+  const profileUrl = configuredHandle ? 'https://www.instagram.com/' + configuredHandle + '/' : FALLBACK_INSTAGRAM_URL;
   const [posts, setPosts] = useState([]);
   const [feedState, setFeedState] = useState('loading');
 
