@@ -18,7 +18,12 @@ export default function ProductReviewForm({ productId }) {
 
   useEffect(() => {
     let active = true;
-    const reviewToken = new URLSearchParams(window.location.search).get('review_token') || '';
+    const currentUrl = new URL(window.location.href);
+    const reviewToken = currentUrl.searchParams.get('review_token') || '';
+    if (reviewToken) {
+      currentUrl.searchParams.delete('review_token');
+      window.history.replaceState({}, '', currentUrl.toString());
+    }
 
     if (!reviewToken) {
       setAccess('invitation_required');
