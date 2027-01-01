@@ -465,11 +465,6 @@ export default async function ProductPage({ params }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">Customer Feedback</h2>
-              {legacyReviewsForProduct.length > 0 && (
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  Older customer feedback from PinkBox&apos;s historical records. Dates are not shown because the imported date values were changed.
-                </p>
-              )}
               {displayReviews.length > 0 ? (
                 <div className="mt-2 flex items-center gap-2">
                   <ReviewStars rating={averageRating} />
@@ -494,12 +489,12 @@ export default async function ProductPage({ params }) {
                       <ReviewStars rating={review.rating} />
                       {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
                       {review.source_type === 'legacy_customer_feedback' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700">
-                          Historical Customer Feedback
+                        <span className="inline-flex items-center rounded-full border border-border bg-secondary px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">
+                          Customer Feedback
                         </span>
                       ) : review.is_verified_purchase && review.verified_order_id ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
-                          Customer Feedback — Verified
+                          Verified Buyer
                         </span>
                       ) : null}
                     </div>
