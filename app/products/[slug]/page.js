@@ -111,7 +111,7 @@ const getProduct = cache(async function getProduct(slug) {
   }
   const orderedImages = [...(images || [])].sort((a, b) => (Number(b.is_primary) - Number(a.is_primary)) || (Number(a.sort_order || 0) - Number(b.sort_order || 0)));
   const resolvedImages = orderedImages.length ? orderedImages : (product.sku ? [{ image_url: `/catalog-products/${String(product.sku).toLowerCase()}.webp`, alt_text: product.title, is_primary: true, sort_order: 0 }] : []);
-  const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
+  const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at,verified_order_id,is_verified_purchase').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
   return { ...product, category_slugs, related_diaper_products, website_name: settings.website_name, logo_url: settings.logo_url, phone: settings.phone, whatsapp_number: settings.whatsapp_number, email: settings.email, address: settings.address, instagram_url: settings.instagram_url, facebook_url: settings.facebook_url, youtube_url: settings.youtube_url, announcement_text: settings.announcement_text, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: resolvedImages, variants: variants || [], reviews: reviews || [] };
 });
 
@@ -435,7 +435,7 @@ export default async function ProductPage({ params }) {
           </section>
         )}
 
-        <section className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
+        <section id="reviews" className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">PinkBox Product Reviews</h2>
@@ -449,7 +449,7 @@ export default async function ProductPage({ params }) {
                   <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {p.reviews.length} {p.reviews.length === 1 ? 'review' : 'reviews'}</span>
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">No PinkBox reviews yet — be the first to share your experience.</p>
+                <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Review invitations are sent after genuine orders are delivered.</p>
               )}
             </div>
             <ProductReviewForm productId={p.id} />
@@ -466,6 +466,7 @@ export default async function ProductPage({ params }) {
                       ))}
                     </div>
                     {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
+                    {review.is_verified_purchase && review.verified_order_id && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Verified purchase</span>}
                   </div>
                   <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
                   <p className="mt-3 text-sm text-muted-foreground">— {review.customer_name}, {new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
