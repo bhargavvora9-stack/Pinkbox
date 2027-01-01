@@ -11,12 +11,12 @@ export default function ProductDeliveryChecker() {
 
   async function checkPincode(event) {
     event.preventDefault();
-    const pin = String(pincode || '').replace(/\\D/g, '').slice(0, 6);
+    const pin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
     setPincode(pin);
     setLocation(null);
     setStatus('');
 
-    if (!/^\\d{6}$/.test(pin)) {
+    if (!/^\d{6}$/.test(pin)) {
       setStatus('Enter a valid 6-digit PIN code.');
       return;
     }
@@ -55,7 +55,7 @@ export default function ProductDeliveryChecker() {
           maxLength={6}
           value={pincode}
           onChange={(event) => {
-            setPincode(event.target.value.replace(/\\D/g, '').slice(0, 6));
+            setPincode(event.target.value.replace(/\D/g, '').slice(0, 6));
             setLocation(null);
             setStatus('');
           }}
