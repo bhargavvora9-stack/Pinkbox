@@ -272,7 +272,11 @@ export default async function CollectionPage({ params }) {
           </div>
         )}
         <div className="mt-8">
-          <ZipReferenceProductGrid products={products} collectionSlug={category.slug} />
+          <ZipReferenceProductGrid
+            products={products}
+            collectionSlug={category.slug}
+            showPadLengthFilter={isSanitary}
+          />
         </div>
 
         {guideLinks.length > 0 && (
