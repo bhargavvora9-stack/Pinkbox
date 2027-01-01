@@ -45,15 +45,15 @@ export default async function BlogPage({params}){
   author:{'@type':'Organization',name:settings.website_name||'PinkBox',url:absoluteUrl('/')},
   publisher:{'@type':'Organization',name:settings.website_name||'PinkBox',url:absoluteUrl('/'),logo:settings.logo_url?{'@type':'ImageObject',url:settings.logo_url}:undefined},
  };
- const html = sanitizeCmsHtml(post.content?.html||'').replace(/<a\b[^>]*\bhref=(["'])https?:\/\/[^"']+\1[^>]*>([\s\S]*?)<\/a>/gi, '$2');
+ const html = sanitizeCmsHtml(post.content?.html||'').replace(/<a\\b[^>]*\\bhref=(["'])https?:\\/\\/[^"']+\\1[^>]*>([\\s\\S]*?)<\\/a>/gi, '$2');
  return <main className="min-h-screen bg-[#fbf3ef] text-[#2b1620]"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-[#d9295f]">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 h-80 w-full overflow-hidden rounded-3xl"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'cover'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div><h1 className="mt-3 text-4xl font-bold md:text-5xl">{post.title}</h1>{post.excerpt&&<p className="mt-5 text-lg text-gray-600">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:html}}/>
  </article></main>
 }
 
 const BLOG_SEO_OVERRIDES = {
  '320mm-sanitary-pads-length-guide': {
-  title: '320mm Sanitary Pads: 32cm Size & Fit | PinkBox',
-  description: '320mm sanitary pads are 32cm long (about 12.6 inches). Learn what the size means, compare coverage and absorbency, and check 320mm options at PinkBox.',
+  title: '320mm Sanitary Pads: 32cm Size & Buying Guide | PinkBox',
+  description: '320mm = 32cm (12.6 inches). Compare pad length, fit and absorbency, then view 7 Soft XXL 40-pad options and check current price at PinkBox.',
  },
  'sanitary-pad-odour-control-guide': {
   title: 'Odor Control Sanitary Pads: What They Do | PinkBox',
