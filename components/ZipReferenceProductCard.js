@@ -147,7 +147,17 @@ export default function ZipReferenceProductCard({product, priority = false, item
        aria-label={isSampleRating ? 'Sample rating ' + displayedRating.toFixed(2) + ' out of 5' : displayedRating.toFixed(1) + ' out of 5 from ' + reviewCount + ' verified PinkBox reviews'}
       >
        <span className="flex items-center gap-0.5" aria-hidden="true">
-        {Array.from({length:5},(_,index)=><Star key={index} className={'h-3.5 w-3.5 '+(index < Math.round(displayedRating) ? 'fill-primary text-primary' : 'text-muted-foreground/35')}/>)} 
+        {Array.from({length:5},(_,index)=>{
+         const fill=displayedRating-index;
+         return <span key={index} className="relative inline-flex h-3.5 w-3.5">
+          <Star className="absolute inset-0 h-3.5 w-3.5 text-muted-foreground/35"/>
+          {fill>=1
+           ? <Star className="absolute inset-0 h-3.5 w-3.5 fill-primary text-primary"/>
+           : fill>=0.5
+            ? <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden"><Star className="h-3.5 w-3.5 fill-primary text-primary"/></span>
+            : null}
+         </span>;
+        })}
        </span>
        <span className="font-semibold text-foreground">{isSampleRating ? displayedRating.toFixed(2) : displayedRating.toFixed(1)}</span>
        {isSampleRating
