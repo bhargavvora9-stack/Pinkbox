@@ -6,6 +6,11 @@ import { Loader2, Star } from 'lucide-react';
 import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 import Image from 'next/image';
 const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const capitalizeFirstLetter=(value)=>{
+ const text=String(value||'');
+ const index=text.search(/[a-z]/i);
+ return index<0?text:text.slice(0,index)+text[index].toUpperCase()+text.slice(index+1);
+};
 const getCardHighlights = (product) => {
  const clean = (value) => String(value || '')
   .replace(/<[^>]*>/g, ' ')
@@ -150,12 +155,12 @@ export default function ZipReferenceProductCard({product, priority = false, item
      ) : (
       <div className="mt-2 flex flex-wrap items-baseline gap-2">
        <p className="text-lg font-bold text-foreground">{money(offerPrice)}</p>
-       {listPrice>offerPrice&&<><p className="text-sm text-muted-foreground line-through">MRP {money(listPrice)}</p><span className="text-xs font-semibold text-primary">{Math.round((1-offerPrice/listPrice)*100)}% off</span></>}
+       {listPrice>=offerPrice&&listPrice>0&&<><p className={'text-sm text-muted-foreground '+(listPrice>offerPrice?'line-through':'')}>MRP {money(listPrice)}</p>{listPrice>offerPrice&&<span className="text-xs font-semibold text-primary">{Math.round((1-offerPrice/listPrice)*100)}% off</span>}</>}
       </div>
      )}
      {highlights.length>0&&(
       <ul className="mt-1.5 space-y-1 text-xs leading-5 text-muted-foreground">
-       {highlights.map((highlight,index)=><li key={index} className="flex items-start gap-1.5"><span className="mt-0.5 text-primary" aria-hidden="true">•</span><span>{highlight}</span></li>)}
+       {highlights.map((highlight,index)=><li key={index} className="flex items-start gap-1.5"><span className="mt-0.5 text-primary" aria-hidden="true">•</span><span>{capitalizeFirstLetter(highlight)}</span></li>)}
       </ul>
      )}
      {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount} {itemUnit}{packCount===1?'':'s'} · {money(perPiece)} per {itemUnit}</p>}
