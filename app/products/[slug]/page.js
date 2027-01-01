@@ -435,7 +435,7 @@ export default async function ProductPage({ params }) {
           </section>
         )}
 
-        <section className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
+        <section id="reviews" className="mt-16 border-t border-border pt-10" aria-label="Customer reviews">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">PinkBox Product Reviews</h2>
@@ -449,7 +449,7 @@ export default async function ProductPage({ params }) {
                   <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {p.reviews.length} {p.reviews.length === 1 ? 'review' : 'reviews'}</span>
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">No PinkBox reviews yet — be the first to share your experience.</p>
+                <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Review invitations are sent after genuine orders are delivered.</p>
               )}
             </div>
             <ProductReviewForm productId={p.id} />
@@ -466,6 +466,7 @@ export default async function ProductPage({ params }) {
                       ))}
                     </div>
                     {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
+                    {review.is_verified_purchase && review.verified_order_id && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Verified purchase</span>}
                   </div>
                   <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
                   <p className="mt-3 text-sm text-muted-foreground">— {review.customer_name}, {new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
