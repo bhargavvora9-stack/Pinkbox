@@ -69,7 +69,7 @@ export default function ZipReferenceProductCard({product, priority = false, item
  const highlights=getCardHighlights(product);
  const reviewAverage=Number(product.review_average||0);
  const reviewCount=Number(product.review_count||0);
- const sampleRatingSummary=reviewCount > 0 ? null : getSampleProductRatingSummary(product.title);
+ const sampleRatingSummary=reviewCount > 0 ? null : getSampleProductRatingSummary(product.title, reviewCount);
  const displayedRating=reviewCount > 0 ? reviewAverage : Number(sampleRatingSummary?.rating || 0);
  const isSampleRating=reviewCount <= 0 && Boolean(sampleRatingSummary);
  const unitsSold=getProductUnitsSold(product.slug);
@@ -147,11 +147,21 @@ export default function ZipReferenceProductCard({product, priority = false, item
        aria-label={isSampleRating ? 'Sample rating ' + displayedRating.toFixed(2) + ' out of 5' : displayedRating.toFixed(1) + ' out of 5 from ' + reviewCount + ' verified PinkBox reviews'}
       >
        <span className="flex items-center gap-0.5" aria-hidden="true">
-        {Array.from({length:5},(_,index)=><Star key={index} className={'h-3.5 w-3.5 '+(index < Math.round(displayedRating) ? 'fill-primary text-primary' : 'text-muted-foreground/35')}/>)} 
+        {Array.from({length:5},(_,index)=>{
+         const fill=displayedRating-index;
+         return <span key={index} className="relative inline-flex h-3.5 w-3.5">
+          <Star className="absolute inset-0 h-3.5 w-3.5 text-muted-foreground/35"/>
+          {fill>=1
+           ? <Star className="absolute inset-0 h-3.5 w-3.5 fill-primary text-primary"/>
+           : fill>=0.5
+            ? <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden"><Star className="h-3.5 w-3.5 fill-primary text-primary"/></span>
+            : null}
+         </span>;
+        })}
        </span>
        <span className="font-semibold text-foreground">{isSampleRating ? displayedRating.toFixed(2) : displayedRating.toFixed(1)}</span>
        {isSampleRating
-        ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Sample rating</span>
+        ? <><span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Rating</span><span className="text-[10px] text-muted-foreground">Illustrative preview</span></>
         : <span className="text-muted-foreground">({reviewCount.toLocaleString('en-IN')} verified reviews)</span>}
       </div>
      )}

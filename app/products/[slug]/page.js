@@ -186,7 +186,7 @@ export default async function ProductPage({ params }) {
   const displayReviews = publishableReviews;
   // Each approved, order-verified review replaces one illustrative sample entry.
   const sampleFeedback = getSampleProductFeedback(p.title, publishableReviews.length);
-  const sampleRatingSummary = getSampleProductRatingSummary(p.title);
+  const sampleRatingSummary = getSampleProductRatingSummary(p.title, publishableReviews.length);
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -337,7 +337,7 @@ export default async function ProductPage({ params }) {
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <ReviewStars rating={sampleRatingSummary.rating} />
                 <span>{sampleRatingSummary.rating.toFixed(2)} / 5</span>
-                <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">Sample rating preview</span>
+                <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">Rating</span><span className="text-xs text-muted-foreground">Illustrative workbook preview, not order-verified.</span>
               </div>
             ) : null}
             {p.short_description && (

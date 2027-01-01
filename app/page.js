@@ -196,7 +196,7 @@ const getStoreData = cache(async function getStoreData() {
     banners: activeBanners,
     homepageSections: (homepageSections.data || []).map((section) => (
       section.section_type === 'reviews'
-        ? { ...section, settings: { ...section.settings, description: 'Feedback shared by PinkBox customers.' } }
+        ? { ...section, is_active: section.is_active || sampleReviews.length > 0, settings: { ...section.settings, description: 'Feedback shared by PinkBox customers.' } }
         : section
     )),
     coupons: (discounts.data || [])
