@@ -30,7 +30,8 @@ export async function GET() {
   }
 
   const configuredVersion = String(process.env.INSTAGRAM_GRAPH_API_VERSION || 'v27.0').trim();
-  const apiVersion = /^v\\d+\\.\\d+$/.test(configuredVersion) ? configuredVersion : 'v27.0';
+  const versionParts = configuredVersion.startsWith('v') ? configuredVersion.slice(1).split('.') : [];
+  const apiVersion = versionParts.length === 2 && versionParts.every((part) => part !== '' && Number.isInteger(Number(part))) ? configuredVersion : 'v27.0';
   const url = new URL('https://graph.instagram.com/' + apiVersion + '/me/media');
   url.searchParams.set('fields', 'id,caption,media_type,media_url,permalink,thumbnail_url,timestamp');
   url.searchParams.set('limit', '6');
