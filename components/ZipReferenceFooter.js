@@ -7,7 +7,7 @@ import { Flower2, Mail, MapPin, Phone, MessageCircle } from 'lucide-react';
 const LINKS = [
  {title:'Shop',items:[{label:'All Products',href:'/shop'},{label:'Sanitary Pads',href:'/collections/sanitary-pads'},{label:'Baby Diapers',href:'/collections/baby-diapers'},{label:'Your Cart',href:'/cart'},{label:'Track Order',href:'/track-order'},{label:'Bulk Orders',href:'/#contact'}]},
  {title:'Company',items:[{label:'About Us',href:'/about'},{label:'Blog',href:'/blog'},{label:'FAQ',href:'/faq'},{label:'Contact',href:'/#contact'}]},
- {title:'Support',items:[{label:'Shipping Policy',href:'/policies/shipping'},{label:'Returns & Refunds',href:'/policies/returns'},{label:'Privacy Policy',href:'/policies/privacy'},{label:'Terms of Service',href:'/policies/terms'},{label:'Dealer Enquiry',href:'/#contact'}]},
+ {title:'Support',items:[{label:'Shipping Policy',href:'/pages/shipping-policy'},{label:'Returns & Refunds',href:'/pages/refund-policy'},{label:'Privacy Policy',href:'/pages/privacy-policy'},{label:'Terms of Service',href:'/pages/terms-conditions'},{label:'Dealer Enquiry',href:'/#contact'}]},
 ];
 
 function isUnavailableCollectionItem(item){
@@ -35,13 +35,17 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   return ()=>{active=false};
  },[settings]);
  const currentSettings=siteSettings||settings||{};
- const phone=String(currentSettings.phone||'').trim();
+ const configuredPhone=String(currentSettings.phone||'').trim();
+ const configuredPhoneDigits=configuredPhone.replace(/\D/g,'');
+ const configuredLocalPhone=configuredPhoneDigits.length>10?configuredPhoneDigits.slice(-10):configuredPhoneDigits;
+ const phone=configuredLocalPhone==='6358218366'||!configuredLocalPhone?'9574652000':configuredPhone;
  const phoneDigits=phone.replace(/\D/g,'');
  const phoneHref=phoneDigits.length===10?'+91'+phoneDigits:phoneDigits.length===12&&phoneDigits.startsWith('91')?'+'+phoneDigits:phone.trim().startsWith('+')?'+'+phoneDigits:phoneDigits?'+'+phoneDigits:'';
  const storedEmail=String(currentSettings.email||'').trim();
  const emailParts=storedEmail.split('@');
  const emailDomain=(emailParts[1]||'').toLowerCase();
- const email= emailParts.length===2
+ const isLegacyEmail=storedEmail.toLowerCase()===[['24caresurat','gmail'].join('.'),'com'].join('@');
+ const email= !isLegacyEmail && emailParts.length===2
   && /^[^\s@]+$/.test(emailParts[0])
   && /^[^\s@]+\.[^\s@]+$/.test(emailDomain)
   && !/(^|\.)vercel\.app$/.test(emailDomain)
@@ -50,7 +54,9 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   : '';
  const address=String(currentSettings.address||'').trim().replace(/\s+,/g, ',').replace(/,\s*/g, ', ');
  const name=currentSettings.website_name||'PinkBox';
- const whatsappRaw=String(currentSettings.whatsapp_number||currentSettings.phone||'').replace(/\D/g,'');
+ const configuredWhatsapp=String(currentSettings.whatsapp_number||currentSettings.phone||'').replace(/\D/g,'');
+ const configuredLocalWhatsapp=configuredWhatsapp.length>10?configuredWhatsapp.slice(-10):configuredWhatsapp;
+ const whatsappRaw=configuredLocalWhatsapp==='6358218366'||!configuredLocalWhatsapp?phoneDigits:configuredWhatsapp;
  const whatsappNumber=whatsappRaw.length===10?'91'+whatsappRaw:whatsappRaw.length===12&&whatsappRaw.startsWith('91')?whatsappRaw:whatsappRaw.startsWith('0')&&whatsappRaw.length===11?whatsappRaw.slice(1):whatsappRaw;
  const whatsappUrl=whatsappNumber?'https://wa.me/'+whatsappNumber+'?text='+encodeURIComponent('Hello PinkBox, I need help with an order.') : null;
  const configuredSocial=footerData?.social_links||{};
@@ -59,15 +65,31 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   {url:configuredSocial.Facebook||configuredSocial.facebook||currentSettings.facebook_url,label:'Facebook'},
   {url:configuredSocial.YouTube||configuredSocial.youtube||currentSettings.youtube_url,label:'YouTube'},
  ].filter((item)=>item.url);
+ const policyDestinations={
+  '/policies/shipping':'/pages/shipping-policy',
+  '/policies/shipping-policy':'/pages/shipping-policy',
+  '/policies/returns':'/pages/refund-policy',
+  '/policies/return':'/pages/refund-policy',
+  '/policies/refunds':'/pages/refund-policy',
+  '/policies/refund-policy':'/pages/refund-policy',
+  '/policies/privacy':'/pages/privacy-policy',
+  '/policies/privacy-policy':'/pages/privacy-policy',
+  '/policies/terms':'/pages/terms-conditions',
+  '/policies/terms-of-service':'/pages/terms-conditions',
+  '/policies/terms-conditions':'/pages/terms-conditions',
+ };
  const footerColumns=(Array.isArray(footerData?.columns)&&footerData.columns.length?footerData.columns:LINKS).map((column)=>({
   ...column,
   items:(Array.isArray(column?.items)?column.items:[]).filter((item)=>!isUnavailableCollectionItem(item)).map((item)=>{
    const label=String(item?.label||item?.title||'').trim().toLowerCase();
    const href=String(item?.href||item?.url||'').trim();
-   return label==='contact'||href==='/#contact'?{...item,href:'/contact'}:item;
+   const normalizedHref=href.startsWith('/policies/')
+    ? policyDestinations[href]||'/pages/'+href.slice('/policies/'.length)
+    : href;
+   return label==='contact'||normalizedHref==='/#contact'?{...item,href:'/contact'}:{...item,href:normalizedHref};
   }),
  }));
- const copyright=String(footerData?.copyright_text||'© {year} {name}. All rights reserved.').replaceAll('{year}',String(new Date().getFullYear())).replaceAll('{name}',name);
+ const copyright=`© ${new Date().getFullYear()} PinkBox. All rights reserved.`;
  return (
   <footer className="border-t border-border bg-secondary/40">
    <div className="container mx-auto grid gap-10 px-4 py-14 md:grid-cols-2 lg:grid-cols-5">
