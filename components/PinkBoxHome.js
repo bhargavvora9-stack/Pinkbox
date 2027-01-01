@@ -296,7 +296,7 @@ function ProductFinder({ section }) {
               {section?.settings?.eyebrow || 'PinkBox customer feedback'}
             </p>
             <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">
-              {section?.title || 'Customer feedback'}
+              What our customers say
             </h2>
           </div>
           {totalPages > 1 && (
@@ -394,31 +394,37 @@ function ProductFinder({ section }) {
     </section>
   );
 }
-function BrandReelSection() {
-  const reelUrl = 'https://www.instagram.com/reel/De9YTwLtSmB/';
+const FALLBACK_INSTAGRAM_URL = 'https://www.instagram.com/mypinkbox.official/';
+
+function BrandReelSection({ instagramUrl }) {
+  const configuredUrl = String(instagramUrl || '').trim();
+  const profileUrl = /^https:\/\/(?:www\.)?instagram\.com\/[a-z0-9._]+\/?$/i.test(configuredUrl)
+    ? configuredUrl
+    : FALLBACK_INSTAGRAM_URL;
+  const handle = profileUrl.match(/instagram\.com\/([a-z0-9._]+)/i)?.[1] || 'mypinkbox.official';
+
   return (
-    <section className="bg-secondary/40 py-16 md:py-24" aria-labelledby="brand-reel-heading">
+    <section className="bg-secondary/40 py-16 md:py-24" aria-labelledby="instagram-heading">
       <div className="container mx-auto grid items-center gap-10 px-4 lg:grid-cols-2">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-primary uppercase">From 24 CARE</p>
-          <h2 id="brand-reel-heading" className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">See more from our brand</h2>
+          <p className="text-xs font-semibold tracking-widest text-primary uppercase">From PinkBox</p>
+          <h2 id="instagram-heading" className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">Follow PinkBox on Instagram</h2>
           <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">
-            Explore this video from the official 24 CARE Instagram profile. The original video stays on Instagram, with its source and creator attribution intact.
+            Follow the official PinkBox Instagram profile for product updates and brand news.
           </p>
-          <a href={reelUrl} target="_blank" rel="noopener noreferrer" className="mt-7 inline-flex items-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-            Watch on Instagram
+          <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            Follow @{handle}
           </a>
         </div>
-        <div className="mx-auto w-full max-w-[420px] overflow-hidden rounded-3xl border border-border bg-background shadow-soft">
-          <iframe
-            src="https://www.instagram.com/reel/De9YTwLtSmB/embed"
-            title="24 CARE Instagram Reel"
-            className="block h-[620px] w-full"
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="encrypted-media; picture-in-picture; clipboard-write"
-          />
-        </div>
+        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="mx-auto flex min-h-64 w-full max-w-[420px] flex-col items-center justify-center gap-4 rounded-3xl border border-border bg-background p-8 text-center shadow-soft transition-transform hover:-translate-y-1">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary text-primary">
+            <Camera className="h-8 w-8" aria-hidden="true" />
+          </span>
+          <span className="text-xs font-semibold tracking-widest text-primary uppercase">PinkBox on Instagram</span>
+          <strong className="text-2xl font-semibold text-foreground">@{handle}</strong>
+          <span className="text-sm text-muted-foreground">Visit our official profile</span>
+        </a>
       </div>
     </section>
   );
@@ -531,7 +537,7 @@ export default function PinkBoxHome({ initialData }) {
         <CouponStrip coupons={coupons}/>
         <FeaturedProducts products={data.featuredProducts || []} hasBestSellers={Boolean(data.hasBestSellers)}/>
         {orderedSections.map((row,index)=><Fragment key={row.id||row.section_type||index}>{sectionNodes[row.section_type]||null}</Fragment>)}
-        <BrandReelSection />
+        <BrandReelSection instagramUrl={settings.instagram_url} />
       </main>
       <ZipReferenceFooter settings={settings}/>
     </div>
