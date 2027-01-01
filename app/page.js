@@ -91,7 +91,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
       .order('featured', { ascending: false })
       .order('created_at', { ascending: false }),
     db.from('website_product_reviews')
-      .select('id,product_id,customer_name,rating,title,review_text,created_at,is_verified_purchase')
+      .select('id,product_id,customer_name,rating,title,review_text,created_at,is_verified_purchase,verified_order_id')
       .eq('company_id', companyId)
       .eq('is_approved', true)
       .eq('is_verified_purchase', true)
