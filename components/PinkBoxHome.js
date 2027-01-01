@@ -204,15 +204,15 @@ function TrustBadges({ section }) {
   if (!products.length) return null;
   return (
     <section id="featured-products" className="container mx-auto px-4 py-14 md:py-20">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-widest text-primary uppercase">{hasBestSellers ? 'Most ordered by PinkBox customers' : 'Picked for you'}</p>
           <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{hasBestSellers ? 'Best Sellers' : 'Featured Products'}</h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{hasBestSellers ? 'Products are ranked using completed orders placed on the PinkBox website.' : 'Explore selected PinkBox products, pack details and current prices. Choose a product to see all available options.'}</p>
         </div>
-        <Link href="/shop" className="text-sm font-semibold text-primary underline underline-offset-4">View all products</Link>
+        <Link href="/shop" className="inline-flex w-fit items-center text-sm font-semibold text-primary underline underline-offset-4">View all products</Link>
       </div>
-      <div className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {products.map((product) => <ZipReferenceProductCard key={product.id} product={product} />)}
       </div>
     </section>
@@ -232,13 +232,13 @@ function ProductFinder({ section }) {
     finally{setIsPending(false)}
   }
   return <section id="finder" className="bg-secondary/40 py-16 md:py-24"><div className="container mx-auto px-4"><div className="mx-auto max-w-2xl text-center"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-3 text-muted-foreground">{description}</p></div><form className="mx-auto mt-8 max-w-2xl space-y-3" onSubmit={event=>{event.preventDefault();submit(query)}}><textarea value={query} onChange={event=>setQuery(event.target.value)} placeholder="e.g. I have a heavy flow at night and sensitive skin" maxLength={500} rows={3} className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"/><div className="flex flex-wrap items-center gap-2">{EXAMPLES.map(example=><button key={example} type="button" onClick={()=>submit(example)} disabled={isPending} className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50">{example}</button>)}<button type="submit" className="ml-auto inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50" disabled={isPending||query.trim().length<3}>{isPending?<Loader2 className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>}Find my match</button></div></form>{error&&<p className="mx-auto mt-6 max-w-2xl text-center text-sm text-destructive">{error}</p>}{result&&<div className="mt-10"><p className="mx-auto max-w-2xl text-center text-foreground">{result.message}</p>{result.products?.length>0&&<div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{result.products.map(product=><div key={product.id} className="space-y-2"><ZipReferenceProductCard product={product}/>{result.reasons?.[product.slug]&&<p className="px-1 text-sm text-muted-foreground">{result.reasons[product.slug]}</p>}</div>)}</div>}</div>}</div></section>;
-}function AboutStrip({ section, featuredProducts = [] }) {
+}function AboutStrip({ section }) {
   if (section && section.is_active === false) return null;
   const eyebrow=section?.settings?.eyebrow||'About PinkBox';
   const title=section?.title||'Everyday care, with clearer product choices';
   const description=section?.settings?.description||'PinkBox is an online seller of the products shown on this website. Compare listed sanitary-pad and baby-diaper brands, sizes, pack quantities and product-specific features. Check the exact product page and physical pack for manufacturer information before ordering.';
   const points=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:['Browse listed brands and product variants','Compare sizes and pack quantities','Check the current price and stock before ordering','Contact PinkBox for retail or bulk enquiries'];
-  const image=section?.settings?.image_url||featuredProducts.find((product)=>product?.image_url)?.image_url||zipAboutImage;
+  const image=section?.settings?.image_url||zipAboutImage;
   return <section className="bg-cream/60"><div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2"><Image src={image} alt={section?.settings?.image_alt||'PinkBox sanitary care and cotton flowers'} width={1200} height={912} unoptimized loading="lazy" className="w-full rounded-[2rem] object-cover shadow-soft"/><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-muted-foreground">{description}</p><ul className="mt-7 space-y-3">{points.map((point,index)=><li key={String(point)+index} className="flex items-start gap-3 text-sm text-foreground"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-3 w-3"/></span>{typeof point==='string'?point:point?.title}</li>)}</ul></div></div></section>;
 }function Features({ section }) {
   if(section&&section.is_active===false)return null;
