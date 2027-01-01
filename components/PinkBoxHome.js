@@ -282,7 +282,30 @@ function ProductFinder({ section }) {
   if(section&&section.is_active===false)return null;
   const items=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:FEATURES;
   return <section id="why" className="container mx-auto px-4 py-16 md:py-24"><div className="max-w-2xl"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{section?.settings?.eyebrow||'Why PinkBox'}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{section?.title||'Built on comfort, tested for safety'}</h2><p className="mt-4 text-muted-foreground">{section?.settings?.description||'Every pad goes through six quality checks before it reaches you.'}</p></div><div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map((item,index)=>{const Icon=FEATURES[index%FEATURES.length]?.icon||Leaf;const title=typeof item==='string'?item:item?.title||'';const text=typeof item==='string'?'':item?.text||item?.description||'';return <article key={title||index} className="group rounded-3xl border border-border bg-card p-7 transition-all hover:-translate-y-1 hover:shadow-soft"><span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary transition-colors group-hover:bg-gradient-brand group-hover:text-primary-foreground"><Icon className="h-6 w-6"/></span><h3 className="mt-5 font-display text-xl font-semibold text-card-foreground">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p></article>})}</div></section>;
-}function Testimonials({ section, reviews = [] }) {
+}function RatingStars({ rating }) {
+  const safeRating = Math.max(0, Math.min(5, Number(rating) || 0));
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={safeRating + ' out of 5 stars'}>
+      {Array.from({ length: 5 }).map((_, index) => {
+        const fill = safeRating - index;
+        return (
+          <span key={index} className="relative inline-flex h-4 w-4" aria-hidden="true">
+            <Star className="absolute inset-0 h-4 w-4 text-muted-foreground/40" />
+            {fill >= 1 ? (
+              <Star className="absolute inset-0 h-4 w-4 fill-primary text-primary" />
+            ) : fill >= 0.5 ? (
+              <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+                <Star className="h-4 w-4 fill-primary text-primary" />
+              </span>
+            ) : null}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function Testimonials({ section, reviews = [], sampleReviews = [] }) {
   const verifiedReviews = reviews
     .filter((review) => review?.is_verified_purchase === true && Boolean(review?.verified_order_id))
     .filter((review) => {
@@ -295,14 +318,14 @@ function ProductFinder({ section }) {
     })
     .slice(0, 6);
 
-  if (section?.is_active === false && verifiedReviews.length === 0) return null;
+  if (section?.is_active === false) return null;
 
   return (
     <section id="reviews" className="bg-secondary/40" aria-label="Customer reviews">
       <div className="container mx-auto px-4 py-16 md:py-24">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-widest text-primary uppercase">
-            {section?.settings?.eyebrow || 'Verified customer feedback'}
+            {section?.settings?.eyebrow || 'Customer feedback'}
           </p>
           <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">
             Customer Reviews
@@ -339,12 +362,39 @@ function ProductFinder({ section }) {
               );
             })}
           </div>
-        ) : (
+        ) : sampleReviews.length === 0 ? (
           <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-8 text-center">
             <MessageSquareHeart className="mx-auto h-9 w-9 text-primary/50" />
             <p className="mt-4 font-display text-xl font-semibold text-foreground">Verified customer reviews will appear here</p>
             <p className="mt-2 text-sm text-muted-foreground">Reviews from eligible orders are published after verification and approval.</p>
             <Link href="/shop" className="mt-5 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Explore products</Link>
+          </div>
+        ) : null}
+
+        {sampleReviews.length > 0 && (
+          <div className="mt-10">
+            <div className="mb-5 inline-flex rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
+              Sample feedback · illustrative only
+            </div>
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {sampleReviews.map((review, index) => {
+                const rating = Number(review.rating);
+                return (
+                  <article key={review.productTitle + '-sample-home-' + index} className="rounded-2xl border border-dashed border-amber-300 bg-card p-6 shadow-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <RatingStars rating={rating} />
+                      <span className="text-xs font-semibold text-muted-foreground">{rating.toFixed(1)} / 5</span>
+                    </div>
+                    {review.title && <h3 className="mt-4 font-semibold text-foreground">{review.title}</h3>}
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{review.text}</p>
+                    <p className="mt-5 text-xs font-medium text-muted-foreground">{review.productTitle}</p>
+                  </article>
+                );
+              })}
+            </div>
+            <p className="mt-4 text-xs leading-5 text-muted-foreground">
+              Sample text and stars from the supplied workbook. These are not verified purchases and are not included in genuine review totals.
+            </p>
           </div>
         )}
       </div>
@@ -522,7 +572,7 @@ export default function PinkBoxHome({ initialData }) {
     'product-finder': <ProductFinder section={section('product-finder')}/>,
     about: <AboutStrip section={section('about')} featuredProducts={data.featuredProducts || []}/>,
     features: <Features section={section('features')}/>,
-    reviews: <Testimonials section={section('reviews')} reviews={data.reviews || []}/>,
+    reviews: <Testimonials section={section('reviews')} reviews={data.reviews || []} sampleReviews={data.sampleReviews || []}/>,
     contact: <ContactForm section={section('contact')}/>,
     newsletter: <Newsletter section={section('newsletter')}/>,
   };
