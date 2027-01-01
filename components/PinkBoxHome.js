@@ -298,6 +298,12 @@ function ProductFinder({ section }) {
             <h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">
               What our customers say
             </h2>
+            {historicalReviews.length > 0 && (
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+                These are historical customer feedback entries retained from PinkBox&apos;s earlier records.
+                They are not linked to verifiable order IDs. New reviews from eligible delivered orders are shown separately after moderation.
+              </p>
+            )}
           </div>
           {totalPages > 1 && (
             <div className="flex items-center gap-3" aria-label="Customer feedback carousel controls">
@@ -365,7 +371,7 @@ function ProductFinder({ section }) {
                       <p className="text-sm font-semibold text-foreground">{review.customer_name || 'PinkBox customer'}</p>
                       {isHistorical ? (
                         <span className="inline-flex items-center rounded-full border border-border bg-secondary px-2 py-1 text-[10px] font-semibold text-muted-foreground">
-                          Customer Feedback
+                          Historical Customer Feedback
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
