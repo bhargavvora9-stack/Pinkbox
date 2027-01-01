@@ -26,19 +26,19 @@ const EXAMPLES = [
 ];
 
 const FEATURES = [
-  { icon: Feather, title: 'Ultra-soft top sheet', text: 'Cotton-feel surface that stays gentle against sensitive skin.' },
-  { icon: Droplets, title: '12-hour absorbency', text: 'High-capacity gel core locks moisture and prevents side leaks.' },
-  { icon: Wind, title: 'Breathable back sheet', text: 'Air-flow layers keep you fresh and rash-free all day.' },
-  { icon: ShieldCheck, title: 'Anti-bacterial layer', text: 'Odour control and hygiene protection you can trust.' },
-  { icon: Leaf, title: 'Skin-safe materials', text: 'No chlorine bleaching, no harsh fragrance, dermatologist tested.' },
-  { icon: Truck, title: 'Discreet fast delivery', text: 'Plain packaging and free standard delivery on every order across India.' },
+  { icon: Feather, title: 'Size and fit', text: 'Compare the size and length shown for the exact product variant.' },
+  { icon: Droplets, title: 'Pack quantity', text: 'Check the number of pads or diapers listed in each pack.' },
+  { icon: Wind, title: 'Product features', text: 'Review surface, wings and absorbency details only where stated for that specific product.' },
+  { icon: ShieldCheck, title: 'Price and availability', text: 'Check the current listed price and stock status before ordering.' },
+  { icon: Leaf, title: 'Delivery information', text: 'Review shipping details and any applicable charges before confirming checkout.' },
+  { icon: Truck, title: 'Product support', text: 'Contact PinkBox for product questions, order support or bulk enquiries.' },
 ];
 
 const TRUST = [
-  { icon: PackageCheck, label: 'Discreet packaging' },
-  { icon: Truck, label: 'Shipping across India' },
-  { icon: HeartHandshake, label: 'Retail & bulk enquiries' },
-  { icon: BadgeCheck, label: 'Product details upfront' },
+  { icon: PackageCheck, label: 'Listed brands and pack options' },
+  { icon: Truck, label: 'Current price and availability' },
+  { icon: HeartHandshake, label: 'Retail and bulk enquiries' },
+  { icon: BadgeCheck, label: 'Clear size and pack details' },
 ];
 
 function Hero({ banner, featuredProducts = [], categories = [] }) {
@@ -244,10 +244,10 @@ function ProductFinder({ section }) {
   return <section id="finder" className="bg-secondary/40 py-16 md:py-24"><div className="container mx-auto px-4"><div className="mx-auto max-w-2xl text-center"><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-3 text-muted-foreground">{description}</p></div><form className="mx-auto mt-8 max-w-2xl space-y-3" onSubmit={event=>{event.preventDefault();submit(query)}}><textarea value={query} onChange={event=>setQuery(event.target.value)} placeholder="e.g. I have a heavy flow at night and sensitive skin" maxLength={500} rows={3} className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"/><div className="flex flex-wrap items-center gap-2">{EXAMPLES.map(example=><button key={example} type="button" onClick={()=>submit(example)} disabled={isPending} className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50">{example}</button>)}<button type="submit" className="ml-auto inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50" disabled={isPending||query.trim().length<3}>{isPending?<Loader2 className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>}Find my match</button></div></form>{error&&<p className="mx-auto mt-6 max-w-2xl text-center text-sm text-destructive">{error}</p>}{result&&<div className="mt-10"><p className="mx-auto max-w-2xl text-center text-foreground">{result.message}</p>{result.products?.length>0&&<div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{result.products.map(product=><div key={product.id} className="space-y-2"><ZipReferenceProductCard product={product}/>{result.reasons?.[product.slug]&&<p className="px-1 text-sm text-muted-foreground">{result.reasons[product.slug]}</p>}</div>)}</div>}</div>}</div></section>;
 }function AboutStrip({ section, featuredProducts = [] }) {
   if (section && section.is_active === false) return null;
-  const eyebrow=section?.settings?.eyebrow||'Our promise';
-  const title=section?.title||'Hygiene is not a luxury — it’s a right';
-  const description=section?.settings?.description||'PinkBox brings together everyday hygiene essentials for different needs. Explore our current range and check each product page for clear sizes, pack counts and product details before choosing.';
-  const points=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:['Made in an ISO-certified, hygienic facility','Lab-tested for absorbency and skin safety','Sizes for day, night and heavy flow','Bulk supply for retailers, schools and NGOs'];
+  const eyebrow=section?.settings?.eyebrow||'About PinkBox';
+  const title=section?.title||'Everyday care, with clearer product choices';
+  const description=section?.settings?.description||'PinkBox is an online seller of the products shown on this website. Compare listed sanitary-pad and baby-diaper brands, sizes, pack quantities and product-specific features. Check the exact product page and physical pack for manufacturer information before ordering.';
+  const points=Array.isArray(section?.settings?.items)&&section.settings.items.length?section.settings.items:['Browse listed brands and product variants','Compare sizes and pack quantities','Check the current price and stock before ordering','Contact PinkBox for retail or bulk enquiries'];
   const image=section?.settings?.image_url||featuredProducts.find((product)=>product?.image_url)?.image_url||zipAboutImage;
   return <section className="bg-cream/60"><div className="container mx-auto grid items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2"><Image src={image} alt={section?.settings?.image_alt||'PinkBox sanitary care and cotton flowers'} width={1200} height={912} unoptimized loading="lazy" className="w-full rounded-[2rem] object-cover shadow-soft"/><div><p className="text-xs font-semibold tracking-widest text-primary uppercase">{eyebrow}</p><h2 className="mt-3 font-display text-3xl font-semibold text-foreground md:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-muted-foreground">{description}</p><ul className="mt-7 space-y-3">{points.map((point,index)=><li key={String(point)+index} className="flex items-start gap-3 text-sm text-foreground"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Check className="h-3 w-3"/></span>{typeof point==='string'?point:point?.title}</li>)}</ul></div></div></section>;
 }function Features({ section }) {
