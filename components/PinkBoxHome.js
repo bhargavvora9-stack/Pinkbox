@@ -11,7 +11,7 @@ import {
   Award, BadgeCheck, Building2, Check, ChevronLeft, ChevronRight,
   Copy, Droplets, Feather, HeartHandshake, Leaf, Loader2, Tag,
   Mail, MessageSquareHeart, PackageCheck, Search, Send, ShieldCheck,
-  Sparkles, Star, Truck, Wind
+  Sparkles, Star, Truck, Wind, Camera
 } from 'lucide-react';
 
 const shouldUnoptimizeImage = (src) => {
