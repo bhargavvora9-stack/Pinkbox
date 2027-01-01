@@ -7,7 +7,7 @@ import BulkEnquiryForm from '@/components/BulkEnquiryForm';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import ProductImageGallery from '@/components/ProductImageGallery';
 import ProductEducationCards from '@/components/ProductEducationCards';
-import { getSampleProductFeedback } from '@/lib/sample-product-feedback';
+import { getSampleProductFeedback, getSampleProductRatingSummary } from '@/lib/sample-product-feedback';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
@@ -186,6 +186,7 @@ export default async function ProductPage({ params }) {
   const displayReviews = publishableReviews;
   // Each approved, order-verified review replaces one illustrative sample entry.
   const sampleFeedback = getSampleProductFeedback(p.title, publishableReviews.length);
+  const sampleRatingSummary = getSampleProductRatingSummary(p.title);
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -327,12 +328,18 @@ export default async function ProductPage({ params }) {
 
           <section className="flex min-w-0 flex-col">
             <h1 className="text-3xl font-bold text-foreground">{p.title}</h1>
-            {publishableReviews.length > 0 && (
+            {publishableReviews.length > 0 ? (
               <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                 <ReviewStars rating={averageRating} />
                 <span>{averageRating.toFixed(1)} / 5 · {publishableReviews.length} verified {publishableReviews.length === 1 ? 'review' : 'reviews'}</span>
               </div>
-            )}
+            ) : sampleRatingSummary ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <ReviewStars rating={sampleRatingSummary.rating} />
+                <span>{sampleRatingSummary.rating.toFixed(2)} / 5</span>
+                <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">Sample rating preview</span>
+              </div>
+            ) : null}
             {p.short_description && (
               <p className="mt-4 leading-7 text-muted-foreground">{p.short_description}</p>
             )}
@@ -508,13 +515,17 @@ export default async function ProductPage({ params }) {
               <ul className="space-y-4">
                 {sampleFeedback.map((sample, index) => (
                   <li key={p.slug + '-sample-' + index} className="rounded-xl border border-dashed border-amber-300 bg-card p-6">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <ReviewStars rating={sample.rating} />
+                      <span className="text-xs font-semibold text-muted-foreground">{sample.rating.toFixed(1)} / 5</span>
+                    </div>
                     <h3 className="font-semibold text-foreground">{sample.title}</h3>
                     <p className="mt-3 leading-relaxed text-muted-foreground">{sample.text}</p>
                   </li>
                 ))}
               </ul>
               <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                Illustrative preview content only. No customer name, purchase verification, star rating or review count is represented.
+                The stars and text are sample data from the supplied workbook. They are not verified purchases, are not included in genuine review totals, and are excluded from Product structured data.
               </p>
             </div>
           )}

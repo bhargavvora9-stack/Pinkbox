@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
 import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
+import { getSampleProductReviewFeed } from '@/lib/sample-product-feedback';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -95,8 +96,7 @@ const getStoreData = cache(async function getStoreData() {
       .eq('is_approved', true)
       .eq('is_verified_purchase', true)
       .not('verified_order_id', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(6),
+      .order('created_at', { ascending: false }),
     db.from('website_categories')
       .select('id,name,slug,image_url,sort_order')
       .eq('company_id', companyId)
@@ -177,6 +177,13 @@ const getStoreData = cache(async function getStoreData() {
     const fallback = `/catalog-products/${String(product.sku || '').toLowerCase()}.webp`;
     return { ...product, website_order_count: Number(orderCounts[product.id] || 0), short_description: sanitizePublicProductText(product.short_description), description: sanitizePublicProductText(product.description), variants: variantsByProduct.get(product.id) || [], images: productImages.length ? productImages : [{ image_url: fallback, alt_text: product.title }], image_url: productImages[0]?.image_url || fallback };
   });
+  const productTitleById = new Map((featuredProductRows.data || []).map((product) => [product.id, product.title]));
+  const verifiedReviewCountsByTitle = {};
+  for (const review of homepageReviews.data || []) {
+    const title = productTitleById.get(review.product_id);
+    if (title) verifiedReviewCountsByTitle[title] = (verifiedReviewCountsByTitle[title] || 0) + 1;
+  }
+  const sampleReviews = getSampleProductReviewFeed(verifiedReviewCountsByTitle, 6);
 
   return {
     settings,
@@ -184,7 +191,8 @@ const getStoreData = cache(async function getStoreData() {
     availableCategories,
     featuredProducts: homepageFeaturedProducts,
     hasBestSellers,
-    reviews: homepageReviews.data || [],
+    reviews: (homepageReviews.data || []).slice(0, 6),
+    sampleReviews,
     banners: activeBanners,
     homepageSections: (homepageSections.data || []).map((section) => (
       section.section_type === 'reviews'
