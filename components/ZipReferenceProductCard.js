@@ -69,7 +69,7 @@ export default function ZipReferenceProductCard({product, priority = false, item
  const highlights=getCardHighlights(product);
  const reviewAverage=Number(product.review_average||0);
  const reviewCount=Number(product.review_count||0);
- const sampleRatingSummary=reviewCount > 0 ? null : getSampleProductRatingSummary(product.title);
+ const sampleRatingSummary=reviewCount > 0 ? null : getSampleProductRatingSummary(product.title, reviewCount);
  const displayedRating=reviewCount > 0 ? reviewAverage : Number(sampleRatingSummary?.rating || 0);
  const isSampleRating=reviewCount <= 0 && Boolean(sampleRatingSummary);
  const unitsSold=getProductUnitsSold(product.slug);
@@ -151,7 +151,7 @@ export default function ZipReferenceProductCard({product, priority = false, item
        </span>
        <span className="font-semibold text-foreground">{isSampleRating ? displayedRating.toFixed(2) : displayedRating.toFixed(1)}</span>
        {isSampleRating
-        ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Rating</span><span className="text-[10px] text-muted-foreground">Illustrative preview</span>
+        ? <><span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Rating</span><span className="text-[10px] text-muted-foreground">Illustrative preview</span></>
         : <span className="text-muted-foreground">({reviewCount.toLocaleString('en-IN')} verified reviews)</span>}
       </div>
      )}
