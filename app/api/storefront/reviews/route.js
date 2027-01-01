@@ -90,6 +90,7 @@ export async function POST(request) {
       .eq('company_id', companyId)
       .eq('order_id', order.id)
       .eq('product_id', productId)
+      .limit(1)
       .maybeSingle();
 
     if (itemError) return Response.json({ error: 'Unable to verify the purchased product right now.' }, { status: 500 });
@@ -100,7 +101,7 @@ export async function POST(request) {
     const { error: insertError } = await db.from('website_product_reviews').insert({
       company_id: companyId,
       product_id: productId,
-      order_id: order.id,
+      verified_order_id: order.id,
       is_verified_purchase: true,
       customer_name: customerName,
       rating: Math.round(rating),
