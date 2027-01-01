@@ -183,7 +183,7 @@ export default async function CollectionPage({ params }) {
   const isBabyDiapers = category.slug === 'baby-diapers';
   const guideLinks = isSanitary
     ? [
-        ['/pages/sanitary-pads', 'Sanitary Pads Guide'],
+        ['/pages/sanitary-pads', 'Wholesale Supply (Surat)'],
         ['/pages/320mm-sanitary-pads', '320mm Sanitary Pads'],
         ['/pages/sanitary-pads-for-heavy-flow', 'Sanitary Pads for Heavy Flow'],
         ['/pages/anti-bacterial-sanitary-pads', 'Anti-Bacterial Sanitary Pads'],
