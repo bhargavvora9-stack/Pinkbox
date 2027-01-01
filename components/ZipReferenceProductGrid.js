@@ -337,7 +337,7 @@ export default function ZipReferenceProductGrid({ products = [], collectionSlug 
         <p className="text-xs text-muted-foreground" aria-live="polite">Showing {visible.length} of {products.length} products</p>
         {hasActiveFilters && <button type="button" onClick={resetFilters} className="text-xs font-semibold text-primary underline underline-offset-4">Clear filters</button>}
       </div>
-      {visible.length ? <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{visible.map((product, index) => <ZipReferenceProductCard key={product.id} product={product} priority={index === 0} />)}</div> : <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">No products match these filters. Try another size, pack or price range.</div>}
+      {visible.length ? <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{visible.map((product, index) => <ZipReferenceProductCard key={product.id} product={product} priority={index === 0} itemUnit={isSanitaryCollection ? 'pad' : isDiaperCollection ? 'diaper' : 'piece'} />)}</div> : <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">No products match these filters. Try another size, pack or price range.</div>}
     </div>
   );
 }
