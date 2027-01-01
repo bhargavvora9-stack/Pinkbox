@@ -6,14 +6,14 @@ import { Loader2, Star } from 'lucide-react';
 import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 import Image from 'next/image';
 const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const getCardDescription = (product) => {
+const getCardHighlights = (product) => {
  const clean = (value) => String(value || '')
   .replace(/<[^>]*>/g, ' ')
   .replace(/\s+/g, ' ')
   .replace(/Please refer to the product photographs for visible details\.?/gi, '')
   .trim();
  const raw = clean(product?.short_description) || clean(product?.description);
- if (!raw) return '';
+ if (!raw) return [];
  const sentences = raw.match(/[^.!?]+[.!?]?/g)?.map((sentence) => sentence.trim()).filter(Boolean) || [];
  const openingRepeatsPackDetails = /\b(?:pack of\s+\d+|size\s+(?:s|m|l|xl|xxl|xxxl))\b/i.test(sentences[0] || '');
  const usefulSentences = sentences
@@ -34,8 +34,21 @@ const getCardDescription = (product) => {
    .trim())
   .filter((sentence) => !/^(?:please\s+)?(?:check|refer|follow|confirm)\b.*\bpack\b/i.test(sentence))
   .filter((sentence) => !/^(?:select|choose)\b.*\bsize\b/i.test(sentence));
- const summary = usefulSentences.slice(0, 2).join(' ').trim() || clean(product?.short_description) || clean(product?.description);
- return summary;
+ const highlights = [];
+ for (const sentence of usefulSentences) {
+  const normalized = sentence
+   .replace(/^(?:features include|other listed features include|product features include)\s*/i, '')
+   .replace(/[.!?]+$/, '')
+   .trim();
+  const fragments = normalized.split(/[,;]\s*|\s+and\s+/i)
+   .map((part) => part.replace(/^and\s+/i, '').trim())
+   .filter((part) => part.length > 2);
+  for (const fragment of fragments) {
+   if (!highlights.some((item) => item.toLowerCase() === fragment.toLowerCase())) highlights.push(fragment);
+   if (highlights.length >= 3) return highlights;
+  }
+ }
+ return highlights.slice(0, 3);
 };
 const shouldUnoptimizeImage = (src) => {
   if (typeof src !== 'string') return true;
@@ -46,7 +59,7 @@ export default function ZipReferenceProductCard({product, priority = false, item
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const image=product.image_url||product.images?.[0]?.image_url||null;
  const bulkOnly=product.bulk_enquiry_only===true;
- const description=getCardDescription(product);
+ const highlights=getCardHighlights(product);
  const reviewAverage=Number(product.review_average||0);
  const reviewCount=Number(product.review_count||0);
  const variants=Array.isArray(product.variants)?product.variants.filter((variant)=>variant?.is_active!==false):[];
@@ -140,7 +153,11 @@ export default function ZipReferenceProductCard({product, priority = false, item
        {listPrice>offerPrice&&<><p className="text-sm text-muted-foreground line-through">MRP {money(listPrice)}</p><span className="text-xs font-semibold text-primary">{Math.round((1-offerPrice/listPrice)*100)}% off</span></>}
       </div>
      )}
-     {description&&<p title={description} className="mt-1.5 text-xs leading-5 text-muted-foreground">{description}</p>}
+     {highlights.length>0&&(
+      <ul className="mt-1.5 space-y-1 text-xs leading-5 text-muted-foreground">
+       {highlights.map((highlight,index)=><li key={index} className="flex items-start gap-1.5"><span className="mt-0.5 text-primary" aria-hidden="true">•</span><span>{highlight}</span></li>)}
+      </ul>
+     )}
      {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount} {itemUnit}{packCount===1?'':'s'} · {money(perPiece)} per {itemUnit}</p>}
      {!bulkOnly&&!available&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Currently out of stock</p>}
     </div>
