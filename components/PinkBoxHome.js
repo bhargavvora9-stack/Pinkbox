@@ -21,7 +21,7 @@ const shouldUnoptimizeImage = (src) => {
 
 const EXAMPLES = [
   'Heavy flow, overnight protection',
-  'Sensitive skin, rash-free',
+  'Soft-feel options',
   'Light days, thin and discreet',
 ];
 
