@@ -15,7 +15,7 @@ const getCardDescription = (product) => {
  const raw = clean(product?.short_description) || clean(product?.description);
  if (!raw) return '';
  const sentences = raw.match(/[^.!?]+[.!?]?/g)?.map((sentence) => sentence.trim()).filter(Boolean) || [];
- const openingRepeatsPackDetails = /\b(?:pack of\s+\\d+|size\s+(?:s|m|l|xl|xxl|xxxl))\b/i.test(sentences[0] || '');
+ const openingRepeatsPackDetails = /\b(?:pack of\s+\d+|size\s+(?:s|m|l|xl|xxl|xxxl))\b/i.test(sentences[0] || '');
  const usefulSentences = sentences
   .slice(openingRepeatsPackDetails ? 1 : 0)
   .map((sentence) => sentence
