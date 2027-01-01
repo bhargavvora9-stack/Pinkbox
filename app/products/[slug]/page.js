@@ -183,7 +183,9 @@ export default async function ProductPage({ params }) {
       && String(review.customer_name || '').trim();
   });
   // Keep older customer feedback distinct from new order-linked verified-purchase reviews.
-  const legacyReviewsForProduct = LEGACY_CUSTOMER_FEEDBACK.filter((review) => review.product_slug === p.slug);
+  const legacyReviewsForProduct = LEGACY_CUSTOMER_FEEDBACK
+    .filter((review) => review.product_slug === p.slug)
+    .map((review) => ({ ...review, source_type: 'legacy_customer_feedback' }));
   const displayReviews = [
     ...publishableReviews.map((review) => ({ ...review, source_type: 'verified_order' })),
     ...legacyReviewsForProduct,
@@ -314,8 +316,8 @@ export default async function ProductPage({ params }) {
         ]
       : [];
 
-  const averageRating = displayReviews.length
-    ? displayReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / displayReviews.length
+  const averageRating = publishableReviews.length
+    ? publishableReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / publishableReviews.length
     : 0;
 
   return (
@@ -329,10 +331,10 @@ export default async function ProductPage({ params }) {
 
           <section className="flex min-w-0 flex-col">
             <h1 className="text-3xl font-bold text-foreground">{p.title}</h1>
-            {displayReviews.length > 0 && (
+            {publishableReviews.length > 0 && (
               <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                 <ReviewStars rating={averageRating} />
-                <span>{averageRating.toFixed(1)} / 5 · {displayReviews.length} {displayReviews.length === 1 ? 'customer review' : 'customer reviews'}</span>
+                <span>{averageRating.toFixed(1)} / 5 · {publishableReviews.length} verified {publishableReviews.length === 1 ? 'review' : 'reviews'}</span>
               </div>
             )}
             {p.short_description && (
@@ -367,18 +369,12 @@ export default async function ProductPage({ params }) {
               {!p.bulk_enquiry_only && p.online_payment_enabled && <span className="rounded-full bg-secondary px-3 py-2 text-secondary-foreground">UPI / online payment</span>}
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-border bg-card p-4">
-                <b className="text-sm text-foreground">Product information</b>
-                <p className="mt-1 text-xs text-muted-foreground">Pack details and availability are shown on this page.</p>
+            {!p.bulk_enquiry_only && (
+              <div className="mt-4 rounded-xl border border-border bg-card p-4">
+                <b className="text-sm text-foreground">{getShippingHighlight(p)}</b>
+                <p className="mt-1 text-xs text-muted-foreground">Your final delivery charge is confirmed in the checkout summary.</p>
               </div>
-              {!p.bulk_enquiry_only && (
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <b className="text-sm text-foreground">{getShippingHighlight(p)}</b>
-                  <p className="mt-1 text-xs text-muted-foreground">Your final delivery charge is confirmed in the checkout summary.</p>
-                </div>
-              )}
-            </div>
+            )}
 
             {waHref && (
               <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-bold text-white">

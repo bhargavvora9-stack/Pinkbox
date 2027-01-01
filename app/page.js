@@ -116,6 +116,7 @@ const getStoreData = cache(async function getStoreData() {
       .eq('company_id', companyId)
       .eq('is_approved', true)
       .eq('is_verified_purchase', true)
+      .not('verified_order_id', 'is', null)
       .order('created_at', { ascending: false })
       .limit(6),
     db.from('website_categories')
@@ -208,7 +209,11 @@ const getStoreData = cache(async function getStoreData() {
     reviews: homepageReviews.data || [],
     legacyReviews: getAlternatingLegacyFeedback(LEGACY_CUSTOMER_FEEDBACK),
     banners: activeBanners,
-    homepageSections: homepageSections.data || [],
+    homepageSections: (homepageSections.data || []).map((section) => (
+      section.section_type === 'reviews'
+        ? { ...section, settings: { ...section.settings, description: 'Feedback shared by PinkBox customers.' } }
+        : section
+    )),
     coupons: (discounts.data || [])
       .filter((coupon) =>
         (!coupon.starts_at || coupon.starts_at <= now) &&
