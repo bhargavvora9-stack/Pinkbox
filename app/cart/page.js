@@ -480,7 +480,12 @@ export default function CartPage() {
                 <textarea name="address" required value={form.address} onChange={onField} placeholder="Full delivery address" rows="3" className="sm:col-span-2 rounded-xl border border-[#eadfd9] bg-[#fffaf7] p-3" />
                 <textarea name="note" value={form.note} onChange={onField} placeholder="Order note (optional)" rows="2" className="sm:col-span-2 rounded-xl border border-[#eadfd9] bg-[#fffaf7] p-3" />
                 <div className="sm:col-span-2">
-                  <input name="coupon_code" value={form.coupon_code} onChange={(e) => setForm({ ...form, coupon_code: e.target.value.toUpperCase() })} placeholder="Coupon code (optional)" className="w-full rounded-xl border border-dashed border-[#d8899d] bg-[#fdeef1] p-3 font-semibold tracking-wide" />
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input name="coupon_code" value={form.coupon_code} onChange={(e) => setForm({ ...form, coupon_code: e.target.value.toUpperCase() })} placeholder="Coupon code (optional)" className="min-w-0 flex-1 rounded-xl border border-dashed border-[#d8899d] bg-[#fdeef1] p-3 font-semibold tracking-wide" />
+                    <button type="button" onClick={() => { setCheckoutEngaged(true); setForm((current) => ({ ...current, coupon_code: 'WELCOME10' })); }} disabled={form.coupon_code === 'WELCOME10' && quote.coupon?.valid === true} className="rounded-xl border border-[#d8899d] bg-[#fff4f7] px-4 py-3 text-sm font-bold text-[#a84f69] transition-colors hover:bg-[#fde8ef] disabled:cursor-default disabled:opacity-70">
+                      {form.coupon_code === 'WELCOME10' && quote.coupon?.valid === true ? 'WELCOME10 applied' : 'Apply WELCOME10'}
+                    </button>
+                  </div>
                   {quote.coupon && <p className={`mt-2 text-sm ${quote.coupon.valid ? 'text-green-700' : 'text-red-600'}`}>{quote.coupon.message}</p>}
                 </div>
               </div>
@@ -489,6 +494,14 @@ export default function CartPage() {
                 {codAllowed && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'COD'} onChange={() => { setCheckoutEngaged(true); setPayment('COD'); }} /><span><b>Cash on Delivery</b><small className="block text-[#846f70]">Pay when your order arrives.</small></span></label>}
                 {onlineEnabled && <label className="flex gap-3 rounded-2xl border border-[#eadfd9] p-4"><input type="radio" name="payment" checked={payment === 'ONLINE'} onChange={() => { setCheckoutEngaged(true); setPayment('ONLINE'); }} /><span><b>Online payment</b><small className="block text-[#846f70]">Secure checkout with Razorpay.</small></span></label>}
                 {!codAllowed && !onlineEnabled && <p className="text-sm text-red-600">No payment method is available for the items in your cart. Please contact us.</p>}
+                <div className="rounded-2xl border border-[#eadfd9] bg-[#fffaf7] p-4">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[#6a4b4e]">Available payment options</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {onlineEnabled && ['UPI', 'Cards'].map((method) => <span key={method} className="rounded-full border border-[#eadfd9] bg-white px-3 py-1.5 text-xs font-semibold text-[#6a4b4e]">{method}</span>)}
+                    {codAllowed && <span className="rounded-full border border-[#eadfd9] bg-white px-3 py-1.5 text-xs font-semibold text-[#6a4b4e]">Cash on Delivery</span>}
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-[#846f70]">Online payments are processed by Razorpay. Cash on Delivery is available for eligible orders.</p>
+                </div>
               </div>
 
               <div className="mt-6 space-y-3 border-t border-[#eadfd9] pt-5 text-sm">
@@ -501,7 +514,7 @@ export default function CartPage() {
               <button disabled={busy || quoteLoading || (!codAllowed && !onlineEnabled)} className="mt-6 w-full rounded-2xl bg-[#d8899d] px-5 py-3 font-bold text-white disabled:opacity-60">
                 {busy ? 'Processing…' : quoteLoading ? 'Updating total…' : payment === 'ONLINE' ? 'Place order & pay' : 'Place order'}
               </button>
-              <p className="mt-3 text-center text-xs text-[#8b7778]">Your checkout details are saved on this device until the order is completed.</p>
+              <p className="mt-3 text-center text-xs text-[#8b7778]">Your checkout details are saved on this device until the order is completed. Payment details are handled by the selected payment provider.</p>
             </form>
           </div>
         )}
