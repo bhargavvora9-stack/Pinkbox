@@ -14,6 +14,8 @@ import {
   Sparkles, Star, Truck, Wind, Camera
 } from 'lucide-react';
 
+const TOTAL_PACKETS_SOLD = '1,526,624';
+
 const shouldUnoptimizeImage = (src) => {
   if (typeof src !== 'string') return true;
   return !(src.startsWith('/') || /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(src));
@@ -529,6 +531,21 @@ export default function PinkBoxHome({ initialData }) {
       <ZipReferenceHeader settings={settings}/>
       <main>
         <Hero banner={banners} featuredProducts={data.featuredProducts || []} categories={data.categories || []}/>
+        <section aria-label="PinkBox total packets sold" className="container mx-auto px-4 py-4 md:py-6">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/5 via-background to-primary/5 px-5 py-5 shadow-sm sm:flex-row sm:px-8">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <PackageCheck className="h-6 w-6" aria-hidden="true"/>
+              </span>
+              <div>
+                <p className="text-xs font-semibold tracking-widest text-primary uppercase">PinkBox product performance</p>
+                <h2 className="mt-1 text-base font-semibold text-foreground sm:text-lg">Total packets sold</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Across the reported PinkBox product range</p>
+              </div>
+            </div>
+            <p className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums sm:text-4xl">{TOTAL_PACKETS_SOLD}</p>
+          </div>
+        </section>
         <CouponStrip coupons={coupons}/>
         <FeaturedProducts products={data.featuredProducts || []} hasBestSellers={Boolean(data.hasBestSellers)}/>
         <ProductFinder section={section('product-finder')} />
