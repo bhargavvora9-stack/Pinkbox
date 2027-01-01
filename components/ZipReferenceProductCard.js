@@ -163,7 +163,7 @@ export default function ZipReferenceProductCard({product, priority = false, item
        {highlights.map((highlight,index)=><li key={index} className="flex items-start gap-1.5"><span className="mt-0.5 text-primary" aria-hidden="true">•</span><span>{capitalizeFirstLetter(highlight)}</span></li>)}
       </ul>
      )}
-     {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount} {itemUnit}{packCount===1?'':'s'} · {money(perPiece)} per {itemUnit}</p>}
+     {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount} {packCount===1?itemUnit:itemUnit+'s'} · {money(perPiece)} per {itemUnit}</p>}
      {!bulkOnly&&!available&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Currently out of stock</p>}
     </div>
    </Link>
