@@ -41,7 +41,7 @@ const shouldUnoptimizeImage = (src) => {
   if (typeof src !== 'string') return true;
   return !(src.startsWith('/') || /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(src));
 };
-export default function ZipReferenceProductCard({product, priority = false}){
+export default function ZipReferenceProductCard({product, priority = false, itemUnit = 'piece'}){
  const router=useRouter();
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const image=product.image_url||product.images?.[0]?.image_url||null;
@@ -141,7 +141,7 @@ export default function ZipReferenceProductCard({product, priority = false}){
       </div>
      )}
      {description&&<p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground">{description}</p>}
-     {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount}-piece pack · {money(perPiece)} per piece</p>}
+     {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount} {itemUnit}{packCount===1?'':'s'} · {money(perPiece)} per {itemUnit}</p>}
      {!bulkOnly&&!available&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Currently out of stock</p>}
     </div>
    </Link>
