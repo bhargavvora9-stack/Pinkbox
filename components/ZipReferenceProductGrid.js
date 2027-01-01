@@ -123,8 +123,22 @@ const FEATURE_ORDER = ['Cottony feel', 'Dry cover / net', 'Ultra-thin', 'Active 
 const USAGE_ORDER = ['Day & night', 'Overnight'];
 
 export default function ZipReferenceProductGrid({ products = [], collectionSlug = '' }) {
-  const isDiaperCollection = collectionSlug === 'baby-diapers';
-  const isSanitaryCollection = collectionSlug === 'sanitary-pads';
+  const normalizedCollectionSlug = String(collectionSlug || '').trim().toLowerCase();
+  const collectionProductText = products.map(productText);
+  const hasSanitaryProducts = collectionProductText.some((text) =>
+    /\\b(?:sanitary|napkins?|menstrual)\\b/i.test(text)
+  );
+  const hasDiaperProducts = collectionProductText.some((text) =>
+    /\\b(?:diapers?|nappies)\\b/i.test(text)
+  );
+
+  // Keep collection-specific controls reliable even when a listing is rendered
+  // without its slug prop. Mixed /shop listings contain both product families,
+  // so they intentionally do not activate either collection-only filter set.
+  const isSanitaryCollection = normalizedCollectionSlug === 'sanitary-pads'
+    || (products.length > 0 && hasSanitaryProducts && !hasDiaperProducts);
+  const isDiaperCollection = normalizedCollectionSlug === 'baby-diapers'
+    || (products.length > 0 && hasDiaperProducts && !hasSanitaryProducts);
   const [size, setSize] = useState('all');
   const [pack, setPack] = useState('all');
   const [priceBand, setPriceBand] = useState('all');
