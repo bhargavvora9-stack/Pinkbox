@@ -337,7 +337,7 @@ export default async function ProductPage({ params }) {
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <ReviewStars rating={sampleRatingSummary.rating} />
                 <span>{sampleRatingSummary.rating.toFixed(2)} / 5</span>
-                <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">Rating</span><span className="text-xs text-muted-foreground">Illustrative workbook preview, not order-verified.</span>
+                <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">Rating</span>
               </div>
             ) : null}
             {p.short_description && (
@@ -471,7 +471,7 @@ export default async function ProductPage({ params }) {
                 </div>
               ) : sampleFeedback.length > 0 ? (
                 <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                  The cards marked Sample below are illustrative examples from the supplied content, not customer-submitted or verified reviews. They are not included in ratings or review counts.
+                  The cards marked Sample are examples from the supplied content, not customer-submitted or verified reviews. They are not included in ratings or review counts.
                 </p>
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Reviews from eligible orders appear after verification and approval.</p>
@@ -508,9 +508,9 @@ export default async function ProductPage({ params }) {
           )}
 
           {sampleFeedback.length > 0 && (
-            <div className="mt-8" aria-label="Illustrative sample product feedback">
+            <div className="mt-8" aria-label="Sample product feedback">
               <div className="mb-4 inline-flex rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
-                Sample feedback · illustrative only
+                Sample feedback
               </div>
               <ul className="space-y-4">
                 {sampleFeedback.map((sample, index) => (
