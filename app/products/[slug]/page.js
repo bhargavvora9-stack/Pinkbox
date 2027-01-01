@@ -185,7 +185,7 @@ export default async function ProductPage({ params }) {
   // Keep older customer feedback distinct from new order-linked verified-purchase reviews.
   const legacyReviewsForProduct = LEGACY_CUSTOMER_FEEDBACK
     .filter((review) => review.product_slug === p.slug)
-    .map((review) => ({ ...review, source_type: 'legacy_customer_feedback' }));
+    .map((review) => ({ ...review, source_type: 'historical' }));
   const displayReviews = [
     ...publishableReviews.map((review) => ({ ...review, source_type: 'verified_order' })),
     ...legacyReviewsForProduct,
@@ -461,13 +461,17 @@ export default async function ProductPage({ params }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">Customer Feedback</h2>
-              {displayReviews.length > 0 ? (
+              {publishableReviews.length > 0 ? (
                 <div className="mt-2 flex items-center gap-2">
                   <ReviewStars rating={averageRating} />
-                  <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {displayReviews.length} {displayReviews.length === 1 ? 'review' : 'reviews'}</span>
+                  <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {publishableReviews.length} verified-purchase {publishableReviews.length === 1 ? 'review' : 'reviews'}</span>
                 </div>
+              ) : legacyReviewsForProduct.length > 0 ? (
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                  Historical customer feedback from PinkBox&apos;s earlier records. These entries are not linked to verifiable order IDs; dates are not shown.
+                </p>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">No customer feedback yet. Review invitations for new orders are sent after delivery.</p>
+                <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Review invitations for eligible orders are sent after delivery.</p>
               )}
             </div>
             <ProductReviewForm productId={p.id} />
@@ -476,7 +480,7 @@ export default async function ProductPage({ params }) {
           {displayReviews.length > 0 && (
             <ul className="mt-8 space-y-6">
               {displayReviews.map((review) => {
-                const reviewDate = review.created_at
+                const reviewDate = review.source_type === 'historical' ? null : review.created_at
                   ? new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
                   : null;
                 return (
@@ -484,9 +488,9 @@ export default async function ProductPage({ params }) {
                     <div className="flex flex-wrap items-center gap-3">
                       <ReviewStars rating={review.rating} />
                       {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
-                      {review.source_type === 'legacy_customer_feedback' ? (
+                      {review.source_type === 'historical' ? (
                         <span className="inline-flex items-center rounded-full border border-border bg-secondary px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">
-                          Customer Feedback
+                          Historical Customer Feedback
                         </span>
                       ) : review.is_verified_purchase && review.verified_order_id ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
