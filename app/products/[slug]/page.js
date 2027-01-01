@@ -111,7 +111,7 @@ const getProduct = cache(async function getProduct(slug) {
   }
   const orderedImages = [...(images || [])].sort((a, b) => (Number(b.is_primary) - Number(a.is_primary)) || (Number(a.sort_order || 0) - Number(b.sort_order || 0)));
   const resolvedImages = orderedImages.length ? orderedImages : (product.sku ? [{ image_url: `/catalog-products/${String(product.sku).toLowerCase()}.webp`, alt_text: product.title, is_primary: true, sort_order: 0 }] : []);
-  const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
+  const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at,is_verified_purchase').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
   return { ...product, category_slugs, related_diaper_products, website_name: settings.website_name, logo_url: settings.logo_url, phone: settings.phone, whatsapp_number: settings.whatsapp_number, email: settings.email, address: settings.address, instagram_url: settings.instagram_url, facebook_url: settings.facebook_url, youtube_url: settings.youtube_url, announcement_text: settings.announcement_text, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: resolvedImages, variants: variants || [], reviews: reviews || [] };
 });
 
@@ -468,7 +468,10 @@ export default async function ProductPage({ params }) {
                     {review.title && <h3 className="font-semibold text-foreground">{review.title}</h3>}
                   </div>
                   <p className="mt-3 leading-relaxed text-muted-foreground">{review.review_text}</p>
-                  <p className="mt-3 text-sm text-muted-foreground">— {review.customer_name}, {new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <span>— {review.customer_name}, {new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    {review.is_verified_purchase === true && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Verified purchase</span>}
+                  </div>
                 </li>
               ))}
             </ul>
