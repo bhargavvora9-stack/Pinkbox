@@ -1,6 +1,5 @@
 import PinkBoxHome from '../components/PinkBoxHome';
 import { cache } from 'react';
-import { unstable_cache } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
@@ -82,7 +81,7 @@ function selectAlternatingCategoryProducts(products, categories, mappings, limit
   return selected;
 }
 
-const getStoreData = cache(unstable_cache(async function getStoreData() {
+const getStoreData = cache(async function getStoreData() {
   const db = createAdminClient();
   const { data: settings } = await db
     .from('website_settings')
@@ -225,7 +224,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
         min_order_amount: coupon.minimum_order_amount || 0,
       })),
   };
-}, ['pinkbox-home-store-data'], { revalidate: 60, tags: ['pinkbox-home-store-data'] }));
+});
 export async function generateMetadata() {
   const data = await getStoreData();
   const s = data?.settings || null;

@@ -299,7 +299,7 @@ function ProductFinder({ section }) {
               {section?.title || 'Customer feedback'}
             </h2>
             <p className="mt-3 text-muted-foreground">
-              A selection of feedback shared by PinkBox customers.
+              These are legacy entries from the supplied PinkBox review workbook. They are not linked to verified order IDs, and workbook dates are not shown.
             </p>
           </div>
           {totalPages > 1 && (
