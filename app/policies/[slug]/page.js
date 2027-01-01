@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 
 const POLICY_DESTINATIONS = {
   shipping: '/pages/shipping-policy',
@@ -11,5 +11,5 @@ export default async function PolicyRedirect({ params }) {
   const { slug } = await params;
   const destination = POLICY_DESTINATIONS[String(slug || '').toLowerCase()];
   if (!destination) notFound();
-  redirect(destination);
+  permanentRedirect(destination);
 }
