@@ -105,9 +105,10 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
   }, [settings]);
   const currentSettings = siteSettings || settings || {};
   const phone = String(currentSettings.phone || '').trim();
-  const phoneHref = phone.replace(/[^\d+]/g, '');
+  const phoneDigits = phone.replace(/\D/g, '');
+  const phoneHref = phoneDigits.length === 10 ? '+91' + phoneDigits : phoneDigits.length === 12 && phoneDigits.startsWith('91') ? '+' + phoneDigits : phone.trim().startsWith('+') ? '+' + phoneDigits : phoneDigits ? '+' + phoneDigits : '';
   const whatsappDigits = String(currentSettings.whatsapp_number || currentSettings.phone || '').replace(/\D/g, '');
-  const whatsappNumber = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
+  const whatsappNumber = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits.length === 12 && whatsappDigits.startsWith('91') ? whatsappDigits : whatsappDigits.startsWith('0') && whatsappDigits.length === 11 ? whatsappDigits.slice(1) : whatsappDigits;
   const whatsappHref = whatsappNumber ? 'https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent('Hi PinkBox, I have a question.') : null;
   const announcementSetting = themeSettings.announcement_bar;
   const themeAnnouncement = typeof announcementSetting === 'string'
@@ -156,6 +157,7 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
           </nav>
           <div className="flex items-center gap-1">
             {phone && <a href={'tel:' + phoneHref} className="hidden items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary lg:inline-flex"><Phone className="h-4 w-4" />{phone}</a>}
+            {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="Message PinkBox on WhatsApp" className="hidden items-center gap-2 rounded-full border border-[#25D366]/40 px-3 py-2 text-sm font-medium text-[#168B45] transition-colors hover:bg-[#25D366]/10 lg:inline-flex"><MessageCircle className="h-4 w-4" />WhatsApp</a>}
             <Link href="/shop" className="hidden h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 lg:inline-flex">Shop Now</Link>
             <ZipReferenceCartDrawer settings={currentSettings} />
             <button type="button" aria-label="Toggle menu" onClick={() => setOpen((v) => !v)} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground lg:hidden">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
