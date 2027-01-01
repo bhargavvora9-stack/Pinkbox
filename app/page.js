@@ -208,7 +208,11 @@ const getStoreData = cache(async function getStoreData() {
     reviews: homepageReviews.data || [],
     legacyReviews: getAlternatingLegacyFeedback(LEGACY_CUSTOMER_FEEDBACK),
     banners: activeBanners,
-    homepageSections: homepageSections.data || [],
+    homepageSections: (homepageSections.data || []).map((section) => (
+      section.section_type === 'reviews'
+        ? { ...section, settings: { ...section.settings, description: 'Feedback shared by PinkBox customers.' } }
+        : section
+    )),
     coupons: (discounts.data || [])
       .filter((coupon) =>
         (!coupon.starts_at || coupon.starts_at <= now) &&
