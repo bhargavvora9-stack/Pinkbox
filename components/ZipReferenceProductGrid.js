@@ -192,6 +192,17 @@ export default function ZipReferenceProductGrid({
   // product matching below still uses only verified length data.
   const padLengths = ['235 mm', '280 mm', '320 mm'];
 
+  const priceBands = useMemo(() => {
+    const definitions = [
+      { value: 'under-100', label: 'Under ₹100', matches: (price) => price < 100 },
+      { value: '100-299', label: '₹100–₹299', matches: (price) => price >= 100 && price < 300 },
+      { value: '300-499', label: '₹300–₹499', matches: (price) => price >= 300 && price < 500 },
+      { value: '500-plus', label: '₹500 and above', matches: (price) => price >= 500 },
+    ];
+    const sellableRetail = products.filter((product) => product.bulk_enquiry_only !== true && isAvailable(product));
+    return definitions.filter((band) => sellableRetail.some((product) => band.matches(Number(product.price || 0))));
+  }, [products]);
+
   const absorbencies = useMemo(
     () => [...new Set(products.map(absorbencyOf).filter(Boolean))],
     [products],
@@ -221,11 +232,9 @@ export default function ZipReferenceProductGrid({
       const productUsage = usageOf(product);
       const matchesSize = size === 'all' || productSize === size;
       const matchesPack = pack === 'all' || String(productPack || '') === pack;
+      const selectedPriceBand = priceBands.find((band) => band.value === priceBand);
       const matchesPrice = priceBand === 'all'
-        || (priceBand === 'under-100' && price < 100)
-        || (priceBand === '100-299' && price >= 100 && price < 300)
-        || (priceBand === '300-499' && price >= 300 && price < 500)
-        || (priceBand === '500-plus' && price >= 500);
+        || (product.bulk_enquiry_only !== true && isAvailable(product) && Boolean(selectedPriceBand?.matches(price)));
       const matchesWeight = babyWeight === 'all' || productWeight === babyWeight;
       const matchesType = diaperType === 'all' || productType === diaperType;
       const matchesBrand = brand === 'all' || productBrand === brand;
@@ -243,7 +252,7 @@ export default function ZipReferenceProductGrid({
     if (sort === 'featured') rows.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
     if (sort === 'name') rows.sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
     return rows;
-  }, [products, size, pack, priceBand, babyWeight, diaperType, brand, padLength, absorbency, sanitaryFeature, usage, availability, sort]);
+  }, [products, size, pack, priceBand, priceBands, babyWeight, diaperType, brand, padLength, absorbency, sanitaryFeature, usage, availability, sort]);
 
   const hasActiveFilters = size !== 'all' || pack !== 'all' || priceBand !== 'all'
     || babyWeight !== 'all' || diaperType !== 'all' || brand !== 'all'
@@ -363,7 +372,7 @@ export default function ZipReferenceProductGrid({
         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
           Price range
           <select value={priceBand} onChange={(event) => setPriceBand(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
-            <option value="all">All prices</option><option value="under-100">Under ₹100</option><option value="100-299">₹100–₹299</option><option value="300-499">₹300–₹499</option><option value="500-plus">₹500 and above</option>
+            <option value="all">All prices</option>{priceBands.map((band) => <option key={band.value} value={band.value}>{band.label}</option>)}
           </select>
         </label>
         <label className="grid gap-1 text-xs font-medium text-muted-foreground">

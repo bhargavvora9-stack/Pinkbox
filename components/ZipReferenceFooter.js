@@ -59,7 +59,11 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
  ].filter((item)=>item.url);
  const footerColumns=(Array.isArray(footerData?.columns)&&footerData.columns.length?footerData.columns:LINKS).map((column)=>({
   ...column,
-  items:(Array.isArray(column?.items)?column.items:[]).filter((item)=>!isUnavailableCollectionItem(item)),
+  items:(Array.isArray(column?.items)?column.items:[]).filter((item)=>!isUnavailableCollectionItem(item)).map((item)=>{
+   const label=String(item?.label||item?.title||'').trim().toLowerCase();
+   const href=String(item?.href||item?.url||'').trim();
+   return label==='contact'||href==='/#contact'?{...item,href:'/contact'}:item;
+  }),
  }));
  const copyright=String(footerData?.copyright_text||'© {year} {name}. All rights reserved.').replaceAll('{year}',String(new Date().getFullYear())).replaceAll('{name}',name);
  return (
@@ -69,7 +73,7 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
      <div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-brand text-primary-foreground"><Flower2 className="h-5 w-5"/></span><span className="font-display text-xl font-semibold text-foreground">PinkBox</span></div>
      <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">Everyday hygiene and baby care essentials, selected with quality and comfort in mind. Explore sanitary pads and baby diapers for everyday needs.</p>
      <div className="mt-5 space-y-2 text-sm text-muted-foreground">
-      {phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/>{phone}</p>}
+      {phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/><a href={'tel:' + phone.replace(/[^\d+]/g, '')} className="transition-colors hover:text-primary">{phone}</a></p>}
       {email && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-primary"/>{email}</p>}
       {address && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary"/>{address}</p>}
      </div>
