@@ -9,13 +9,13 @@ const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFract
 const getCardDescription = (product) => {
  const clean = (value) => String(value || '')
   .replace(/<[^>]*>/g, ' ')
-  .replace(/\\s+/g, ' ')
-  .replace(/Please refer to the product photographs for visible details\\.?/gi, '')
+  .replace(/\s+/g, ' ')
+  .replace(/Please refer to the product photographs for visible details\.?/gi, '')
   .trim();
- const raw = clean(product?.description) || clean(product?.short_description);
+ const raw = clean(product?.short_description) || clean(product?.description);
  if (!raw) return '';
  const sentences = raw.match(/[^.!?]+[.!?]?/g)?.map((sentence) => sentence.trim()).filter(Boolean) || [];
- const openingRepeatsPackDetails = /\\b(?:pack of\\s+\\d+|size\\s+(?:s|m|l|xl|xxl|xxxl))\\b/i.test(sentences[0] || '');
+ const openingRepeatsPackDetails = /\b(?:pack of\s+\d+|size\s+(?:s|m|l|xl|xxl|xxxl))\b/i.test(sentences[0] || '');
  const usefulSentences = sentences
   .slice(openingRepeatsPackDetails ? 1 : 0)
   .map((sentence) => sentence
@@ -28,14 +28,14 @@ const getCardDescription = (product) => {
    .replace(/^The manufacturer lists /i, 'Features include ')
    .replace(/^Manufacturer-listed (.+?) features include /i, '$1 features include ')
    .replace(/^The product[’']s 24 Care antibacterial packaging lists /i, '24 Care packaging highlights include ')
-   .replace(/\\s+as key features of the 7 Soft diaper range/ig, '')
-   .replace(/\\s+—features listed for the 7 Soft diaper range/ig, '')
-   .replace(/\\s+/g, ' ')
+   .replace(/\s+as key features of the 7 Soft diaper range/ig, '')
+   .replace(/\s+—features listed for the 7 Soft diaper range/ig, '')
+   .replace(/\s+/g, ' ')
    .trim())
-  .filter((sentence) => !/^(?:please\\s+)?(?:check|refer|follow|confirm)\\b.*\\bpack\\b/i.test(sentence))
-  .filter((sentence) => !/^(?:select|choose)\\b.*\\bsize\\b/i.test(sentence));
- const summary = usefulSentences.join(' ').trim() || clean(product?.short_description);
- return summary.slice(0, 260);
+  .filter((sentence) => !/^(?:please\s+)?(?:check|refer|follow|confirm)\b.*\bpack\b/i.test(sentence))
+  .filter((sentence) => !/^(?:select|choose)\b.*\bsize\b/i.test(sentence));
+ const summary = usefulSentences.slice(0, 2).join(' ').trim() || clean(product?.short_description) || clean(product?.description);
+ return summary;
 };
 const shouldUnoptimizeImage = (src) => {
   if (typeof src !== 'string') return true;
@@ -140,7 +140,7 @@ export default function ZipReferenceProductCard({product, priority = false, item
        {listPrice>offerPrice&&<><p className="text-sm text-muted-foreground line-through">MRP {money(listPrice)}</p><span className="text-xs font-semibold text-primary">{Math.round((1-offerPrice/listPrice)*100)}% off</span></>}
       </div>
      )}
-     {description&&<p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground">{description}</p>}
+     {description&&<p title={description} className="mt-1.5 text-xs leading-5 text-muted-foreground">{description}</p>}
      {!bulkOnly&&packCount>0&&<p className="mt-1 text-xs text-muted-foreground">{packCount} {itemUnit}{packCount===1?'':'s'} · {money(perPiece)} per {itemUnit}</p>}
      {!bulkOnly&&!available&&<p className="mt-2 text-xs font-semibold text-muted-foreground">Currently out of stock</p>}
     </div>

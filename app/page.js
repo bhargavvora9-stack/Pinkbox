@@ -146,7 +146,7 @@ const getStoreData = cache(unstable_cache(async function getStoreData() {
   const featuredIds = (featuredProductRows.data || []).map((product) => product.id);
   const [featuredVariantsResult, featuredImagesResult] = featuredIds.length
     ? await Promise.all([
-        db.from('website_product_variants').select('id,product_id,title,sku,price,compare_at_price,stock_quantity,image_url,is_active').eq('company_id', companyId).in('product_id', featuredIds).eq('is_active', true),
+        db.from('website_product_variants').select('id,product_id,title,sku,price,compare_at_price,stock_quantity,image_url,is_active').eq('company_id', companyId).in('product_id', featuredIds).eq('is_active', true).order('created_at', { ascending: true }),
         db.from('website_product_images').select('product_id,image_url,alt_text,is_primary,sort_order').eq('company_id', companyId).in('product_id', featuredIds).order('sort_order'),
       ])
     : [{ data: [], error: null }, { data: [], error: null }];

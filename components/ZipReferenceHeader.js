@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 const EMPTY_SETTINGS = Object.freeze({});
 import Link from 'next/link';
 import Image from 'next/image';
-import { Flower2, Menu, X, Phone, ChevronDown } from 'lucide-react';
+import { Flower2, Menu, X, Phone, ChevronDown, MessageCircle } from 'lucide-react';
 import ZipReferenceCartDrawer from '@/components/ZipReferenceCartDrawer';
 const NAV = [
   { label: 'Home', href: '/#top' },{ label: 'Shop', href: '/shop' },
@@ -105,6 +105,9 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
   const currentSettings = siteSettings || settings || {};
   const phone = String(currentSettings.phone || '').trim();
   const phoneHref = phone.replace(/[^\d+]/g, '');
+  const whatsappDigits = String(currentSettings.whatsapp_number || currentSettings.phone || '').replace(/\D/g, '');
+  const whatsappNumber = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
+  const whatsappHref = whatsappNumber ? 'https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent('Hi PinkBox, I have a question.') : null;
   const announcementSetting = themeSettings.announcement_bar;
   const themeAnnouncement = typeof announcementSetting === 'string'
     ? announcementSetting.trim()
@@ -176,6 +179,18 @@ export default function ZipReferenceHeader({ settings = EMPTY_SETTINGS }) {
           <Link key={item.id || item.href || item.url || item.label || index} href={item.href || item.url || '/'} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2.5 text-sm font-medium text-foreground hover:bg-secondary">{item.label || item.title || 'Link'}</Link>
         ))}</nav>}
       </div>
+      {whatsappHref && (
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat with PinkBox on WhatsApp"
+          title="Chat with PinkBox"
+          className="fixed bottom-5 right-5 z-[60] inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/30"
+        >
+          <MessageCircle className="h-7 w-7" aria-hidden="true" />
+        </a>
+      )}
     </header>
   );
 }
