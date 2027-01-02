@@ -14,7 +14,7 @@ import {
   Sparkles, Star, Truck, Wind, Camera
 } from 'lucide-react';
 
-const TOTAL_PACKETS_SOLD = '1,526,624';
+const TOTAL_PACKETS_SOLD = '10,735,464';
 
 const shouldUnoptimizeImage = (src) => {
   if (typeof src !== 'string') return true;
