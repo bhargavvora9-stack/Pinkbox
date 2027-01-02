@@ -4,7 +4,6 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
 import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
-import { getSampleProductReviewFeed } from '@/lib/sample-product-feedback';
 import { isPublishableVerifiedProductReview } from '@/lib/product-review-validation';
 
 export const dynamic = 'force-dynamic';
@@ -178,14 +177,34 @@ const getStoreData = cache(async function getStoreData() {
     const fallback = `/catalog-products/${String(product.sku || '').toLowerCase()}.webp`;
     return { ...product, website_order_count: Number(orderCounts[product.id] || 0), short_description: sanitizePublicProductText(product.short_description), description: sanitizePublicProductText(product.description), variants: variantsByProduct.get(product.id) || [], images: productImages.length ? productImages : [{ image_url: fallback, alt_text: product.title }], image_url: productImages[0]?.image_url || fallback };
   });
-  const productTitleById = new Map((featuredProductRows.data || []).map((product) => [product.id, product.title]));
   const verifiedHomepageReviews = (homepageReviews.data || []).filter(isPublishableVerifiedProductReview);
-  const verifiedReviewCountsByTitle = {};
-  for (const review of verifiedHomepageReviews) {
-    const title = productTitleById.get(review.product_id);
-    if (title) verifiedReviewCountsByTitle[title] = (verifiedReviewCountsByTitle[title] || 0) + 1;
+  const renderHomepageSections = (homepageSections.data || []).map((section) => (
+    section.section_type === 'reviews'
+      ? {
+          ...section,
+          is_active: true,
+          settings: {
+            ...section.settings,
+            eyebrow: 'Verified customer feedback',
+            description: 'Only approved reviews from verified purchases are shown here.',
+          },
+        }
+      : section
+  ));
+  if (renderHomepageSections.length && !renderHomepageSections.some((section) => section.section_type === 'reviews')) {
+    const nextSortOrder = Math.max(0, ...renderHomepageSections.map((section) => Number(section.sort_order) || 0)) + 1;
+    renderHomepageSections.push({
+      id: 'pinkbox-verified-reviews',
+      section_type: 'reviews',
+      title: 'Customer Reviews',
+      settings: {
+        eyebrow: 'Verified customer feedback',
+        description: 'Only approved reviews from verified purchases are shown here.',
+      },
+      sort_order: nextSortOrder,
+      is_active: true,
+    });
   }
-  const sampleReviews = getSampleProductReviewFeed(verifiedReviewCountsByTitle, 6);
 
   return {
     settings,
@@ -194,13 +213,8 @@ const getStoreData = cache(async function getStoreData() {
     featuredProducts: homepageFeaturedProducts,
     hasBestSellers,
     reviews: verifiedHomepageReviews.slice(0, 6),
-    sampleReviews,
     banners: activeBanners,
-    homepageSections: (homepageSections.data || []).map((section) => (
-      section.section_type === 'reviews'
-        ? { ...section, is_active: section.is_active || sampleReviews.length > 0, settings: { ...section.settings, description: 'Feedback shared by PinkBox customers.' } }
-        : section
-    )),
+    homepageSections: renderHomepageSections,
     coupons: (discounts.data || [])
       .filter((coupon) =>
         (!coupon.starts_at || coupon.starts_at <= now) &&
