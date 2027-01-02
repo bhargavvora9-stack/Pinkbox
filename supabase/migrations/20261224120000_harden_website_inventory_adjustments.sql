@@ -120,7 +120,8 @@ BEGIN
       ON v.product_id = p.id
      AND v.company_id = p.company_id
    WHERE p.company_id = p_company_id
-     AND v.id = p_variant_id;
+     AND v.id = p_variant_id
+   FOR UPDATE OF p;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Product variant not found.';
