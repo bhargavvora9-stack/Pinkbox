@@ -35,12 +35,15 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   return ()=>{active=false};
  },[settings]);
  const currentSettings=siteSettings||settings||{};
- const configuredPhone=String(currentSettings.phone||'').trim();
- const configuredPhoneDigits=configuredPhone.replace(/\D/g,'');
- const configuredLocalPhone=configuredPhoneDigits.length>10?configuredPhoneDigits.slice(-10):configuredPhoneDigits;
- const phone=configuredLocalPhone==='6358218366'||!configuredLocalPhone?'9574652000':configuredPhone;
+ const phone=String(currentSettings.phone||'').trim();
  const phoneDigits=phone.replace(/\D/g,'');
- const phoneHref=phoneDigits.length===10?'+91'+phoneDigits:phoneDigits.length===12&&phoneDigits.startsWith('91')?'+'+phoneDigits:phone.trim().startsWith('+')?'+'+phoneDigits:phoneDigits?'+'+phoneDigits:'';
+ const phoneHref=phoneDigits.length===10
+  ? '+91'+phoneDigits
+  : phoneDigits.length===12&&phoneDigits.startsWith('91')
+   ? '+'+phoneDigits
+   : phoneDigits.length===11&&phoneDigits.startsWith('0')
+    ? '+91'+phoneDigits.slice(1)
+    : phoneDigits?'+'+phoneDigits:'';
  const storedEmail=String(currentSettings.email||'').trim();
  const emailParts=storedEmail.split('@');
  const emailDomain=(emailParts[1]||'').toLowerCase();
@@ -54,10 +57,14 @@ export default function ZipReferenceFooter({settings=EMPTY_SETTINGS}){
   : '';
  const address=String(currentSettings.address||'').trim().replace(/\s+,/g, ',').replace(/,\s*/g, ', ');
  const name=currentSettings.website_name||'PinkBox';
- const configuredWhatsapp=String(currentSettings.whatsapp_number||currentSettings.phone||'').replace(/\D/g,'');
- const configuredLocalWhatsapp=configuredWhatsapp.length>10?configuredWhatsapp.slice(-10):configuredWhatsapp;
- const whatsappRaw=configuredLocalWhatsapp==='6358218366'||!configuredLocalWhatsapp?phoneDigits:configuredWhatsapp;
- const whatsappNumber=whatsappRaw.length===10?'91'+whatsappRaw:whatsappRaw.length===12&&whatsappRaw.startsWith('91')?whatsappRaw:whatsappRaw.startsWith('0')&&whatsappRaw.length===11?whatsappRaw.slice(1):whatsappRaw;
+ const configuredWhatsapp=String(currentSettings.whatsapp_number||'').replace(/\D/g,'');
+ const whatsappNumber=configuredWhatsapp.length===10
+  ? '91'+configuredWhatsapp
+  : configuredWhatsapp.length===12&&configuredWhatsapp.startsWith('91')
+   ? configuredWhatsapp
+   : configuredWhatsapp.startsWith('0')&&configuredWhatsapp.length===11
+    ? '91'+configuredWhatsapp.slice(1)
+    : '';
  const whatsappUrl=whatsappNumber?'https://wa.me/'+whatsappNumber+'?text='+encodeURIComponent('Hello PinkBox, I need help with an order.') : null;
  const configuredSocial=footerData?.social_links||{};
  const socialLinks=[
