@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
+import { getVerifiedProductReviewStatsByProduct } from '@/lib/product-review-validation';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import ZipReferenceProductGrid from '@/components/ZipReferenceProductGrid';
@@ -79,7 +80,7 @@ async function getCollection(slug) {
       .in('product_id', visibleIds)
       .order('sort_order'),
     db.from('website_product_reviews')
-      .select('product_id,rating')
+      .select('product_id,rating,customer_name,is_approved,is_verified_purchase,verified_order_id')
       .eq('company_id', settings.company_id)
       .eq('is_approved', true)
       .eq('is_verified_purchase', true)
@@ -100,15 +101,9 @@ async function getCollection(slug) {
     items.push(variant);
     variantsByProduct.set(variant.product_id, items);
   }
-  const reviewStats = new Map();
-  if (!reviewsResult.error) {
-    for (const review of reviewsResult.data || []) {
-      const stats = reviewStats.get(review.product_id) || { total: 0, count: 0 };
-      stats.total += Number(review.rating || 0);
-      stats.count += 1;
-      reviewStats.set(review.product_id, stats);
-    }
-  }
+  const reviewStats = getVerifiedProductReviewStatsByProduct(
+    reviewsResult.error ? [] : (reviewsResult.data || [])
+  );
 
   const products = visibleProducts.map((product) => {
     const images = (imagesByProduct.get(product.id) || []).sort(
