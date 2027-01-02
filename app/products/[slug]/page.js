@@ -7,6 +7,7 @@ import BulkEnquiryForm from '@/components/BulkEnquiryForm';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import ProductImageGallery from '@/components/ProductImageGallery';
 import ProductEducationCards from '@/components/ProductEducationCards';
+import { isPublishableVerifiedProductReview } from '@/lib/product-review-validation';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
@@ -134,7 +135,7 @@ const getProduct = cache(async function getProduct(slug) {
   }
   const orderedImages = [...(images || [])].sort((a, b) => (Number(b.is_primary) - Number(a.is_primary)) || (Number(a.sort_order || 0) - Number(b.sort_order || 0)));
   const resolvedImages = orderedImages.length ? orderedImages : (product.sku ? [{ image_url: `/catalog-products/${String(product.sku).toLowerCase()}.webp`, alt_text: product.title, is_primary: true, sort_order: 0 }] : []);
-  const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at,verified_order_id,is_verified_purchase').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
+  const { data: reviews } = await db.from('website_product_reviews').select('id,customer_name,rating,title,review_text,created_at,verified_order_id,is_verified_purchase,is_approved').eq('company_id', settings.company_id).eq('product_id', product.id).eq('is_approved', true).order('created_at', { ascending: false });
   return { ...product, category_slugs, related_diaper_products, website_name: settings.website_name, logo_url: settings.logo_url, phone: settings.phone, whatsapp_number: settings.whatsapp_number, email: settings.email, address: settings.address, instagram_url: settings.instagram_url, facebook_url: settings.facebook_url, youtube_url: settings.youtube_url, announcement_text: settings.announcement_text, free_shipping_threshold: settings.free_shipping_threshold, default_shipping_charge: settings.default_shipping_charge, cod_enabled: settings.cod_enabled, online_payment_enabled: settings.online_payment_enabled, images: resolvedImages, variants: variants || [], reviews: reviews || [] };
 });
 
@@ -172,15 +173,7 @@ export default async function ProductPage({ params }) {
   const imageUrls = p.images.filter(x => x.image_url).map(x => x.image_url);
   const hasAvailableVariant = (p.variants || []).length ? p.variants.some(v => Number(v.stock_quantity || 0) > 0) : Number(p.stock_quantity || 0) > 0;
   const inStock = p.track_inventory === false || hasAvailableVariant || p.allow_backorder === true;
-  const publishableReviews = (p.reviews || []).filter((review) => {
-    const rating = Number(review.rating);
-    return review.is_verified_purchase === true
-      && Boolean(review.verified_order_id)
-      && Number.isFinite(rating)
-      && rating >= 1
-      && rating <= 5
-      && String(review.customer_name || '').trim();
-  });
+  const publishableReviews = (p.reviews || []).filter(isPublishableVerifiedProductReview);
   const displayReviews = publishableReviews;
   const productSchema = {
     '@context': 'https://schema.org',
