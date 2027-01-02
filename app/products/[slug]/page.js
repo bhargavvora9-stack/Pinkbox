@@ -452,7 +452,7 @@ export default async function ProductPage({ params }) {
                   <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {publishableReviews.length} verified-purchase {publishableReviews.length === 1 ? 'review' : 'reviews'}</span>
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Reviews from eligible orders appear after verification and approval.</p>
+                <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Reviews from genuine orders appear here after purchase verification and approval.</p>
               )}
             </div>
             <ProductReviewForm productId={p.id} />
