@@ -1,16 +1,39 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 
-const WHATSAPP_NUMBER = '919574652000';
 const MESSAGE = 'Hi PinkBox, I need help with a product or order.';
+
+function normalizeWhatsAppNumber(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (digits.length === 10) return '91' + digits;
+  if (digits.length === 11 && digits.startsWith('0')) return '91' + digits.slice(1);
+  if (digits.length === 12 && digits.startsWith('91')) return digits;
+  return '';
+}
 
 export default function GlobalWhatsAppButton() {
   const pathname = usePathname();
-  if (pathname?.startsWith('/admin')) return null;
+  const [whatsappNumber, setWhatsappNumber] = useState('');
 
-  const href = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(MESSAGE);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/storefront/settings', { cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (active) setWhatsappNumber(normalizeWhatsAppNumber(data?.settings?.whatsapp_number));
+      })
+      .catch(() => {
+        if (active) setWhatsappNumber('');
+      });
+    return () => { active = false; };
+  }, []);
+
+  if (pathname?.startsWith('/admin') || !whatsappNumber) return null;
+
+  const href = 'https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent(MESSAGE);
 
   return (
     <a
