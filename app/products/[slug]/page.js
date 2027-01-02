@@ -195,38 +195,12 @@ export default async function ProductPage({ params }) {
         availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         itemCondition: 'https://schema.org/NewCondition',
         hasMerchantReturnPolicy: {
-          '@type': 'MerchantReturnPolicy',
           '@id': absoluteUrl('/pages/refund-policy#return-policy'),
-          applicableCountry: 'IN',
-          returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-          merchantReturnDays: 7,
-          merchantReturnLink: absoluteUrl('/pages/refund-policy'),
         },
         shippingDetails: {
           '@type': 'OfferShippingDetails',
-          shippingDestination: {
-            '@type': 'DefinedRegion',
-            addressCountry: 'IN',
-          },
-          shippingRate: {
-            '@type': 'MonetaryAmount',
-            value: 0,
-            currency: 'INR',
-          },
-          deliveryTime: {
-            '@type': 'ShippingDeliveryTime',
-            handlingTime: {
-              '@type': 'QuantitativeValue',
-              minValue: 1,
-              maxValue: 2,
-              unitCode: 'DAY',
-            },
-            transitTime: {
-              '@type': 'QuantitativeValue',
-              minValue: 3,
-              maxValue: 7,
-              unitCode: 'DAY',
-            },
+          hasShippingService: {
+            '@id': absoluteUrl('/pages/shipping-policy#standard-shipping'),
           },
         },
         seller: {
