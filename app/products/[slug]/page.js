@@ -172,15 +172,7 @@ export default async function ProductPage({ params }) {
   const imageUrls = p.images.filter(x => x.image_url).map(x => x.image_url);
   const hasAvailableVariant = (p.variants || []).length ? p.variants.some(v => Number(v.stock_quantity || 0) > 0) : Number(p.stock_quantity || 0) > 0;
   const inStock = p.track_inventory === false || hasAvailableVariant || p.allow_backorder === true;
-  const publishableReviews = (p.reviews || []).filter((review) => {
-    const rating = Number(review.rating);
-    return review.is_verified_purchase === true
-      && Boolean(review.verified_order_id)
-      && Number.isFinite(rating)
-      && rating >= 1
-      && rating <= 5
-      && String(review.customer_name || '').trim();
-  });
+  const publishableReviews = (p.reviews || []).filter(isPublishableVerifiedProductReview);
   const displayReviews = publishableReviews;
   const productSchema = {
     '@context': 'https://schema.org',
