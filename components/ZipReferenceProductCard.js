@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Star } from 'lucide-react';
 import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
-import { getProductUnitsSold } from '@/lib/product-units-sold';
 import { getSampleProductRatingSummary } from '@/lib/sample-product-feedback';
 import Image from 'next/image';
 const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -72,7 +71,6 @@ export default function ZipReferenceProductCard({product, priority = false, item
  const sampleRatingSummary=reviewCount > 0 ? null : getSampleProductRatingSummary(product.title, reviewCount);
  const displayedRating=reviewCount > 0 ? reviewAverage : Number(sampleRatingSummary?.rating || 0);
  const isSampleRating=reviewCount <= 0 && Boolean(sampleRatingSummary);
- const unitsSold=getProductUnitsSold(product.slug);
  const variants=Array.isArray(product.variants)?product.variants.filter((variant)=>variant?.is_active!==false):[];
  const canSellVariant=(variant)=>product.track_inventory===false||product.allow_backorder===true||Number(variant?.stock_quantity||0)>0;
  const preferredVariant=variants.find(canSellVariant)||variants[0]||null;
@@ -175,12 +173,6 @@ export default function ZipReferenceProductCard({product, priority = false, item
        <p className="text-lg font-bold text-foreground">{money(offerPrice)}</p>
        {listPrice>=offerPrice&&listPrice>0&&<><p className={'text-sm text-muted-foreground '+(listPrice>offerPrice?'line-through':'')}>MRP {money(listPrice)}</p>{listPrice>offerPrice&&<span className="text-xs font-semibold text-primary">{Math.round((1-offerPrice/listPrice)*100)}% off</span>}</>}
       </div>
-     )}
-     {unitsSold>0&&(
-      <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800" aria-label={unitsSold.toLocaleString('en-IN') + ' units sold'}>
-       <span aria-hidden="true">↗</span>
-       {unitsSold.toLocaleString('en-IN')}+ units sold
-      </p>
      )}
      {highlights.length>0&&(
       <ul className="mt-1.5 space-y-1 text-xs leading-5 text-muted-foreground">
