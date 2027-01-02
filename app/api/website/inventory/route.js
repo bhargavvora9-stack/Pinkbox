@@ -28,7 +28,7 @@ export async function POST(request) {
   const variantId = body?.variant_id ? cleanString(body.variant_id, 100) : null;
   const changeQty = Number(body?.change_quantity);
   if (!productId && !variantId) return jsonError('Please select a product or variant.');
-  if (!Number.isFinite(changeQty) || changeQty === 0) return jsonError('Enter a non-zero quantity, e.g. +10 or -5.');
+  if (!Number.isSafeInteger(changeQty) || changeQty === 0) return jsonError('Enter a whole-number, non-zero quantity, e.g. +10 or -5.');
 
   const { data: txn, error: rpcError } = variantId
     ? await supabase.rpc('adjust_website_variant_stock', {
