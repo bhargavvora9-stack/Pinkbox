@@ -7,7 +7,6 @@ import BulkEnquiryForm from '@/components/BulkEnquiryForm';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import ProductImageGallery from '@/components/ProductImageGallery';
 import ProductEducationCards from '@/components/ProductEducationCards';
-import { getSampleProductFeedback, getSampleProductRatingSummary } from '@/lib/sample-product-feedback';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
@@ -182,11 +181,7 @@ export default async function ProductPage({ params }) {
       && rating <= 5
       && String(review.customer_name || '').trim();
   });
-  // Keep older customer feedback distinct from new order-linked verified-purchase reviews.
   const displayReviews = publishableReviews;
-  // Each approved, order-verified review replaces one illustrative sample entry.
-  const sampleFeedback = getSampleProductFeedback(p.title, publishableReviews.length);
-  const sampleRatingSummary = getSampleProductRatingSummary(p.title, publishableReviews.length);
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -333,12 +328,6 @@ export default async function ProductPage({ params }) {
                 <ReviewStars rating={averageRating} />
                 <span>{averageRating.toFixed(1)} / 5 · {publishableReviews.length} verified {publishableReviews.length === 1 ? 'review' : 'reviews'}</span>
               </div>
-            ) : sampleRatingSummary ? (
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <ReviewStars rating={sampleRatingSummary.rating} />
-                <span>{sampleRatingSummary.rating.toFixed(2)} / 5</span>
-                <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">Rating</span>
-              </div>
             ) : null}
             {p.short_description && (
               <p className="mt-4 leading-7 text-muted-foreground">{p.short_description}</p>
@@ -469,10 +458,6 @@ export default async function ProductPage({ params }) {
                   <ReviewStars rating={averageRating} />
                   <span className="text-sm text-muted-foreground">{averageRating.toFixed(1)} out of 5 · {publishableReviews.length} verified-purchase {publishableReviews.length === 1 ? 'review' : 'reviews'}</span>
                 </div>
-              ) : sampleFeedback.length > 0 ? (
-                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                  The cards marked Sample are examples from the supplied content, not customer-submitted or verified reviews. They are not included in ratings or review counts.
-                </p>
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">No verified customer reviews yet. Reviews from eligible orders appear after verification and approval.</p>
               )}
@@ -507,28 +492,6 @@ export default async function ProductPage({ params }) {
             </ul>
           )}
 
-          {sampleFeedback.length > 0 && (
-            <div className="mt-8" aria-label="Sample product feedback">
-              <div className="mb-4 inline-flex rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
-                Sample feedback
-              </div>
-              <ul className="space-y-4">
-                {sampleFeedback.map((sample, index) => (
-                  <li key={p.slug + '-sample-' + index} className="rounded-xl border border-dashed border-amber-300 bg-card p-6">
-                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <ReviewStars rating={sample.rating} />
-                      <span className="text-xs font-semibold text-muted-foreground">{sample.rating.toFixed(1)} / 5</span>
-                    </div>
-                    <h3 className="font-semibold text-foreground">{sample.title}</h3>
-                    <p className="mt-3 leading-relaxed text-muted-foreground">{sample.text}</p>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                The stars and text are sample data from the supplied workbook. They are not verified purchases, are not included in genuine review totals, and are excluded from Product structured data.
-              </p>
-            </div>
-          )}
         </section>
       </main>
       <ZipReferenceFooter settings={p} />
