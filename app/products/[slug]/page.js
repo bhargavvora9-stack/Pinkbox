@@ -7,6 +7,7 @@ import BulkEnquiryForm from '@/components/BulkEnquiryForm';
 import ProductReviewForm from '@/components/ProductReviewForm';
 import ProductImageGallery from '@/components/ProductImageGallery';
 import ProductEducationCards from '@/components/ProductEducationCards';
+import { isPublishableVerifiedProductReview } from '@/lib/product-review-validation';
 import ZipReferenceHeader from '@/components/ZipReferenceHeader';
 import ZipReferenceFooter from '@/components/ZipReferenceFooter';
 import { Star } from 'lucide-react';
