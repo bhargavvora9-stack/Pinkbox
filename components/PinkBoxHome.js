@@ -547,11 +547,58 @@ function Newsletter({ section }) {
         <Mail className="mx-auto h-8 w-8 opacity-90"/>
         <h2 className="mt-4 font-display text-3xl font-semibold md:text-4xl">{section?.title || 'Get exclusive offers on your first order'}</h2>
         <p className="mx-auto mt-3 max-w-lg text-sm opacity-90 md:text-base">{section?.settings?.description || 'Join our list for period care tips, new launches and subscriber-only offers. No spam, ever.'}</p>
-        <form className="mx-auto mt-8 max-w-md" onSubmit={submit}>
-          <div className="flex flex-col gap-3 sm:flex-row"><input type="email" required aria-label="Email address" value={email} onChange={event=>setEmail(event.target.value)} placeholder="Enter your email" className="h-12 flex-1 rounded-full bg-background px-5 text-sm text-foreground outline-none placeholder:text-muted-foreground"/><button type="submit" disabled={busy} className="h-12 rounded-full bg-foreground px-7 text-sm font-semibold text-background hover:bg-foreground/90">{busy?'Joining…':'Subscribe'}</button></div>
-          <label className="mt-4 flex cursor-pointer items-start justify-center gap-2 text-xs opacity-90"><input type="checkbox" className="mt-0.5" checked={whatsappOptIn} onChange={event=>{const checked=event.target.checked;setWhatsappOptIn(checked);if(!checked)setPhone('')}}/>Send me occasional WhatsApp offers too</label>
-          {whatsappOptIn && <input type="tel" required aria-label="WhatsApp number" value={phone} onChange={event=>setPhone(event.target.value)} placeholder="WhatsApp number with country code" className="mt-3 h-12 w-full rounded-full bg-background px-5 text-sm text-foreground outline-none placeholder:text-muted-foreground"/>}
-          {status && <p role="status" className="mt-3 text-xs opacity-90">{status}</p>}
+        <form className="mx-auto mt-8 w-full max-w-lg" onSubmit={submit}>
+          <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row">
+            <label htmlFor="pinkbox-newsletter-email" className="sr-only">Email address</label>
+            <input
+              id="pinkbox-newsletter-email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={email}
+              onChange={event => setEmail(event.target.value)}
+              placeholder="Enter your email"
+              className="box-border block h-12 w-full min-w-0 flex-1 appearance-none rounded-full border border-white/80 bg-white px-5 text-sm text-[#6a4b4e] shadow-sm outline-none placeholder:text-[#8a7476] focus:border-white focus:ring-4 focus:ring-white/30"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex h-12 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-foreground px-7 text-sm font-semibold text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            >
+              {busy ? 'Joining…' : 'Subscribe'}
+            </button>
+          </div>
+          <label className="mt-4 flex cursor-pointer items-start justify-center gap-2 text-center text-xs opacity-90">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-current"
+              checked={whatsappOptIn}
+              onChange={event => {
+                const checked = event.target.checked;
+                setWhatsappOptIn(checked);
+                if (!checked) setPhone('');
+              }}
+            />
+            <span>Send me occasional WhatsApp offers too</span>
+          </label>
+          {whatsappOptIn && (
+            <input
+              type="tel"
+              name="whatsapp"
+              required
+              aria-label="WhatsApp number"
+              autoComplete="tel"
+              value={phone}
+              onChange={event => setPhone(event.target.value)}
+              placeholder="WhatsApp number with country code"
+              className="mt-3 box-border h-12 w-full min-w-0 rounded-full border border-white/80 bg-white px-5 text-sm text-[#6a4b4e] shadow-sm outline-none placeholder:text-[#8a7476] focus:border-white focus:ring-4 focus:ring-white/30"
+            />
+          )}
+          {status && <p role="status" aria-live="polite" className="mt-3 text-xs opacity-90">{status}</p>}
         </form>
       </div>
     </section>
