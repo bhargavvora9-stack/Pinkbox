@@ -23,7 +23,7 @@ async function getStoreSettings() {
 }
 
 function normalizeIndianPhone(value) {
-  const digits = String(value || '').replace(/\\D/g, '');
+  const digits = String(value || '').replace(/\D/g, '');
   if (digits.length === 10) return '+91' + digits;
   if (digits.length === 11 && digits.startsWith('0')) return '+91' + digits.slice(1);
   if (digits.length === 12 && digits.startsWith('91')) return '+' + digits;
@@ -135,7 +135,7 @@ export default async function SuratLocalPage() {
               <div className="flex flex-wrap gap-4 text-sm font-semibold">
                 <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer" className="text-[#b72d62] underline underline-offset-4">Open Google Maps directions</a>
                 {phone && <a href={'tel:' + phone} className="text-[#b72d62] underline underline-offset-4">Call PinkBox</a>}
-                {whatsapp && <a href={'https://wa.me/' + whatsapp.replace(/\\D/g, '') + '?text=' + encodeURIComponent('Hi PinkBox, I have a product or order enquiry.')} target="_blank" rel="noopener noreferrer" className="text-[#168B45] underline underline-offset-4">WhatsApp PinkBox</a>}
+                {whatsapp && <a href={'https://wa.me/' + whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent('Hi PinkBox, I have a product or order enquiry.')} target="_blank" rel="noopener noreferrer" className="text-[#168B45] underline underline-offset-4">WhatsApp PinkBox</a>}
               </div>
             </div>
           </div>
