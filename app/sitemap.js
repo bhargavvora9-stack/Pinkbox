@@ -20,6 +20,7 @@ export default async function sitemap() {
     { url: base },
     { url: `${base}/shop` },
     { url: `${base}/blog` },
+    { url: `${base}/surat` },
   ];
 
   if (!settings) return urls;
