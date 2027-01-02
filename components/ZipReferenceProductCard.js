@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Loader2, Star } from 'lucide-react';
 import { toAnalyticsItems, trackGa4Event } from '@/lib/analytics';
 import { getProductUnitsSold } from '@/lib/product-units-sold';
-import { getSampleProductRatingSummary } from '@/lib/sample-product-feedback';
 import Image from 'next/image';
 const money=(value)=>'₹'+Number(value||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const capitalizeFirstLetter=(value)=>{
@@ -69,9 +68,7 @@ export default function ZipReferenceProductCard({product, priority = false, item
  const highlights=getCardHighlights(product);
  const reviewAverage=Number(product.review_average||0);
  const reviewCount=Number(product.review_count||0);
- const sampleRatingSummary=reviewCount > 0 ? null : getSampleProductRatingSummary(product.title, reviewCount);
- const displayedRating=reviewCount > 0 ? reviewAverage : Number(sampleRatingSummary?.rating || 0);
- const isSampleRating=reviewCount <= 0 && Boolean(sampleRatingSummary);
+ const displayedRating=reviewCount > 0 ? reviewAverage : 0;
  const unitsSold=getProductUnitsSold(product.slug);
  const variants=Array.isArray(product.variants)?product.variants.filter((variant)=>variant?.is_active!==false):[];
  const canSellVariant=(variant)=>product.track_inventory===false||product.allow_backorder===true||Number(variant?.stock_quantity||0)>0;
@@ -141,10 +138,10 @@ export default function ZipReferenceProductCard({product, priority = false, item
     </div>
     <div className="p-4">
      <h2 className="line-clamp-1 text-lg font-semibold text-card-foreground">{product.title}</h2>
-     {(reviewCount > 0 || isSampleRating) && (
+     {reviewCount > 0 && (
       <div
        className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs"
-       aria-label={isSampleRating ? 'Sample rating ' + displayedRating.toFixed(2) + ' out of 5' : displayedRating.toFixed(1) + ' out of 5 from ' + reviewCount + ' verified PinkBox reviews'}
+       aria-label={displayedRating.toFixed(1) + ' out of 5 from ' + reviewCount + ' verified PinkBox reviews'}
       >
        <span className="flex items-center gap-0.5" aria-hidden="true">
         {Array.from({length:5},(_,index)=>{
@@ -159,10 +156,8 @@ export default function ZipReferenceProductCard({product, priority = false, item
          </span>;
         })}
        </span>
-       <span className="font-semibold text-foreground">{isSampleRating ? displayedRating.toFixed(2) : displayedRating.toFixed(1)}</span>
-       {isSampleRating
-        ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Rating</span>
-        : <span className="text-muted-foreground">({reviewCount.toLocaleString('en-IN')} verified reviews)</span>}
+       <span className="font-semibold text-foreground">{displayedRating.toFixed(1)}</span>
+       <span className="text-muted-foreground">({reviewCount.toLocaleString('en-IN')} verified reviews)</span>
       </div>
      )}
      {bulkOnly ? (
