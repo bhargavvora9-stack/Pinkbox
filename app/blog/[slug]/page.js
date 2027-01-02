@@ -51,6 +51,22 @@ export default async function BlogPage({params}){
  };
  const html = sanitizeCmsHtml(post.content?.html||'').replace(/<a\b[^>]*\bhref=(["'])https?:\/\/[^"']+\1[^>]*>([\s\S]*?)<\/a>/gi, '$2');
  return <div className="min-h-screen bg-[#fbf3ef]"><ZipReferenceHeader settings={settings}/><main className="min-h-screen bg-[#fbf3ef] text-[#2b1620]"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(articleSchema)}} /><article className="mx-auto max-w-3xl px-5 py-16"><Link href="/" className="text-sm font-semibold text-[#d9295f]">← Back to {settings.website_name||'PinkBox'}</Link>{image&&<div className="relative mt-8 h-80 w-full overflow-hidden rounded-3xl"><Image src={image} alt={post.title} fill sizes="(max-width:768px) 100vw, 768px" style={{objectFit:'cover'}} priority/></div>}<div className="mt-8 text-xs font-bold uppercase tracking-widest text-[#d9295f]">{post.category||'PinkBox Journal'} · {post.published_at?new Date(post.published_at).toLocaleDateString('en-IN'):''}</div><h1 className="mt-3 text-4xl font-bold md:text-5xl">{post.title}</h1>{post.excerpt&&<p className="mt-5 text-lg text-gray-600">{post.excerpt}</p>}<div className="prose prose-lg mt-10 max-w-none" dangerouslySetInnerHTML={{__html:html}}/>
+ {slug==='320mm-sanitary-pads-length-guide'&&<section aria-labelledby="pinkbox-320mm-products" className="mt-12 rounded-3xl border border-[#f1d6df] bg-white p-6">
+  <p className="text-xs font-bold uppercase tracking-widest text-[#d9295f]">Shop 320mm XXL pads</p>
+  <h2 id="pinkbox-320mm-products" className="mt-3 text-2xl font-bold text-[#2b1620]">Compare two 7 Soft 320mm XXL packs</h2>
+  <p className="mt-2 text-sm leading-6 text-gray-600">Both options are listed as 320mm, 40-pad packs. Open a product page to check its current price, product details and availability.</p>
+  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+   <Link href="/products/7-soft-maxi-care-cottony-xxl-40-pcs" className="flex min-h-28 flex-col justify-between rounded-2xl border border-[#eadde2] p-4 transition-colors hover:border-[#d9295f] hover:bg-[#fff8fa]">
+    <span className="font-semibold text-[#2b1620]">7 Soft Maxi Care Cottony XXL · 40 pads</span>
+    <span className="mt-3 text-sm font-semibold text-[#d9295f]">View product details</span>
+   </Link>
+   <Link href="/products/7-soft-ultra-cottony-xxl-40-pcs" className="flex min-h-28 flex-col justify-between rounded-2xl border border-[#eadde2] p-4 transition-colors hover:border-[#d9295f] hover:bg-[#fff8fa]">
+    <span className="font-semibold text-[#2b1620]">7 Soft Ultra Cottony XXL · 40 pads</span>
+    <span className="mt-3 text-sm font-semibold text-[#d9295f]">View product details</span>
+   </Link>
+  </div>
+  <Link href="/collections/sanitary-pads" className="mt-5 inline-flex font-semibold text-[#d9295f] underline underline-offset-4">Compare all sanitary pads</Link>
+ </section>}
  </article></main><ZipReferenceFooter settings={settings}/></div>
 }
 
