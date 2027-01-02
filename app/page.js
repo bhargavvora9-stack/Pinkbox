@@ -284,10 +284,33 @@ export default async function HomePage(){
     logo: s?.logo_url || undefined,
     url: siteUrl,
     hasMerchantReturnPolicy: {
-      '@id': absoluteUrl('/pages/refund-policy#return-policy')
+      '@type': 'MerchantReturnPolicy',
+      '@id': absoluteUrl('/pages/refund-policy#return-policy'),
+      name: 'PinkBox return policy for eligible unopened, sealed products',
+      description: 'Eligible unopened, sealed products may be returned within 7 days of delivery. Opened personal-hygiene products are not accepted for change-of-mind returns. Damaged, defective or incorrect items are handled under the published refund policy.',
+      applicableCountry: 'IN',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 7,
+      merchantReturnLink: absoluteUrl('/pages/refund-policy'),
     },
     hasShippingService: {
-      '@id': absoluteUrl('/pages/shipping-policy#standard-shipping')
+      '@type': 'ShippingService',
+      '@id': absoluteUrl('/pages/shipping-policy#standard-shipping'),
+      name: 'PinkBox standard shipping',
+      description: 'Free standard shipping across India, subject to delivery pincode availability. Orders are typically processed within 1–2 business days after confirmation and delivered within 3–7 business days after dispatch.',
+      fulfillmentType: 'https://schema.org/FulfillmentTypeDelivery',
+      shippingConditions: [{
+        '@type': 'ShippingConditions',
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'IN',
+        },
+        shippingRate: {
+          '@type': 'MonetaryAmount',
+          value: 0,
+          currency: 'INR',
+        },
+      }],
     }
   };
   const websiteJsonLd = {
