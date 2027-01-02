@@ -5,6 +5,7 @@ import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
 import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
 import { getSampleProductReviewFeed } from '@/lib/sample-product-feedback';
+import { isPublishableVerifiedProductReview } from '@/lib/product-review-validation';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -91,7 +92,7 @@ const getStoreData = cache(async function getStoreData() {
       .order('featured', { ascending: false })
       .order('created_at', { ascending: false }),
     db.from('website_product_reviews')
-      .select('id,product_id,customer_name,rating,title,review_text,created_at,is_verified_purchase,verified_order_id')
+      .select('id,product_id,customer_name,rating,title,review_text,created_at,is_approved,is_verified_purchase,verified_order_id')
       .eq('company_id', companyId)
       .eq('is_approved', true)
       .eq('is_verified_purchase', true)
@@ -178,8 +179,9 @@ const getStoreData = cache(async function getStoreData() {
     return { ...product, website_order_count: Number(orderCounts[product.id] || 0), short_description: sanitizePublicProductText(product.short_description), description: sanitizePublicProductText(product.description), variants: variantsByProduct.get(product.id) || [], images: productImages.length ? productImages : [{ image_url: fallback, alt_text: product.title }], image_url: productImages[0]?.image_url || fallback };
   });
   const productTitleById = new Map((featuredProductRows.data || []).map((product) => [product.id, product.title]));
+  const verifiedHomepageReviews = (homepageReviews.data || []).filter(isPublishableVerifiedProductReview);
   const verifiedReviewCountsByTitle = {};
-  for (const review of homepageReviews.data || []) {
+  for (const review of verifiedHomepageReviews) {
     const title = productTitleById.get(review.product_id);
     if (title) verifiedReviewCountsByTitle[title] = (verifiedReviewCountsByTitle[title] || 0) + 1;
   }
@@ -191,7 +193,7 @@ const getStoreData = cache(async function getStoreData() {
     availableCategories,
     featuredProducts: homepageFeaturedProducts,
     hasBestSellers,
-    reviews: (homepageReviews.data || []).slice(0, 6),
+    reviews: verifiedHomepageReviews.slice(0, 6),
     sampleReviews,
     banners: activeBanners,
     homepageSections: (homepageSections.data || []).map((section) => (
