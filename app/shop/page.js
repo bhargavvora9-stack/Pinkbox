@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase-admin';
 import { filterAvailableProducts } from '@/lib/product-availability';
 import { getWebsiteProductOrderCounts, sortProductsByWebsiteOrders } from '@/lib/website-product-sales';
+import { getVerifiedProductReviewStatsByProduct } from '@/lib/product-review-validation';
 import { absoluteUrl, limitMetaText, safeJsonLd, sanitizePublicProductText } from '@/lib/seo';
 import PinkBoxShopListing from '@/components/PinkBoxShopListing';
 
@@ -77,7 +78,7 @@ async function getShopData() {
       .in('product_id', ids)
       .order('sort_order'),
     db.from('website_product_reviews')
-      .select('product_id,rating')
+      .select('product_id,rating,customer_name,is_approved,is_verified_purchase,verified_order_id')
       .eq('company_id', settings.company_id)
       .eq('is_approved', true)
       .eq('is_verified_purchase', true)
@@ -87,15 +88,9 @@ async function getShopData() {
 
   if (imagesResult.error) return { settings, products: [] };
 
-  const reviewStats = new Map();
-  if (!reviewsResult.error) {
-    for (const review of reviewsResult.data || []) {
-      const current = reviewStats.get(review.product_id) || { total: 0, count: 0 };
-      current.total += Number(review.rating || 0);
-      current.count += 1;
-      reviewStats.set(review.product_id, current);
-    }
-  }
+  const reviewStats = getVerifiedProductReviewStatsByProduct(
+    reviewsResult.error ? [] : (reviewsResult.data || [])
+  );
 
   const imageMap = new Map();
   for (const image of imagesResult.data || []) {
